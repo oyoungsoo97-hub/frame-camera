@@ -13,7 +13,7 @@ window.__frameQARun = async function(name, platform) {
     const frame=$('#viewfinder').getBoundingClientRect();
     const picture=$('#sampleImage').getBoundingClientRect();
     assert(frame.width>=80&&frame.height>=100,'Photo frame collapsed: '+JSON.stringify({width:frame.width,height:frame.height}));
-    assert(frame.top>=0&&frame.bottom<=$('#shutter').getBoundingClientRect().top+1,'Photo frame overlaps capture controls');
+    assert(frame.top>=0&&frame.bottom<=innerHeight+1,'Photo frame exceeds viewport');
     assert(picture.width>=80&&picture.height>=100,'Photo image has no visible area');
     return {width:frame.width,height:frame.height};
   };
@@ -31,6 +31,7 @@ window.__frameQARun = async function(name, platform) {
     assert(typeof WebAssembly==='object','WASM unavailable');
     return {platform,url:location.origin,ua:navigator.userAgent,viewport:[innerWidth,innerHeight]};
   }
+  if(!['camera','cameraStart','cameraStopped'].includes(name)){if($('#cameraBtn').getAttribute('aria-busy')==='true'||document.body.dataset.cameraMode==='camera')click('#cameraBtn');}
   if(name==='languages') {
     for(const [code,label] of [['de','Kamera starten'],['ko','내 카메라로 시작'],['en','Start camera']]) {
       await language(code);await wait(()=>$('#cameraBtn').textContent.includes(label),'Wrong camera translation '+code,5000);
@@ -39,6 +40,7 @@ window.__frameQARun = async function(name, platform) {
     return 'de/en/ko labels and stored preference';
   }
   await language('en');
+  if(['modelAndCalibration','capture','storageFailure','layout'].includes(name)||name.startsWith('screenshot_')){click('#gateDemo');await wait(()=>$('#engineLabel').textContent==='Demo pose tracking','Explicit demo did not initialize');}
   if(name==='modelAndCalibration') {
     click('#sampleAnalyzeBtn');
     await wait(()=>$('#engineLabel').textContent==='Demo pose tracking','Real pose model did not run');
@@ -124,7 +126,7 @@ window.__frameQARun = async function(name, platform) {
     return 'Real native cache write/read/delete and share capability';
   }
   if(name==='cameraStart') {
-    click('#cameraBtn');await wait(()=>$('#video').srcObject&&$('#video').videoWidth>0,'Emulator camera did not produce frames',30000);
+    if(!$('#video').srcObject&&$('#cameraBtn').getAttribute('aria-busy')!=='true')click('#cameraBtn');await wait(()=>$('#video').srcObject&&$('#video').videoWidth>0,'Emulator camera did not produce frames',30000);
     window.__qaTracks=$('#video').srcObject.getTracks();return 'Camera running';
   }
   if(name==='cameraStopped') {
@@ -133,7 +135,7 @@ window.__frameQARun = async function(name, platform) {
     assert(!$('#video').srcObject,'Camera stream still attached');return 'Camera released on native background';
   }
   if(name==='camera') {
-    click('#cameraBtn');
+    if(!$('#video').srcObject&&$('#cameraBtn').getAttribute('aria-busy')!=='true')click('#cameraBtn');
     await wait(()=>$('#video').srcObject&&$('#video').videoWidth>0,'Emulator camera did not produce frames',30000);
     assert($('#video').srcObject.getAudioTracks().length===0,'Unexpected audio track');
     const tracks=$('#video').srcObject.getTracks();click('#cameraBtn');

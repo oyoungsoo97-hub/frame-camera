@@ -1,4 +1,4 @@
-import {messages} from './translations.js?v=9';
+import {messages} from './translations.js?v=10';
 export const supportedLanguages=['de','en','ko'];
 export function resolveLanguage(saved,languages=['en']) {
   if(supportedLanguages.includes(saved))return saved;
@@ -19,7 +19,8 @@ export function translateText(input,lang=language){
   const exact=messages[key]?.[lang];if(exact)return leading+exact+trailing;
   let m,value;
   const d=v=>direction[lang][v]??v;
-  if((m=key.match(/^Move (left|right) (≈[\d.,]+ (?:cm|m))\.$/)))value=pick(lang,`${amount(m[2],lang)} ${d(m[1])} bewegen.`,`${d(m[1])} ${m[2]} 이동하세요.`);
+  if((m=key.match(/^Move the highlighted hand (left|right|up|down)(?: (≈[\d.,]+ (?:cm|m)))?\.$/)))value=pick(lang,`Markierte Hand ${m[2]?amount(m[2],lang)+' ':''}${d(m[1])} bewegen.`,`강조된 손을 ${d(m[1])}${m[2]?' '+m[2]:''} 움직이세요.`);
+  else if((m=key.match(/^Move (left|right) (≈[\d.,]+ (?:cm|m))\.$/)))value=pick(lang,`${amount(m[2],lang)} ${d(m[1])} bewegen.`,`${d(m[1])} ${m[2]} 이동하세요.`);
   else if((m=key.match(/^Move camera (back|closer) (≈[\d.,]+ (?:cm|m))\.$/)))value=pick(lang,`Kamera ${amount(m[2],lang)} ${d(m[1])} bewegen.`,`카메라를 ${d(m[1])} ${m[2]} 이동하세요.`);
   else if((m=key.match(/^Move the (person|camera) (left|right|back|closer)\.$/)))value=pick(lang,`${m[1]==='person'?'Person':'Kamera'} ${d(m[2])} bewegen.`,`${m[1]==='person'?'사람이':'카메라를'} ${d(m[2])} 이동하세요.`);
   else if((m=key.match(/^Tilt camera (up|down) slightly\.$/)))value=pick(lang,`Kamera leicht ${d(m[1])} neigen.`,`카메라를 ${d(m[1])} 살짝 기울이세요.`);

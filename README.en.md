@@ -2,6 +2,8 @@
 
 > **2.1.0 store preparation:** [Release gates, owner requirements and test plan](store/README.md). Native camera tests on physical devices and production signing remain pending. The v2.0.0 release is historical.
 
+> **Camera-first design update (v10):** the camera opens immediately, with one priority cue and grouped Camera / Coach / App settings. Choose 3:4, 9:16, 1:1 or Full; preview and export match. [Design research (Korean)](docs/DESIGN-RESEARCH.ko.md) · [Technical research](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Verification](docs/TESTING.md). Existing 2.1 release packages and QA reports describe older builds.
+
 # FRAME — Your camera coach
 
 **[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)**
@@ -23,15 +25,15 @@ These are native projects with a bundled local web interface, not remote-site wr
 
 ## Features
 
-Live skeleton and target outline; movement arrows; calibrated centimeter/meter estimates; travel/café/full-body/seated pose packs; background/light/horizon suggestions; three-frame capture with best candidate selection; alignment-based automatic capture; open-eye and steadiness gates; timer, crop, grid, front/rear camera; local gallery; web downloads and native sharing.
+Optional live skeleton and target outline; movement arrows; calibrated centimeter/meter estimates; travel/café/full-body/seated pose packs; background/light/horizon suggestions; three-frame capture with best candidate selection; alignment-based automatic capture; open-eye and steadiness gates; timer, crop, grid, front/rear camera; local gallery; web downloads and native sharing.
 
 ## Use it
 
 1. Open the web URL directly in Safari or Chrome. On iPhone you can add it to the Home Screen from Safari's Share menu.
-2. Select **Deutsch**, **English** or **한국어** at the top. In shooting view, open **Options**.
-3. Start the camera and allow access, or try the demo without camera permission.
-4. Pick a pack, framing style and pose. Follow the visible screen-direction arrow.
-5. For cm/m, enter the person's height and current camera-to-person distance. Stand upright with the full body visible and phone level, then calibrate.
+2. Choose your language in **Settings → App → Language**.
+3. The camera requests access on opening. Allow access or choose the explicit demo on the camera screen.
+4. Follow the automatic coach. Optional body outlines and manual pose choices are under **Settings → Coach**.
+5. For cm/m, open **Settings → Coach → Movement in cm**. Height enables sideways estimates; add a measured current distance for forward/back estimates. Stand upright with the full body visible and phone level, then calibrate.
 6. Capture. Best of 3 keeps all three frames; tap thumbnails to compare. Export photos you want to keep.
 
 ## Development

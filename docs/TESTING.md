@@ -2,7 +2,7 @@
 
 ## Automated suite
 
-Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 69 checks:
+Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 79 checks:
 
 - Camera permission is requested immediately; timeout, denial, cancel and late-stream cleanup.
 - Video visibility/mute/inline ordering and bounded playback startup.
@@ -19,7 +19,7 @@ Run `npm test` (Node built-in test runner; no extra test framework). The current
 
 ## Browser scenarios
 
-1. Start with a fresh page. Try demo without a camera permission request.
+1. Start with a fresh page. Camera access is requested immediately. Denial stays in the camera view with retry and an explicit demo option.
 2. Switch de → en → ko → de; verify labels, guidance, dialogs, poses and persistence after reload.
 3. Analyze the generated demo photo with the actual model. Calibrate hypothetical values, then verify translated cm/m guidance.
 4. Test 390×844 and 390×664 layouts: no horizontal overflow, visible shutter, accessible Options and long German/Korean text.
@@ -61,3 +61,19 @@ Android permission is pre-granted in these automated tests; first-time system di
 ### Software-rendered fold layout
 
 The fold-sized Android CI configuration uses 906×1088 pixels at 210 dpi. This preserves the approximately 690×829 dp viewport of 1812×2176 at 420 dpi, while reducing software-renderer load. The earlier full-pixel emulator run stalled. This is responsive-layout coverage, not physical Fold5 graphics, hinge, camera or performance validation. The native test assertions are unchanged; Android's JavaScript callback allowance is longer for software shader compilation.
+
+
+## v10 camera-first browser regression
+
+`tests/browser/camera-first.mjs` runs 15 end-to-end scenarios using Playwright and the real bundled MediaPipe model. Camera frames come from a canvas-based fixture, never from a developer's physical camera. Install Playwright in your development environment, serve `dist/` at localhost:4182, then run:
+
+```sh
+FRAME_TEST_OUTPUT=/tmp/frame-chrome node tests/browser/camera-first.mjs
+FRAME_WEBKIT=1 FRAME_TEST_OUTPUT=/tmp/frame-webkit node tests/browser/camera-first.mjs
+```
+
+`FRAME_TEST_URL` overrides the served origin. `PLAYWRIGHT_MODULE` optionally points to an existing Playwright ESM entry, and `CHROME_PATH` optionally selects an installed Chrome executable. Install Playwright's Chromium/WebKit runtimes beforehand. Output JSON and screenshots are written to `FRAME_TEST_OUTPUT`; fixtures are never included in `dist/`.
+
+Coverage includes camera-first permission denial, explicitly labeled demo, optional overlays, calibration with height only, clearing calibration without stopping tracking, de/en/ko switching, four capture aspect ratios, 320×568 / 852×393 / 768×1024 / 393×852 layouts, person-to-scenery transition, three stop/resume cycles, and fallback when Workers are unavailable. Chrome verifies actual Worker inference; WebKit verifies whichever supported path runs. MediaPipe's bundled loader requires a classic Worker because it uses `importScripts`; its ES module wrapper is dynamically imported inside that worker.
+
+These tests do not certify every iOS/Android phone, signed store packages, sensor depth, physical-camera image quality, or phone thermal performance. Current build results must be checked for the exact commit; previous store QA reports are historical evidence.

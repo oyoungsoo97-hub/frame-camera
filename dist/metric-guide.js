@@ -1,4 +1,4 @@
-import {analyzePose,styles} from './coach.js?v=9';
+import {analyzePose,styles} from './coach.js?v=10';
 
 // A user-supplied scale, not a depth sensor. Units follow a pinhole approximation
 // with an upright subject, unchanged camera intrinsics and a near-level phone.
@@ -12,10 +12,10 @@ export function formatDistance(meters){
   const rounded=Math.max(.05,Math.round(meters*20)/20);
   return rounded<1?`≈${Math.round(rounded*100)} cm`:`≈${(Math.round(meters*10)/10).toFixed(1)} m`;
 }
-export function createCalibration({heightCm,distanceM,raw,visible,context}){
-  const h=parseMeasurement(heightCm),d=parseMeasurement(distanceM);
+export function createCalibration({heightCm,distanceM,raw,visible,context,allowHeightOnly=false}){
+  const h=parseMeasurement(heightCm),d=allowHeightOnly&&!String(distanceM??'').trim()?null:parseMeasurement(distanceM);
   if(!Number.isFinite(h)||h<50||h>250)throw Error('Enter the person’s height between 50 and 250 cm.');
-  if(!Number.isFinite(d)||d<.5||d>20)throw Error('Enter the current camera-to-person distance between 0.5 and 20 m.');
+  if(d!==null&&(!Number.isFinite(d)||d<.5||d>20))throw Error('Enter the current camera-to-person distance between 0.5 and 20 m.');
   const full=analyzePose(raw,'full'),framed=analyzePose(visible,'full'),portrait=analyzePose(raw,'portrait');
   if(!full.adjustments||full.adjustments.depth.change===null||!framed.adjustments||framed.adjustments.depth.change===null)
     throw Error('Show the entire person, including the head and both feet, then try again.');
@@ -35,15 +35,21 @@ export function estimateMetricGuide(result,raw,calibration,context,styleId,frame
   if(!sameCamera(calibration,context)||!result?.adjustments||result.adjustments.depth.change===null||!Number.isFinite(frameAspect)||frameAspect<=0)return null;
   const source=analyzePose(raw,styleId);
   if(!source.adjustments||source.adjustments.depth.change===null)return null;
+  const sx=(raw[11].x+raw[12].x)/2,hx=(raw[23].x+raw[24].x)/2;
+  const sy=(raw[11].y+raw[12].y)/2,hy=(raw[23].y+raw[24].y)/2;
+  if(hy<=sy||Math.abs(sx-hx)*context.width/context.height>(hy-sy)*.35)return null;
+  const whole=analyzePose(raw,'full'),torso=analyzePose(raw,'portrait');
+  if(whole.adjustments?.depth.change!==null&&whole.height>0&&
+    Math.abs((torso.height/whole.height)/(calibration.portraitSpan/calibration.fullSpan)-1)>.18)return null;
   const full=styles[styleId].full;
   const referenceSpan=full?calibration.fullSpan:calibration.portraitSpan;
   const physicalSpan=calibration.heightMeters*referenceSpan/calibration.fullSpan;
-  const currentDistance=calibration.distanceMeters*referenceSpan/source.height;
+  const currentDistance=calibration.distanceMeters===null?null:calibration.distanceMeters*referenceSpan/source.height;
   const metersPerImageHeight=physicalSpan/result.height;
   return {
     lateral:Math.abs(result.adjustments.lateral.delta)*frameAspect*metersPerImageHeight,
-    depth:Math.abs(currentDistance*result.adjustments.depth.change),
-    currentDistance,
+    depth:currentDistance===null?null:Math.abs(currentDistance*result.adjustments.depth.change),
+    currentDistance,metersPerImageHeight,
   };
 }
 
@@ -57,8 +63,8 @@ export function metricPresentation(result,measurements,calibrated=false){
     r.instruction=measurements?`Move ${l.direction} ${formatDistance(measurements.lateral)}.`:`Move the person ${l.direction}.`;
     r.detail=measurements?'Estimated sideways movement. Follow the screen arrow and keep the camera still.':calibrated?'Keep the full body visible for a distance estimate.':'Tap Set cm / m and enter height and camera distance for a metric estimate.';
   }else if(r.kind==='distance'&&d.change!==null){
-    r.instruction=measurements?`Move camera ${d.direction} ${formatDistance(measurements.depth)}.`:`Move the camera ${d.direction}.`;
-    r.detail=measurements?'Estimated movement from your calibration. Keep the person still, the phone level and zoom unchanged.':calibrated?'The body must be clearly visible to estimate the remaining distance.':'Tap Set cm / m and enter height and camera distance for a metric estimate.';
+    r.instruction=Number.isFinite(measurements?.depth)?`Move camera ${d.direction} ${formatDistance(measurements.depth)}.`:`Move the camera ${d.direction}.`;
+    r.detail=Number.isFinite(measurements?.depth)?'Estimated movement from your calibration. Keep the person still, the phone level and zoom unchanged.':measurements?'Add the current camera distance in cm / m for forward and backward estimates.':calibrated?'The body must be clearly visible to estimate the remaining distance.':'Tap Set cm / m and enter height and camera distance for a metric estimate.';
   }else if(r.kind==='vertical'){
     r.detail=`Tilt until the person moves ${v.imageDirection} to the guide. Keep your distance; this is a rotation, not a step.`;
   }

@@ -1,5 +1,7 @@
 [Store-Vorbereitung 2.1: Unterlagen und geprüfte native Pakete](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
+> **Kamera-Design v10:** FRAME öffnet direkt die Kamera. Ein Hinweis führt durch die Aufnahme; weitere Funktionen liegen unter Kamera / Coach / App. Bildformat 3:4, 9:16, 1:1 oder Voll, mit identischem Vorschau- und Fotoausschnitt. [Design-Recherche (Koreanisch)](docs/DESIGN-RESEARCH.ko.md) · [Technische Recherche](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Prüfung](docs/TESTING.md). Vorhandene 2.1-Release-Pakete und QA-Berichte dokumentieren ältere Builds.
+
 # FRAME — Kamera-Coach
 
 **[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)**
@@ -16,9 +18,9 @@ FRAME hilft einer Person, Position, Bildausschnitt und Pose beim Fotografieren a
 
 | Deutsch | English | 한국어 |
 |---|---|---|
-| ![Deutsche Demo](docs/screenshots/de.jpg) | ![English demo](docs/screenshots/en.jpg) | ![한국어 데모](docs/screenshots/ko.jpg) |
+| ![Deutsche Demo](docs/screenshots/v10-de.png) | ![English demo](docs/screenshots/v10-en.png) | ![한국어 데모](docs/screenshots/v10-ko.png) |
 
-Die Bilder zeigen die Demo mit hypothetischer Kalibrierung.
+Die Bilder zeigen den aktuellen Kamera-Bildschirm mit synthetischem Testvideo. Es sind keine Aufnahmen einer physischen Handykamera.
 
 ## Was enthalten ist
 
@@ -35,21 +37,21 @@ Der erfolgreiche Status eines Builds ist in GitHub Actions sichtbar. Eine vorhan
 ## Funktionen
 
 - Vollbildkamera mit Auslöser, Bildaufbau-Hilfe und Optionsblatt.
-- Zielkontur, erkannte Gelenke und Richtungspfeile direkt im Kamerabild.
+- Richtungspfeile direkt im Kamerabild; Zielkontur und Gelenke optional unter Coach.
 - Kalibrierte **cm/m-Schätzwerte** für seitliche Bewegungen und Kameraabstand.
 - Reise, Café, Ganzkörper und Sitzend: sieben Posen mit Hand- und Blicktipps.
 - Bildaufbau-Vorschläge anhand von Helligkeit, Hintergrundkanten und möglichem Horizont.
 - **Beste aus 3**: drei Fotos speichern und einen Kandidaten nach Augenstatus, Schärfe und Bildänderung markieren.
 - Automatische Aufnahme nach zwei Sekunden passender Ausrichtung; mit „Beste aus 3“ zusätzlich frische Augen- und Stabilitätsprüfung.
-- Vorder-/Rückkamera, Raster, 3:4-/1:1-Ausschnitt, 3-/5-Sekunden-Timer, Fotoimport.
+- Vorder-/Rückkamera, Raster, 3:4-/9:16-/1:1-/Voll-Ausschnitt, 3-/5-Sekunden-Timer, Fotoimport.
 - Lokale Galerie und Export. Native Apps verwenden den Teilen-Dialog des Betriebssystems.
 - Automatische Sprachwahl nach Gerätesprache, manuelle Auswahl und gespeicherte Präferenz.
 
 ## Schnell ausprobieren
 
 1. Öffne die [Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) in Safari oder Chrome.
-2. Wähle oben **Deutsch**, **English** oder **한국어**. In der Vollbildkamera liegt die Auswahl unter **Optionen**.
-3. Tippe **Kamera starten** und erlaube die Kamera. **Demo ansehen** funktioniert ohne Kamerazugriff.
+2. Wähle unter **Einstellungen → App → Sprache** Deutsch, English oder 한국어.
+3. Beim Öffnen wird Kamerazugriff angefragt. Erlaube ihn oder wähle auf dem Kamerabildschirm die ausdrücklich gekennzeichnete Demo.
 4. Wähle Situation und Pose, folge der Kontur und dem Pfeil.
 5. Unter **cm / m einrichten** gibst du Körpergröße und aktuellen Kameraabstand ein. Kalibriere aufrecht, mit Kopf und beiden Füßen im Bild.
 6. Fotografiere; die Galerie zeigt alle Kandidaten. Exportiere wichtige Fotos.
