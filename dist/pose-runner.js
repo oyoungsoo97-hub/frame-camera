@@ -3,7 +3,7 @@ export class PoseRunner {
   constructor(){this.worker=null;this.pending=null;this.sequence=0;this.closed=false;}
   async init(){
     if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined'||typeof OffscreenCanvas==='undefined')throw Error('Worker vision unavailable');
-    this.worker=new Worker(new URL('./pose-worker.js?v=10',import.meta.url));
+    this.worker=new Worker(new URL('./pose-worker.js?v=11',import.meta.url));
     await new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('Worker initialization timed out')),12000);
       this.worker.onerror=()=>{clearTimeout(timer);reject(Error('Worker vision unavailable'));this.fail();};

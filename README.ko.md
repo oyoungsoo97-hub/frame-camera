@@ -1,5 +1,7 @@
 [2.1 스토어 준비 문서 및 네이티브 테스트 패키지](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
+> **v11 업데이트:** 인체 추적을 기본으로 켜고 포즈 추천·목표 윤곽과 분리했습니다. 실제 제공되는 렌즈 전환과 카메라 줌을 추가했습니다. 렌즈 지원 범위는 기기·브라우저에 따라 다릅니다. [원래 요청 구현 점검](docs/REQUEST-AUDIT-V11.ko.md) · [v11 검증](docs/reports/CAMERA-V11-QA.md).
+
 > **2.1.0 스토어 출시 준비:** [테스트 상태 및 남은 절차](store/README.md). 실제 기기의 카메라 테스트와 배포 서명이 아직 필요합니다. v2.0.0 배포 파일은 이전 버전입니다.
 
 > **카메라 우선 디자인 업데이트 (v10):** 앱을 열면 카메라부터 시작합니다. [디자인 심층 조사와 적용](docs/DESIGN-RESEARCH.ko.md) · [코칭 기술 조사](docs/RESEARCH-CAMERA-FIRST.ko.md) · [검증 방법](docs/TESTING.md). 기본은 3:4이며 9:16·1:1·전체를 선택할 수 있습니다. 기존 2.1 배포 패키지와 테스트 보고서는 이전 빌드 기록입니다.

@@ -1,5 +1,7 @@
 [2.1 store preparation: documents and native QA packages](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
+> **v11 update:** body tracking is on by default and independent from pose coaching; the target pose outline is optional. Switch camera inputs using the lenses bar, with supported camera zoom shown separately. Available lenses depend on the device/browser. [Request audit (Korean)](docs/REQUEST-AUDIT-V11.ko.md) · [v11 QA](docs/reports/CAMERA-V11-QA.md).
+
 > **2.1.0 store preparation:** [Release gates, owner requirements and test plan](store/README.md). Native camera tests on physical devices and production signing remain pending. The v2.0.0 release is historical.
 
 > **Camera-first design update (v10):** the camera opens immediately, with one priority cue and grouped Camera / Coach / App settings. Choose 3:4, 9:16, 1:1 or Full; preview and export match. [Design research (Korean)](docs/DESIGN-RESEARCH.ko.md) · [Technical research](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Verification](docs/TESTING.md). Existing 2.1 release packages and QA reports describe older builds.

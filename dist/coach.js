@@ -66,7 +66,7 @@ function poseFit(p, id, full) {
   }
   return {value:Math.round(value*100),good:value>=.72,text:value>=.72?'Looks good. Hold that pose.':poses.find(v=>v.id===id).tip};
 }
-export function analyzePose(p, styleId='travel', poseId='relax',targetX=null) {
+export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true}={}) {
   const s={...styles[styleId]};if(Number.isFinite(targetX))s.x=clamp(targetX,.25,.75);
   if (!p || ![0,11,12,23,24].every(i=>inside(p[i]))) return {detected:false,ready:false,score:null,instruction:'Step into the frame.',detail:'Keep one person visible from face to hips to begin.',kind:'find',metrics:[],adjustments:null};
   const center=(p[11].x+p[12].x+p[23].x+p[24].x)/4;
@@ -80,9 +80,10 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null) {
   const height=extent-head;
   const position=clamp(1-Math.abs(center-s.x)/.30);
   const spacing=s.full && !feetVisible ? .20 : clamp(1-Math.abs(height-s.height)/.4 - (head<.04?.4:0) - (extent>.98?.4:0));
-  const fit=poseFit(p,poseId,s.full);
-  const score=Math.round((position*.4+spacing*.35+(fit.value??0)/100*.25)*100);
-  const metrics=[{label:'Position',value:Math.round(position*100),good:position>.78},{label:'Framing',value:Math.round(spacing*100),good:spacing>.72},{label:'Pose',value:fit.value,good:fit.good}];
+  const fit=poseCoaching?poseFit(p,poseId,s.full):{good:true,value:null};
+  const score=Math.round((poseCoaching?position*.4+spacing*.35+(fit.value??0)/100*.25:position*.55+spacing*.45)*100);
+  const metrics=[{label:'Position',value:Math.round(position*100),good:position>.78},{label:'Framing',value:Math.round(spacing*100),good:spacing>.72}];
+  if(poseCoaching)metrics.push({label:'Pose',value:fit.value,good:fit.good});
   const dx=s.x-center, dy=s.top+s.height/2-(head+extent)/2;
   const shoulderWidth=Math.abs(p[11].x-p[12].x);
   const widths=shoulderWidth>.045?Math.round(Math.abs(dx)/shoulderWidth*4)/4:null;
@@ -94,6 +95,7 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null) {
   const depth={direction:height>s.height?'back':'closer',change:distanceChange,percent:distanceChange===null?null:approximatePercent(distanceChange),aligned:scaleReliable&&Math.abs(distanceChange)<=.08,currentHeight:Math.round(height*100),targetHeight:Math.round(s.height*100)};
   const vertical={direction:dy>0?'up':'down',imageDirection:dy>0?'down':'up',delta:dy,percent:percent(dy),aligned:Math.abs(dy)<=.035,available:scaleReliable};
   let kind='ready', instruction='That is your shot.', detail='Position, size and pose are aligned. Hold still and tap the shutter.',actor='READY TO SHOOT',arrow='✓';
+  if(!poseCoaching)detail='Position and framing are aligned. Hold still and tap the shutter.';
   if (!scaleReliable) {
     kind='distance';actor='CHECK THE FRAME';arrow='◎';
     const cropped=head<.015||extent>=.985||(s.full&&[27,28].some(i=>reliable(p[i])&&!inside(p[i])));

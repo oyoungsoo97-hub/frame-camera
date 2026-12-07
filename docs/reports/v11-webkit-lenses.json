@@ -1,0 +1,56 @@
+{
+  "browser": "WebKit",
+  "simulatedCamera": true,
+  "simulatedLensCapabilities": true,
+  "results": [
+    {
+      "name": "Only exposed lenses appear; actual current input is selected",
+      "passed": true
+    },
+    {
+      "name": "Lens switch requests exact device, releases old stream, restarts tracking and clears calibration",
+      "passed": true
+    },
+    {
+      "name": "Camera zoom applies a track constraint and separates zoom from optical lenses",
+      "passed": true
+    },
+    {
+      "name": "Ignored zoom does not falsely select a new zoom value",
+      "passed": true
+    },
+    {
+      "name": "Unavailable lens restores previous camera without leaving a blank locked screen",
+      "passed": true
+    },
+    {
+      "name": "Front and rear switching preserves real facing metadata and mirrored preview",
+      "passed": true
+    },
+    {
+      "name": "Pose coaching off keeps live body tracking; body display off keeps inference active",
+      "passed": true
+    },
+    {
+      "name": "Legacy settings migrate to body tracking ON without enabling the target outline",
+      "passed": true
+    },
+    {
+      "name": "Pausing a pending lens request prevents late streams or recovery from restarting camera",
+      "passed": true
+    },
+    {
+      "name": "Available lens buttons fit compact and landscape screens in all three languages",
+      "passed": true
+    },
+    {
+      "name": "Unsupported capabilities show honest availability, without invented optical or zoom buttons",
+      "passed": true
+    },
+    {
+      "name": "All three languages localize the new lens and coach controls",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

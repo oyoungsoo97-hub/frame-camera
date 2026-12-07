@@ -1,4 +1,4 @@
-import {analyzePose,styles} from './coach.js?v=10';
+import {analyzePose,styles} from './coach.js?v=11';
 
 // A user-supplied scale, not a depth sensor. Units follow a pinhole approximation
 // with an upright subject, unchanged camera intrinsics and a near-level phone.
@@ -28,7 +28,7 @@ export function createCalibration({heightCm,distanceM,raw,visible,context,allowH
   return {heightMeters:h/100,distanceMeters:d,fullSpan:full.height,portraitSpan:portrait.height,context:{...context}};
 }
 export function sameCamera(calibration,context){
-  return !!calibration&&['mode','epoch','width','height','facing','zoom'].every(key=>calibration.context[key]===context[key]);
+  return !!calibration&&['mode','epoch','width','height','facing','deviceId','zoom'].every(key=>calibration.context[key]===context[key]);
 }
 export function estimateMetricGuide(result,raw,calibration,context,styleId,frameAspect){
   if(styleId==='seated')return null;

@@ -31,3 +31,6 @@ test('video startup timeout does not hang indefinitely',async()=>{
 test('permission denial remains distinguishable from a video playback failure',async()=>{
   await assert.rejects(requestCamera({getUserMedia:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))},'environment'),{name:'NotAllowedError'});
 });
+test('specific lens requests use an exact device ID instead of ambiguous facing preference',async()=>{
+ let requested;const stream={getTracks:()=>[]};await requestCamera({getUserMedia:o=>{requested=o;return Promise.resolve(stream);}},'environment',{deviceId:'tele'});assert.deepEqual(requested,{audio:false,video:{deviceId:{exact:'tele'}}});
+});

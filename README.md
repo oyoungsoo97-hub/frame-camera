@@ -1,5 +1,7 @@
 [Store-Vorbereitung 2.1: Unterlagen und geprüfte native Pakete](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
+> **Update v11:** Körper-Tracking ist standardmäßig aktiv und unabhängig vom Posen-Coach; die Zielpose ist optional. Verfügbare Objektive lassen sich über echte Kameraeingänge wechseln, Kamerazoom wird getrennt angezeigt. Nicht jeder Browser gibt alle Objektive frei. [Funktionsprüfung (Koreanisch)](docs/REQUEST-AUDIT-V11.ko.md) · [v11 QA](docs/reports/CAMERA-V11-QA.md).
+
 > **Kamera-Design v10:** FRAME öffnet direkt die Kamera. Ein Hinweis führt durch die Aufnahme; weitere Funktionen liegen unter Kamera / Coach / App. Bildformat 3:4, 9:16, 1:1 oder Voll, mit identischem Vorschau- und Fotoausschnitt. [Design-Recherche (Koreanisch)](docs/DESIGN-RESEARCH.ko.md) · [Technische Recherche](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Prüfung](docs/TESTING.md). Vorhandene 2.1-Release-Pakete und QA-Berichte dokumentieren ältere Builds.
 
 # FRAME — Kamera-Coach
@@ -18,7 +20,7 @@ FRAME hilft einer Person, Position, Bildausschnitt und Pose beim Fotografieren a
 
 | Deutsch | English | 한국어 |
 |---|---|---|
-| ![Deutsche Demo](docs/screenshots/v10-de.png) | ![English demo](docs/screenshots/v10-en.png) | ![한국어 데모](docs/screenshots/v10-ko.png) |
+| ![Deutsche Demo](docs/screenshots/v11-de.png) | ![English demo](docs/screenshots/v11-en.png) | ![한국어 데모](docs/screenshots/v11-ko.png) |
 
 Die Bilder zeigen den aktuellen Kamera-Bildschirm mit synthetischem Testvideo. Es sind keine Aufnahmen einer physischen Handykamera.
 

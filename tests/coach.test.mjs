@@ -59,3 +59,13 @@ test('live smoothing reduces jitter but removes lost tracks immediately',()=>{
   const smooth=smoothLandmarks(before,after);assert.ok(smooth[0].x>before[0].x&&smooth[0].x<after[0].x);
   assert.equal(smoothLandmarks(before,null),null);after[15].visibility=.1;assert.equal(smoothLandmarks(before,after)[15].visibility,.1);
 });
+test('pose coaching can be disabled without losing body-based framing guidance',()=>{
+ const p=person();p[16].y=.22;p[14].y=.32;
+ const on=analyzePose(p,'travel','relax'),off=analyzePose(p,'travel','relax',null,{poseCoaching:false});
+ assert.equal(on.kind,'pose');assert.equal(off.ready,true);assert.equal(off.metrics.length,2);assert.deepEqual(off.adjustments,on.adjustments);
+ const shifted=analyzePose(p.map(p=>({...p,x:p.x-.15})),'travel','relax',null,{poseCoaching:false});assert.equal(shifted.kind,'position');
+});
+test('pose coaching off does not bypass missing body or cropped-foot confidence gates',()=>{
+ assert.equal(analyzePose(null,'travel','relax',null,{poseCoaching:false}).ready,false);
+ const p=person();p[27].visibility=.1;assert.equal(analyzePose(p,'travel','relax',null,{poseCoaching:false}).ready,false);
+});

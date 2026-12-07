@@ -1,5 +1,107 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+
+  "Auto framing": {
+    "de": "Automatischer Bildaufbau",
+    "ko": "자동 구도"
+  },
+  "Balance the person and background.": {
+    "de": "Person und Hintergrund ausbalancieren.",
+    "ko": "사람과 배경의 구도를 맞춥니다."
+  },
+  "Body tracking": {
+    "de": "Körper-Tracking",
+    "ko": "인체 추적"
+  },
+  "Show the detected joints. On by default.": {
+    "de": "Erkannte Gelenke anzeigen. Standardmäßig aktiv.",
+    "ko": "인식한 관절을 표시합니다. 기본으로 켜져 있습니다."
+  },
+  "Pose coaching": {
+    "de": "Posen-Coach",
+    "ko": "포즈 추천"
+  },
+  "Suggest a pose and guide your movements.": {
+    "de": "Eine Pose vorschlagen und Bewegungen anleiten.",
+    "ko": "포즈를 추천하고 움직임을 안내합니다."
+  },
+  "Target pose outline": {
+    "de": "Zielpose anzeigen",
+    "ko": "목표 포즈 윤곽"
+  },
+  "Show the suggested pose as a dashed outline.": {
+    "de": "Vorgeschlagene Pose als gestrichelten Umriss zeigen.",
+    "ko": "추천 포즈를 점선으로 표시합니다."
+  },
+  "Position and framing are aligned. Hold still and tap the shutter.": {
+    "de": "Position und Bildaufbau passen. Stillhalten und den Auslöser drücken.",
+    "ko": "위치와 구도가 맞습니다. 가만히 서서 촬영 버튼을 누르세요."
+  },
+  "Lenses": {
+    "de": "Objektive",
+    "ko": "렌즈"
+  },
+  "Camera lenses": {
+    "de": "Kameraobjektive",
+    "ko": "카메라 렌즈"
+  },
+  "Ultra wide": {
+    "de": "Ultraweitwinkel",
+    "ko": "초광각"
+  },
+  "Telephoto": {
+    "de": "Tele",
+    "ko": "망원"
+  },
+  "Wide": {
+    "de": "Weitwinkel",
+    "ko": "광각"
+  },
+  "Front": {
+    "de": "Vorne",
+    "ko": "전면"
+  },
+  "Rear": {
+    "de": "Hinten",
+    "ko": "후면"
+  },
+  "Camera zoom": {
+    "de": "Kamerazoom",
+    "ko": "카메라 줌"
+  },
+  "Enable your camera to see available lenses.": {
+    "de": "Kamera aktivieren, um verfügbare Objektive zu sehen.",
+    "ko": "카메라를 켜면 사용 가능한 렌즈가 표시됩니다."
+  },
+  "This browser exposes only the current camera. Other lenses may be unavailable.": {
+    "de": "Dieser Browser zeigt nur die aktuelle Kamera an. Andere Objektive sind möglicherweise nicht verfügbar.",
+    "ko": "이 브라우저는 현재 카메라만 제공합니다. 다른 렌즈는 사용할 수 없을 수 있습니다."
+  },
+  "Only cameras exposed by your device and browser are listed.": {
+    "de": "Es werden nur Kameras aufgelistet, die Gerät und Browser bereitstellen.",
+    "ko": "기기와 브라우저가 제공하는 카메라만 표시합니다."
+  },
+  "Camera zoom may be digital. It does not confirm an optical lens change.": {
+    "de": "Kamerazoom kann digital sein. Er bestätigt keinen optischen Objektivwechsel.",
+    "ko": "줌은 디지털 방식일 수 있으며, 광학 렌즈 전환을 의미하지 않습니다."
+  },
+  "That camera could not be opened. Returned to the previous camera if available.": {
+    "de": "Diese Kamera konnte nicht geöffnet werden. Soweit verfügbar, wurde die vorherige Kamera wiederhergestellt.",
+    "ko": "해당 카메라를 열 수 없어 이전 카메라로 복귀를 시도했습니다."
+  },
+  "Camera changed. Set cm / m again if needed.": {
+    "de": "Kamera gewechselt. cm / m bei Bedarf neu einrichten.",
+    "ko": "카메라를 바꿨습니다. 필요하면 cm / m를 다시 보정하세요."
+  },
+  "Zoom changed. Set cm / m again if needed.": {
+    "de": "Zoom geändert. cm / m bei Bedarf neu einrichten.",
+    "ko": "줌을 바꿨습니다. 필요하면 cm / m를 다시 보정하세요."
+  },
+  "This zoom could not be applied. The current camera setting is shown.": {
+    "de": "Dieser Zoom konnte nicht angewendet werden. Die aktuelle Kameraeinstellung wird angezeigt.",
+    "ko": "이 줌을 적용하지 못했습니다. 현재 카메라 설정을 표시합니다."
+  }
+,
   "Settings":{"de": "Einstellungen", "ko": "설정"},
   "Coach":{"de": "Coach", "ko": "코치"},
   "App":{"de": "App", "ko": "앱"},
