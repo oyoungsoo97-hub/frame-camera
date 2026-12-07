@@ -2,7 +2,7 @@ import {loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=12';
 import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=12';
 import {isNative,shareNativePhoto,bindNativeLifecycle} from './native-bridge.js?v=12';
 import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=12';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom} from './camera-lenses.js?v=12';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=12';
 import {requestCamera,playCamera,withDeadline} from './camera-session.js?v=12';
 import {createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance} from './metric-guide.js?v=12';
 import {qualityStats,eyeState,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=12';
@@ -442,7 +442,7 @@ function renderLensControls(){
  for(const value of [.5,1,2,4]){
   const label=(getLanguage()==='de'?String(value).replace('.',','):String(value))+'×';
   const button=lensButton(label,Math.abs(actualZoom-value)<.015,()=>setCaptureZoom(value));button.dataset.captureZoom=String(value);button.dataset.noTranslate='';
-  const halfSupported=range&&.5*state.cameraBaseZoom>=range.min&&.5*state.cameraBaseZoom<=range.max;
+  const halfSupported=supportsZoomValue(range,.5*state.cameraBaseZoom);
   button.disabled=button.disabled||!active||(value===.5&&!halfSupported);
   button.title=translateText(value===.5&&!halfSupported?'0.5× is not available from this camera in this browser.':'Zoom');
   quick.append(button);
@@ -489,10 +489,10 @@ async function setCaptureZoom(value){
  if(![.5,1,2,4].includes(value)||state.lensBusy||state.busy||state.cameraStarting||state.mode==='idle')return;
  const track=state.stream?.getVideoTracks()[0],range=zoomRange(track),epoch=state.epoch;
  const requested=value*state.cameraBaseZoom;
- if(value<1&&(!range||requested<range.min||requested>range.max))return;
+ if(value<1&&!supportsZoomValue(range,requested))return;
  state.lensBusy=true;clearCalibration();state.readySince=0;state.autoLatched=false;state.composition=null;renderLensControls();
  try{
-  if(range&&requested>=range.min&&requested<=range.max){
+  if(supportsZoomValue(range,requested)){
    try{await withDeadline(applyCameraZoom(track,requested),{timeoutMs:8000});}
    catch(error){if(error.name==='CameraTimeoutError'){if(epoch===state.epoch){stopCamera();cameraNotice('Zoom timed out. Start the camera again.',true);}return;}}
   }

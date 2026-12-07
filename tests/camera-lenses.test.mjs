@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cameraKind,availableCameras,zoomRange,zoomSteps,applyCameraZoom} from '../dist/camera-lenses.js';
+import {cameraKind,availableCameras,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from '../dist/camera-lenses.js';
 import {sameCamera} from '../dist/metric-guide.js';
 test('lens labels are classified conservatively in three languages, not by device order',()=>{
  for(const label of ['Back Ultra Wide Camera','Rückseitige Ultraweitwinkelkamera','후면 초광각 카메라'])assert.equal(cameraKind(label),'ultra');
@@ -20,3 +20,8 @@ test('applying zoom requires readback and respects step size',async()=>{const t=
 test('rejected or silently ignored zoom is not reported as success',async()=>{await assert.rejects(applyCameraZoom(track('reject'),2));await assert.rejects(applyCameraZoom(track('ignore'),2));});
 test('switching camera ID invalidates metric calibration even at the same dimensions',()=>{const context={mode:'camera',deviceId:'wide',zoom:1};assert.equal(sameCamera({context},{...context}),true);assert.equal(sameCamera({context},{...context,deviceId:'tele'}),false);});
 test('software zoom also invalidates a prior metric calibration',()=>{const context={mode:'camera',deviceId:'wide',zoom:1,softwareZoom:1};assert.equal(sameCamera({context},{...context,softwareZoom:2}),false);});
+
+test('direct zoom presets never round to a different unsupported camera step',()=>{
+ const coarse={min:.5,max:4.5,step:1};assert.equal(supportsZoomValue(coarse,.5),true);assert.equal(supportsZoomValue(coarse,1),false);assert.equal(supportsZoomValue(coarse,4),false);
+ assert.equal(supportsZoomValue({min:1,max:4,step:.1},2),true);assert.equal(supportsZoomValue(null,.5),false);
+});

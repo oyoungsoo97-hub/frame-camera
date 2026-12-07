@@ -14,7 +14,7 @@ Language defaults to **Automatic — device language**. The first supported lang
 
 | Check | Result | Evidence |
 |---|---|---|
-| Unit suite | 95/95 pass | Includes digital crop geometry, mirrored joint projection, metric invalidation and locale-mode migration |
+| Unit suite | 96/96 pass | Includes digital crop geometry, mirrored joint projection, metric invalidation and locale-mode migration |
 | Chrome camera-first | 15/15 pass | [JSON](v12-chrome-camera.json) |
 | WebKit camera-first | 15/15 pass | [JSON](v12-webkit-camera.json) |
 | Chrome zoom/tracking | 14/14 pass | [JSON](v12-chrome-zoom.json) |

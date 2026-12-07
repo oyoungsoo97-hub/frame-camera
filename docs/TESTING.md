@@ -2,7 +2,7 @@
 
 ## Automated suite
 
-Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 95 checks:
+Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 96 checks:
 
 - Camera permission is requested immediately; timeout, denial, cancel and late-stream cleanup.
 - Video visibility/mute/inline ordering and bounded playback startup.

@@ -39,6 +39,11 @@ export function zoomSteps(range) {
   if(!range)return [];
   return [...new Set([range.min,1,2,3,5,range.current].filter(v=>v>=range.min&&v<=range.max).map(v=>Number((range.min+Math.round((v-range.min)/range.step)*range.step).toFixed(4))).filter(v=>v<=range.max))].sort((a,b)=>a-b);
 }
+export function supportsZoomValue(range,value) {
+  if(!range||!Number.isFinite(value)||value<range.min||value>range.max)return false;
+  const snapped=range.min+Math.round((value-range.min)/range.step)*range.step;
+  return Math.abs(snapped-value)<.0001;
+}
 export async function applyCameraZoom(track,value) {
   const range=zoomRange(track);
   if(!range||!Number.isFinite(value)||value<range.min||value>range.max)throw new Error('Unsupported zoom');
