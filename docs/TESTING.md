@@ -97,3 +97,32 @@ v12 adds direct 0.5× / 1× / 2× / 4× controls. The browser suite verifies sav
 ## Automatic device language
 
 `tests/browser/auto-language.mjs` adds 7 checks per browser: initial ko-KR, de-DE, en-GB and unsupported ja-JP fallback; migration of old cached English; explicit manual choice/reload/return to auto; and live device-language changes. The default uses the first supported language reported by the phone/browser, with English when none match. Manual choices are stored separately from automatic mode. Device locale fixtures are not a physical OS-language-change test.
+
+## v13 required browser gate and virtual checks
+
+Use Node 22+ and the pinned dependencies; do not silently substitute a globally installed Playwright.
+
+```sh
+npm ci
+npm run build
+npm test
+npm run check
+npx playwright install --with-deps chromium webkit
+npm run test:browser -- all
+```
+
+The runner serves `dist` below `/frame-camera/` on an isolated random localhost port. Chromium and WebKit run camera, zoom/tracking, language, and accessibility/keyboard/text-resize suites. A failed suite returns nonzero. Reports and screenshots are written to `artifacts/browser/` and uploaded even if CI fails. Pages `deploy` requires both browser jobs; tagged beta `release` also requires the reusable browser workflow. Debug build artifacts are not store submissions.
+
+The actual bundled model is exercised with canvas-stream input. Calibration confidence tests separately use clearly labeled ideal or uncertain landmarks injected only by Playwright routing; production has no test hook. This keeps geometry/control tests deterministic without claiming real optical accuracy. Service workers are blocked in route-dependent fixtures so cached modules cannot bypass the fixture. These browser scenarios do not certify offline behavior.
+
+Optional local experiments with `npm start` (or a static server):
+
+```sh
+FRAME_TEST_URL=http://localhost:4173/ node scripts/qa/measure-render.mjs
+FRAME_TEST_URL=http://localhost:4173/ FRAME_SOAK_SECONDS=900 node scripts/qa/soak.mjs
+node scripts/qa/virtual-distance.mjs
+```
+
+`FRAME_TEST_OUTPUT` selects the local report directory. The soak uses real elapsed time, not an accelerated clock, and a real pose model with a static synthetic camera stream. It asserts continuing frame processing, no recorded errors, and stopped camera tracks at the end. Browser/headless results do not establish iPhone speed, thermal behavior, battery use, physical distance accuracy, VoiceOver or TalkBack usability.
+
+`?diagnostics=1` enables local bounded timing counters at `window.__frameDiagnostics.snapshot()`. No photographs, landmarks, identifiers or telemetry uploads are included. Normal camera UI stays uncluttered. Distance simulation reports ideal pinhole calculations and deterministic coordinate noise; its errors must never be advertised as measured phone-camera accuracy.

@@ -1,5 +1,103 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+
+  "Move the person": {
+    "de": "Person bewegen",
+    "ko": "사람 이동"
+  },
+  "Move the camera": {
+    "de": "Kamera bewegen",
+    "ko": "카메라 이동"
+  },
+  "Tilt the camera": {
+    "de": "Kamera neigen",
+    "ko": "카메라 기울이기"
+  },
+  "Adjust the pose": {
+    "de": "Pose anpassen",
+    "ko": "포즈 조정"
+  },
+  "Ready to shoot": {
+    "de": "Bereit zur Aufnahme",
+    "ko": "촬영 준비 완료"
+  },
+  "Frame the scenery": {
+    "de": "Landschaft ausrichten",
+    "ko": "풍경 구도"
+  },
+  "Check the light": {
+    "de": "Licht prüfen",
+    "ko": "조명 확인"
+  },
+  "Your next move": {
+    "de": "Nächster Schritt",
+    "ko": "다음 동작"
+  },
+  "Mood": {
+    "de": "Stimmung",
+    "ko": "분위기"
+  },
+  "Natural": {
+    "de": "Natürlich",
+    "ko": "자연스럽게"
+  },
+  "Calm": {
+    "de": "Ruhig",
+    "ko": "차분하게"
+  },
+  "Confident": {
+    "de": "Selbstbewusst",
+    "ko": "당당하게"
+  },
+  "Playful": {
+    "de": "Verspielt",
+    "ko": "발랄하게"
+  },
+  "Choose a mood for automatic pose suggestions.": {
+    "de": "Wähle eine Stimmung für automatische Posenvorschläge.",
+    "ko": "분위기를 고르면 그에 맞는 포즈를 추천해요."
+  },
+  "Keep the pose simple while visibility improves.": {
+    "de": "Halte die Pose einfach, bis die Erkennung klarer ist.",
+    "ko": "몸이 더 잘 보일 때까지 편한 자세를 유지하세요."
+  },
+  "A quiet seated pose with one hand near your face.": {
+    "de": "Eine ruhige Sitzpose mit einer Hand am Gesicht.",
+    "ko": "앉은 자세에서 손을 얼굴 가까이에 두어 보세요."
+  },
+  "Keep your hands relaxed in this seated frame.": {
+    "de": "Lass deine Hände in dieser Sitzpose locker.",
+    "ko": "앉은 자세에서 손을 편하게 두세요."
+  },
+  "There is room beside your face for a small wave.": {
+    "de": "Neben deinem Gesicht ist Platz für ein kleines Winken.",
+    "ko": "얼굴 옆 공간에서 가볍게 손을 흔들어 보세요."
+  },
+  "Use the space beside your body for one bent arm.": {
+    "de": "Nutze den Platz neben deinem Körper für einen angewinkelten Arm.",
+    "ko": "몸 옆 공간을 활용해 한 손을 골반에 두세요."
+  },
+  "Keep your hands together inside the portrait frame.": {
+    "de": "Halte beide Hände locker im Porträtausschnitt zusammen.",
+    "ko": "인물 구도 안에서 두 손을 편하게 모으세요."
+  },
+  "Both feet are visible for a small step.": {
+    "de": "Beide Füße sind für einen kleinen Schritt sichtbar.",
+    "ko": "양발이 보여요. 한 발을 가볍게 내밀어 보세요."
+  },
+  "A relaxed pose leaves attention on you and the background.": {
+    "de": "Eine lockere Pose lenkt den Blick auf dich und den Hintergrund.",
+    "ko": "편한 자세로 사람과 배경을 함께 담아보세요."
+  },
+  "Keep your face, shoulders, hips and feet clear before setting cm.": {
+    "de": "Gesicht, Schultern, Hüfte und Füße müssen vor der cm-Einrichtung klar sichtbar sein.",
+    "ko": "cm 보정 전에 얼굴·어깨·골반·발이 선명하게 보이도록 해주세요."
+  },
+  "Manual pose selected.": {
+    "de": "Manuelle Pose ausgewählt.",
+    "ko": "직접 선택한 포즈를 안내합니다."
+  }
+,
   "Automatic — device language":{"de":"Automatisch — Gerätesprache","ko":"자동 — 기기 언어"},
 
   "Zoom": {

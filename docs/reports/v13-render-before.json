@@ -1,0 +1,48 @@
+{
+  "simulatedCamera": true,
+  "durationSeconds": 60,
+  "samples": [
+    {
+      "cue": 268,
+      "legacy": 134,
+      "skeleton": 67,
+      "frames": 67,
+      "inferenceMs": 22
+    },
+    {
+      "cue": 612,
+      "legacy": 306,
+      "skeleton": 153,
+      "frames": 153,
+      "inferenceMs": 13
+    },
+    {
+      "cue": 956,
+      "legacy": 478,
+      "skeleton": 239,
+      "frames": 239,
+      "inferenceMs": 15
+    },
+    {
+      "cue": 1308,
+      "legacy": 654,
+      "skeleton": 327,
+      "frames": 327,
+      "inferenceMs": 13
+    },
+    {
+      "cue": 1652,
+      "legacy": 826,
+      "skeleton": 413,
+      "frames": 413,
+      "inferenceMs": 13
+    },
+    {
+      "cue": 2004,
+      "legacy": 1002,
+      "skeleton": 501,
+      "frames": 501,
+      "inferenceMs": 14
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "simulated": true,
+  "coldInstallOffline": false,
+  "results": [
+    {
+      "browser": "chromium",
+      "warmCacheOfflineDemo": true,
+      "errors": []
+    },
+    {
+      "browser": "webkit",
+      "warmCacheOfflineDemo": true,
+      "errors": []
+    }
+  ]
+}

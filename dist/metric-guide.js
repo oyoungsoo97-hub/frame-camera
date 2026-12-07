@@ -1,4 +1,5 @@
-import {analyzePose,styles} from './coach.js?v=12';
+import {analyzePose,styles} from './coach.js?v=13';
+import {metricConfidence} from './quality-engine.js?v=13';
 
 // A user-supplied scale, not a depth sensor. Units follow a pinhole approximation
 // with an upright subject, unchanged camera intrinsics and a near-level phone.
@@ -25,13 +26,17 @@ export function createCalibration({heightCm,distanceM,raw,visible,context,allowH
   const shoulderY=(raw[11].y+raw[12].y)/2,hipY=(raw[23].y+raw[24].y)/2;
   if(hipY<=shoulderY||Math.abs(shoulderX-hipX)*context.width/context.height>(hipY-shoulderY)*.35)
     throw Error('Stand upright and hold the phone level before calibrating.');
-  return {heightMeters:h/100,distanceMeters:d,fullSpan:full.height,portraitSpan:portrait.height,context:{...context}};
+  const shoulderToTorso=Math.abs(raw[11].x-raw[12].x)/(hipY-shoulderY);
+  const calibration={heightMeters:h/100,distanceMeters:d,fullSpan:full.height,portraitSpan:portrait.height,shoulderToTorso,context:{...context}};
+  if(!metricConfidence(raw,calibration,'full'))throw Error('Keep your face, shoulders, hips and feet clear before setting cm.');
+  return calibration;
 }
 export function sameCamera(calibration,context){
   return !!calibration&&['mode','epoch','width','height','facing','deviceId','zoom','softwareZoom'].every(key=>calibration.context[key]===context[key]);
 }
 export function estimateMetricGuide(result,raw,calibration,context,styleId,frameAspect){
   if(styleId==='seated')return null;
+  if(!metricConfidence(raw,calibration,styleId))return null;
   if(!sameCamera(calibration,context)||!result?.adjustments||result.adjustments.depth.change===null||!Number.isFinite(frameAspect)||frameAspect<=0)return null;
   const source=analyzePose(raw,styleId);
   if(!source.adjustments||source.adjustments.depth.change===null)return null;

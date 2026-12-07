@@ -1,0 +1,41 @@
+/* FRAME tokens: camera-first, a restrained blue accent, readable glass surfaces. */
+:root{
+ --frame-space-1:.25rem;--frame-space-2:.5rem;--frame-space-3:.75rem;--frame-space-4:1rem;--frame-space-6:1.5rem;--frame-space-8:2rem;
+ --frame-type-small:.75rem;--frame-type-body:.875rem;--frame-type-cue:1rem;--frame-type-title:1.375rem;
+ --frame-bg:#050505;--frame-surface:#1c1c1e;--frame-raised:#2c2c2e;--frame-text:#f5f5f7;--frame-muted:#bdc1cb;--frame-accent:#3157ed;--frame-accent-text:#afc4ff;
+ --frame-border:#ffffff29;--frame-focus:#b9cbff;--frame-error:#ffc0bf;--frame-glass:rgba(17,24,39,.84);
+ --frame-radius-sm:8px;--frame-radius-md:16px;--frame-radius-lg:24px;--frame-target:44px;
+ --frame-layer-preview:0;--frame-layer-guide:6;--frame-layer-controls:20;--frame-layer-toast:24;
+ --frame-duration-fast:120ms;--frame-duration-normal:180ms;--frame-ease:cubic-bezier(.2,.8,.2,1);
+}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--frame-focus);outline-offset:3px}
+.shooting .camera-panel{background:var(--frame-bg)}
+.shooting .finder-tip{font:inherit;text-align:left;background:var(--frame-glass);color:var(--frame-text);border-color:var(--frame-border);border-radius:var(--frame-radius-md);padding:var(--frame-space-3) var(--frame-space-4);gap:var(--frame-space-3);max-height:calc(100% - 32px);overflow:auto;text-shadow:none;-webkit-backdrop-filter:blur(20px) saturate(115%);backdrop-filter:blur(20px) saturate(115%)}
+.shooting .finder-tip>.cue-copy{display:block;flex:1;min-width:0;width:auto;height:auto;border-radius:0;background:transparent;color:inherit;font-size:inherit}
+.shooting .finder-tip strong{display:block;font-size:var(--frame-type-cue);line-height:1.4;font-weight:600;letter-spacing:-.15px;text-wrap:pretty;overflow-wrap:break-word}
+.shooting .finder-tip small{display:block;font-size:var(--frame-type-small);line-height:1.4;letter-spacing:0;text-transform:none;color:var(--frame-muted);margin-bottom:var(--frame-space-1)}
+.shooting .finder-tip #tipDetail{font-size:var(--frame-type-body);line-height:1.55;color:var(--frame-text);margin-top:var(--frame-space-2)}
+.shooting .finder-tip #tipIcon{flex:none;color:white;background:var(--frame-accent)}
+.cue-scale-action{position:absolute;right:16px;z-index:7;min-height:44px;padding:8px 16px;border:1px solid var(--frame-border);border-radius:22px;background:var(--frame-glass);color:var(--frame-accent-text);font-size:var(--frame-type-body);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.controls-dialog,.ratio-dialog{background:var(--frame-surface);color:var(--frame-text);border-radius:var(--frame-radius-lg) var(--frame-radius-lg) 0 0;padding-left:var(--frame-space-6);padding-right:var(--frame-space-6)}
+.controls-dialog .dialog-head,.ratio-dialog .dialog-head{height:auto;min-height:44px;gap:16px}.controls-dialog h2,.ratio-dialog h2{font-size:var(--frame-type-title);line-height:1.25;overflow-wrap:anywhere;min-width:0}.dialog-head .close-dialog{flex:none}
+.setting-row,.controls-dialog .auto-row{gap:var(--frame-space-4);padding:var(--frame-space-2) 0;min-height:64px}.setting-row>div:first-child{min-width:0}.setting-row>span,.setting-row>div>span,.controls-dialog .auto-row strong{font-size:var(--frame-type-body);line-height:1.5}.setting-row small,.controls-dialog .auto-row p,.settings-note,.controls-dialog .style-description,.controls-dialog .pose-caption{font-size:var(--frame-type-small);line-height:1.55;color:var(--frame-muted)}
+.settings-group{background:var(--frame-raised);border-radius:var(--frame-radius-md);padding:0 var(--frame-space-4);margin-bottom:var(--frame-space-4)}
+.settings-tabs button{font-size:var(--frame-type-body);min-width:0;overflow-wrap:anywhere}.settings-tabs{gap:4px;padding:4px;margin-bottom:var(--frame-space-4)}
+.setting-action,.manual-settings summary{font-size:var(--frame-type-body);line-height:1.5;min-height:56px}.setting-action{gap:12px}.controls-dialog .setting-value{color:var(--frame-accent-text);font-size:var(--frame-type-body)}.controls-dialog .support-links a{font-size:var(--frame-type-small);min-height:44px;display:inline-flex;align-items:center;color:var(--frame-accent-text)}
+#poseMood{max-width:60%;min-width:0;min-height:44px;color:var(--frame-text);background:#3a3a3d;border:1px solid var(--frame-border);border-radius:8px;padding:8px;font-size:var(--frame-type-body)}#poseReason{padding:0 0 14px;margin:0;color:var(--frame-muted);font-size:var(--frame-type-small);line-height:1.5}
+.lens-bar #lensQuick button,.setting-value,.ratio-btn{font-variant-numeric:tabular-nums}.lens-bar #lensQuick button[aria-pressed=true]:after{content:'';display:block;width:8px;height:2px;background:currentColor;border-radius:1px;margin:1px auto -3px}.lens-bar #zoomMethod{color:var(--frame-muted)}
+.shooting .camera-actions{gap:var(--frame-space-6)}.shooting .camera-actions button:active{transform:scale(.96)}.shooting button{transition:background var(--frame-duration-fast) var(--frame-ease),transform var(--frame-duration-fast) var(--frame-ease)}
+.scale-error,[aria-invalid=true]{color:var(--frame-error)}[aria-invalid=true]{outline:2px solid var(--frame-error);outline-offset:2px}.scale-dialog label{line-height:1.5}.scale-dialog input{min-height:48px}.scale-help{line-height:1.6}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.shooting .finder-tip,.cue-scale-action{background:#111827;-webkit-backdrop-filter:none;backdrop-filter:none}.settings-note,.setting-row small{color:#e1e4eb}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}.shooting .camera-actions button:active{transform:none}}
+@media(forced-colors:active){.shooting .finder-tip,.cue-scale-action,.settings-group,.controls-dialog,.ratio-dialog{background:Canvas;color:CanvasText;border:1px solid CanvasText}.shooting .finder-tip small,.setting-row small,.settings-note{color:CanvasText}.lens-bar #lensQuick button[aria-pressed=true]{border:2px solid Highlight}button:focus-visible{outline-color:Highlight}}
+@media(max-width:360px){.controls-dialog,.ratio-dialog{padding-left:16px;padding-right:16px}.shooting .finder-tip{padding:12px}.shooting .finder-tip strong{font-size:var(--frame-type-body)}}
+
+.setting-row>span,.setting-row>div:first-child{min-width:0;overflow-wrap:anywhere}.setting-row>button{flex-shrink:0}
+#galleryView .page-heading .eyebrow,#galleryView .page-heading p,#emptyGallery p{color:#596273;font-size:var(--frame-type-body);line-height:1.6}
+
+.shooting .finder-tip>.cue-copy{text-align:left}
+
+.shooting .finder-tip[aria-expanded=true]{max-height:max(44px,calc(100% - var(--cue-bottom,16px) - 112px))}

@@ -1,0 +1,180 @@
+{
+  "browser": "Chromium",
+  "simulated": true,
+  "physicalDevice": false,
+  "results": [
+    {
+      "name": "Permission recovery has no automated AA violations",
+      "passed": true
+    },
+    {
+      "name": "Camera cue has semantic expansion, readable text and polite announcements",
+      "passed": true
+    },
+    {
+      "name": "Keyboard sheets trap focus and restore the trigger after Escape",
+      "passed": true
+    },
+    {
+      "name": "All three settings panes pass automated AA checks",
+      "passed": true
+    },
+    {
+      "name": "Calibration validates inline and accepts a known ideal height-only fixture",
+      "passed": true
+    },
+    {
+      "name": "Mood suggestions remain separate from default body tracking",
+      "passed": true
+    },
+    {
+      "name": "200% text and three languages remain usable at 320px width",
+      "passed": true
+    },
+    {
+      "name": "Expanded guidance keeps its cm shortcut inside every photo format at 200% text",
+      "passed": true
+    },
+    {
+      "name": "Core controls have 44px targets and reduced motion removes transitions",
+      "passed": true
+    },
+    {
+      "name": "Glass cue contrast remains readable over a pure-white camera image",
+      "passed": true
+    },
+    {
+      "name": "Photo format sheet and empty gallery pass automated AA checks",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "reports": [
+    {
+      "name": "permission",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "camera",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings-camera",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings-coach",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings-app",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "calibration-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "name": "reduced-motion",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "formats",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "targets": [
+            [
+              ".lens-bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gallery-empty",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              ".back-studio.primary > span"
+            ],
+            [
+              ".mobile-nav > button[data-view=\"studio\"]"
+            ],
+            [
+              ".mobile-nav > button[data-view=\"poses\"]"
+            ],
+            [
+              ".mobile-nav > .active[data-view=\"gallery\"]"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

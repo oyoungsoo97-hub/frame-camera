@@ -11,7 +11,12 @@ concurrency:
   group: frame-pages
   cancel-in-progress: false
 jobs:
+  browser-checks:
+    uses: ./.github/workflows/browser-checks.yml
+    permissions:
+      contents: read
   deploy:
+    needs: browser-checks
     runs-on: ubuntu-latest
     environment:
       name: github-pages

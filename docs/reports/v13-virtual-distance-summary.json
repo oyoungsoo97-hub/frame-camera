@@ -1,0 +1,38 @@
+{
+  "simulation": true,
+  "physicalDevice": false,
+  "modelInference": false,
+  "assumptions": "Ideal upright body, fixed focal length, pinhole projection, known height and reference distance; synthetic deterministic coordinate noise only.",
+  "summaries": [
+    {
+      "noiseNormalized": 0,
+      "cases": 75,
+      "accepted": 63,
+      "suppressed": 12,
+      "meanAbsoluteErrorCm": 1.5426542149248206e-14,
+      "p95AbsoluteErrorCm": 4.440892098500626e-14,
+      "maxAbsoluteErrorCm": 8.881784197001252e-14,
+      "maxDepthErrorCm": 1.3322676295501878e-13
+    },
+    {
+      "noiseNormalized": 0.001,
+      "cases": 600,
+      "accepted": 504,
+      "suppressed": 96,
+      "meanAbsoluteErrorCm": 0.19131508673183883,
+      "p95AbsoluteErrorCm": 0.5237162285883112,
+      "maxAbsoluteErrorCm": 0.8662278510428778,
+      "maxDepthErrorCm": 4.444943495312392
+    },
+    {
+      "noiseNormalized": 0.004,
+      "cases": 600,
+      "accepted": 502,
+      "suppressed": 98,
+      "meanAbsoluteErrorCm": 0.7656554190687074,
+      "p95AbsoluteErrorCm": 2.0810158199111193,
+      "maxAbsoluteErrorCm": 3.3749038623501146,
+      "maxDepthErrorCm": 17.31791116182326
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+> **Update v13:** Ruhigere Hinweise, kontextuelle cm-Einrichtung, Posen nach Stimmung und Sichtbarkeit, größere lesbare Texte und Tastaturbedienung. Chromium/WebKit-Prüfungen sind vor der Web-Veröffentlichung erforderlich. [UI-Kriterien](docs/UI-QUALITY.ko.md) · [Prüfbericht](docs/reports/CAMERA-V13-QA.md). Virtuelle Tests sind keine Messungen an einem physischen iPhone.
+
 [Store-Vorbereitung 2.1: Unterlagen und geprüfte native Pakete](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
 > **Update v12:** Direkt über dem Auslöser stehen 0,5× · 1× · 2× · 4×. Unterstützter Kamerazoom wird bevorzugt; nötigenfalls wird 2×/4× als Digitalzoom auf Vorschau, Körperkoordinaten und Foto angewandt. 0,5× bleibt ohne passende Kamerafunktion deaktiviert. Körper-Tracking und Posen-Coach bleiben getrennt. [Prüfung](docs/reports/CAMERA-V12-QA.md). Die Sprache folgt standardmäßig dem Gerät (DE/EN/KO; sonst Englisch).
@@ -20,7 +22,7 @@ FRAME hilft einer Person, Position, Bildausschnitt und Pose beim Fotografieren a
 
 | Deutsch | English | 한국어 |
 |---|---|---|
-| ![Deutsche Demo](docs/screenshots/v12-de.png) | ![English demo](docs/screenshots/v12-en.png) | ![한국어 데모](docs/screenshots/v12-ko.png) |
+| ![Deutsche Demo](docs/screenshots/v13-de.png) | ![English demo](docs/screenshots/v13-en.png) | ![한국어 데모](docs/screenshots/v13-ko.png) |
 
 Die Bilder zeigen den aktuellen Kamera-Bildschirm mit synthetischem Testvideo. Es sind keine Aufnahmen einer physischen Handykamera.
 

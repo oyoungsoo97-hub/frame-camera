@@ -30,7 +30,7 @@ test('metric sideways movement uses person height, image aspect ratio and visibl
   assert.match(metricPresentation(r,m,true).instruction,/right ≈20 cm/);
 });
 test('forward/back follows changing distance instead of repeatedly using the starting distance',()=>{
-  const p=person().map(p=>({...p,y:.535+(p.y-.535)*.75})),r=analyzePose(p);
+  const p=person().map(p=>({...p,x:.64+(p.x-.64)*.75,y:.535+(p.y-.535)*.75})),r=analyzePose(p);
   const m=estimateMetricGuide(r,p,calibration(),context,'travel',.75);
   close(m.currentDistance,4);close(m.depth,4-3*.73/.69);assert.equal(formatDistance(m.depth),'≈85 cm');
   assert.equal(r.adjustments.depth.direction,'closer');
@@ -70,7 +70,7 @@ test('centimeters switch to meters and avoid centimeter-level false precision',(
   assert.equal(formatDistance(.01),'≈5 cm');assert.equal(formatDistance(NaN),'—');assert.equal(formatDistance(0),'0 cm');
 });
 test('uncalibrated movement cues request setup and never claim metric values or percentages',()=>{
-  const p=person().map(p=>({...p,y:.535+(p.y-.535)*.75}));
+  const p=person().map(p=>({...p,x:.64+(p.x-.64)*.75,y:.535+(p.y-.535)*.75}));
   const r=metricPresentation(analyzePose(p),null);
   assert.equal(r.instruction,'Move the camera closer.');assert.doesNotMatch(r.instruction+r.detail,/%|≈\d/);assert.match(r.detail,/Set cm \/ m/);
 });

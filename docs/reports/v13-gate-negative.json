@@ -1,0 +1,5 @@
+{
+  "expectedFailure": "Unavailable browser runtime",
+  "exitCode": 1,
+  "failedClosed": true
+}

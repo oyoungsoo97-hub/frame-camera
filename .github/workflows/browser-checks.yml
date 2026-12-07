@@ -1,0 +1,37 @@
+name: Browser quality checks
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Browser / ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npm test && npm run check
+      - run: npm audit --audit-level=high
+      - name: Install pinned browser engine
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Camera, zoom, languages and accessibility
+        run: npm run test:browser -- ${{ matrix.browser }}
+      - name: Preserve reports and screenshots even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRAME-browser-${{ matrix.browser }}
+          path: artifacts/browser/
+          if-no-files-found: warn
+          retention-days: 30

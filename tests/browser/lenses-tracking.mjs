@@ -1,11 +1,12 @@
 // Capability fixtures exercise browser plumbing, NOT physical optical lenses.
+import {metricFixture} from './metric-fixture.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const isWebKit=process.env.FRAME_WEBKIT==='1',out=process.env.FRAME_TEST_OUTPUT||'/tmp/frame-lenses-qa',base=process.env.FRAME_TEST_URL||'http://127.0.0.1:4182/';await mkdir(out,{recursive:true});
 const browser=isWebKit?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
 const errors=[],results=[],expect=(v,m)=>{if(!v)throw Error(m);};
 async function scenario(name,fn){try{await fn();results.push({name,passed:true});console.log('PASS',name);}catch(e){results.push({name,passed:false,error:e.message});console.log('FAIL',name,e.message);}}
-const context=await browser.newContext({viewport:{width:393,height:852},locale:'en-US'});
+const context=await browser.newContext({serviceWorkers:'block',viewport:{width:393,height:852},locale:'en-US'});
 await context.addInitScript(()=>{
  window.__streams=[];window.__requests=[];window.__rejectDevice=null;window.__ignoreZoom=false;window.__delayDevice=null;window.__noCapabilities=false;window.__halfZoom=false;
  window.__testMediaDevices=navigator.mediaDevices;
@@ -24,7 +25,7 @@ await context.addInitScript(()=>{
   window.__streams.push(stream);return stream;
  };
 });
-const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
+const page=await context.newPage();await metricFixture(page,{enabled:false});page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
 const active=async id=>page.waitForFunction(id=>document.querySelector('#video').srcObject?.getVideoTracks()[0].getSettings().deviceId===id&&document.body.dataset.cameraMode==='camera'&&!document.querySelector('#lensBtn').disabled,id);
 const settings=async tab=>{await page.locator('#optionsBtn').click();await page.locator(`[data-settings-tab="${tab}"]`).click();};
 const close=async()=>{if(await page.locator('#controlsDialog').isVisible())await page.locator('#controlsDialog .close-dialog').click();};
@@ -32,11 +33,11 @@ const openLens=async()=>{if(!await page.locator('#controlsDialog').isVisible())a
 const lens=async id=>{if(!await page.locator('#lensDialog').isVisible())await openLens();await page.locator(`#lensList [data-camera-id="${id}"]`).click();};
 await scenario('Only exposed lenses appear; actual current input is selected',async()=>{await active('wide');await page.waitForFunction(()=>document.querySelectorAll('#lensQuick button').length===4);expect(await page.locator('#lensQuick [data-capture-zoom="0.5"]').isDisabled(),'Invented half zoom');expect(await page.locator('#lensQuick [aria-pressed=true]').getAttribute('data-capture-zoom')==='1','Incorrect initial zoom');expect(!await page.locator('#lensBtn').isVisible(),'Device names exposed in main camera');await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0,null,{timeout:60000});await page.screenshot({path:out+'/lenses-live-en.png'});});
 await scenario('Lens switch requests exact device, releases old stream, restarts tracking and clears calibration',async()=>{
- await settings('coach');await page.locator('#focusScaleBtn').click();await page.locator('#heightCm').fill('170');await page.locator('#scaleForm button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#scaleDialog').open);await close();expect((await page.locator('#liveScaleBtn').textContent()).includes('≈'),'Missing calibration');
+ await page.evaluate(()=>window.__useMetricFixture=true);await settings('coach');await page.locator('#focusScaleBtn').click();await page.locator('#heightCm').fill('170');await page.locator('#scaleForm button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#scaleDialog').open);await page.evaluate(()=>window.__useMetricFixture=false);await close();expect((await page.locator('#liveScaleBtn').textContent()).includes('≈'),'Missing calibration');
  await lens('tele');await active('tele');expect(await page.evaluate(()=>window.__streams[0].getTracks().every(t=>t.readyState==='ended')),'Old camera leaked');expect(await page.evaluate(()=>window.__requests.at(-1).video.deviceId.exact)==='tele','Not an exact lens request');expect(!(await page.locator('#liveScaleBtn').textContent()).includes('≈'),'Calibration reused');await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0,null,{timeout:60000});expect(await page.locator('#skeleton line').count()>0,'Tracking not restarted');
 });
 await scenario('Camera zoom applies a track constraint and separates zoom from optical lenses',async()=>{
- await settings('coach');await page.locator('#focusScaleBtn').click();await page.locator('#heightCm').fill('170');await page.locator('#scaleForm button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#scaleDialog').open);await close();
+ await page.evaluate(()=>window.__useMetricFixture=true);await settings('coach');await page.locator('#focusScaleBtn').click();await page.locator('#heightCm').fill('170');await page.locator('#scaleForm button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#scaleDialog').open);await page.evaluate(()=>window.__useMetricFixture=false);await close();
  await openLens();expect(await page.locator('#zoomSection').isVisible(),'No supported zoom');await page.locator('#zoomList [data-zoom="2"]').click();await page.waitForFunction(()=>document.querySelector('#zoomList [data-zoom="2"]').getAttribute('aria-pressed')==='true');expect(await page.evaluate(()=>document.querySelector('#video').srcObject.getVideoTracks()[0].getSettings().zoom)===2,'No actual zoom');expect(!(await page.locator('#liveScaleBtn').textContent()).includes('≈'),'Zoom reused calibration');await page.screenshot({path:out+'/lenses-sheet-en.png'});await page.locator('#lensDialog .close-dialog').click();
 });
 await scenario('Ignored zoom does not falsely select a new zoom value',async()=>{await page.evaluate(()=>window.__ignoreZoom=true);await openLens();await page.locator('#zoomList [data-zoom="3"]').click();await page.waitForFunction(()=>!document.querySelector('#lensBtn').disabled);expect(await page.locator('#zoomList [aria-pressed=true]').getAttribute('data-zoom')==='2','Ignored zoom reported as applied');await page.evaluate(()=>window.__ignoreZoom=false);await page.locator('#lensDialog .close-dialog').click();});

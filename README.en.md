@@ -1,3 +1,5 @@
+> **Update v13:** Steadier guidance, contextual cm setup, mood-aware poses, readable text and keyboard-accessible sheets. Chromium/WebKit checks are required before web publication. [UI criteria](docs/UI-QUALITY.ko.md) · [QA report](docs/reports/CAMERA-V13-QA.md). Virtual tests are not physical iPhone measurements.
+
 [2.1 store preparation: documents and native QA packages](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
 > **v12 update:** 0.5× · 1× · 2× · 4× zoom buttons sit above the shutter. Supported camera zoom is preferred; 2×/4× can use a digital crop shared by preview, body coordinates and saved photos. 0.5× is disabled when the camera does not expose it. Body tracking remains separate from pose coaching. [Verification](docs/reports/CAMERA-V12-QA.md). Language follows the device by default (DE/EN/KO; English fallback).

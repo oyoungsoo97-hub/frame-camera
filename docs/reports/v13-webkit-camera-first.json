@@ -1,0 +1,67 @@
+{
+  "browser": "WebKit",
+  "simulatedCamera": true,
+  "results": [
+    {
+      "name": "First screen is camera; denied permission has an actionable retry",
+      "passed": true
+    },
+    {
+      "name": "Explicit demo runs the real model and defaults to an uncluttered frame",
+      "passed": true
+    },
+    {
+      "name": "Uncertain-foot fixture rejects centimeter calibration with actionable guidance",
+      "passed": true
+    },
+    {
+      "name": "Body tracking, pose coaching and target outline are independent; grid is opt-in",
+      "passed": true
+    },
+    {
+      "name": "German and English settings and gallery remain accessible",
+      "passed": true
+    },
+    {
+      "name": "Every format fits small phones, landscape and tablets without overflow",
+      "passed": true
+    },
+    {
+      "name": "Import from settings returns directly to the photo preview",
+      "passed": true
+    },
+    {
+      "name": "Camera auto-starts without a Start tap",
+      "passed": true
+    },
+    {
+      "name": "Actual pose inference and automatic composition run continuously",
+      "passed": true
+    },
+    {
+      "name": "All four photo formats export the visible crop, without UI overlays",
+      "passed": true
+    },
+    {
+      "name": "Ideal-landmark calibration accepts height-only, rejects invented depth, and clears without stopping tracking",
+      "passed": true
+    },
+    {
+      "name": "Cue details expand and three languages switch live",
+      "passed": true
+    },
+    {
+      "name": "Person leaving switches to scenery and removes person measurements",
+      "passed": true
+    },
+    {
+      "name": "Pause releases every track and camera resumes repeatedly",
+      "passed": true
+    },
+    {
+      "name": "Worker-unavailable fallback still runs the actual pose model",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

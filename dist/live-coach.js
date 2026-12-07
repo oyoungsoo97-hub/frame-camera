@@ -1,5 +1,5 @@
-import {clamp} from './coach.js?v=12';
-import {formatDistance} from './metric-guide.js?v=12';
+import {clamp} from './coach.js?v=13';
+import {formatDistance} from './metric-guide.js?v=13';
 
 export function personVisible(points){
   return [0,11,12].every(i=>{const p=points?.[i];return p&&(p.visibility??1)>.65&&p.x>.01&&p.x<.99&&p.y>.01&&p.y<.99;});
@@ -17,12 +17,25 @@ export function settleComposition(previous, scene, person, now) {
   return {...next, mode, style, targetX, locked:next.count>=3 && now-next.since>=650};
 }
 
-export function suggestedPose(points, style) {
-  const visible = i => points?.[i] && (points[i].visibility??1)>.65;
-  if (style === 'seated') return 'sit';
-  if (![11,12,23,24].every(visible)) return 'relax';
-  // A safe, attainable starting pose. This is a rule, not an aesthetic ranking.
-  return style === 'portrait' ? 'hands' : 'relax';
+export function recommendPose(points,style,{mood='natural',lightIssue=false}={}){
+  const visible=i=>points?.[i]&&(points[i].visibility??1)>.75&&points[i].x>.03&&points[i].x<.97&&points[i].y>.03&&points[i].y<.97;
+  const result=(id,reason)=>({id,reason});
+  if(![0,11,12,23,24].every(visible)||lightIssue)return result('relax','Keep the pose simple while visibility improves.');
+  const hands=[13,14,15,16].every(visible),feet=[25,26,27,28].every(visible);
+  const center=(points[11].x+points[12].x)/2,sideRoom=Math.min(center,1-center),headroom=points[0].y;
+  if(style==='seated')return hands&&mood==='calm'?result('chin','A quiet seated pose with one hand near your face.'):result('sit','Keep your hands relaxed in this seated frame.');
+  if(hands&&mood==='playful'&&headroom>.17&&sideRoom>.25)return result('wave','There is room beside your face for a small wave.');
+  if(hands&&mood==='confident'&&sideRoom>.24)return result('hip','Use the space beside your body for one bent arm.');
+  if(hands&&(mood==='calm'||style==='portrait'))return result('hands','Keep your hands together inside the portrait frame.');
+  if(feet&&style==='full'&&mood==='natural')return result('step','Both feet are visible for a small step.');
+  return result('relax','A relaxed pose leaves attention on you and the background.');
+}
+export function suggestedPose(points,style,options){return recommendPose(points,style,options).id;}
+export function settlePose(previous,candidate,now){
+  if(previous?.id===candidate.id)return {...previous,reason:candidate.reason,pending:null};
+  if(previous?.pending?.id!==candidate.id)return {...previous,pending:{...candidate,since:now}};
+  if(now-previous.pending.since<800)return previous;
+  return {...candidate,pending:null};
 }
 
 // Only screen-plane limb displacement is inferred; never infer a limb's depth.

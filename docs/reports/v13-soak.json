@@ -1,0 +1,169 @@
+{
+  "simulation": true,
+  "physicalDevice": false,
+  "model": "bundled MediaPipe Pose Landmarker Lite",
+  "input": "static demo portrait, 768\u00d71024 canvas at 10 fps",
+  "browser": "159.0.8154.6",
+  "elapsedSeconds": 900.108,
+  "diagnostics": {
+    "schema": 1,
+    "scope": "local browser diagnostics",
+    "durationMs": 903864,
+    "permissionWaitMs": 2512,
+    "permissionToPreviewMs": 11,
+    "previewToFirstPoseMs": 247,
+    "frames": 7827,
+    "cueChanges": 2,
+    "errors": 0,
+    "thermal": null,
+    "battery": null,
+    "minutes": [
+      {
+        "minute": 0,
+        "frames": 470,
+        "detectedFrames": 470,
+        "cueChanges": 2,
+        "inferenceP50Ms": 15.100000023841858,
+        "inferenceP95Ms": 21.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 1,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15,
+        "inferenceP95Ms": 22.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 2,
+        "frames": 522,
+        "detectedFrames": 522,
+        "cueChanges": 0,
+        "inferenceP50Ms": 16.69999998807907,
+        "inferenceP95Ms": 25.399999976158142,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 3,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 17.80000001192093,
+        "inferenceP95Ms": 26.200000017881393,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 4,
+        "frames": 524,
+        "detectedFrames": 524,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15,
+        "inferenceP95Ms": 20.69999998807907,
+        "renderP95Ms": 0.4000000059604645
+      },
+      {
+        "minute": 5,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.300000011920929,
+        "inferenceP95Ms": 16.900000005960464,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 6,
+        "frames": 521,
+        "detectedFrames": 521,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.200000017881393,
+        "inferenceP95Ms": 17.600000023841858,
+        "renderP95Ms": 0.4000000059604645
+      },
+      {
+        "minute": 7,
+        "frames": 525,
+        "detectedFrames": 525,
+        "cueChanges": 0,
+        "inferenceP50Ms": 14.800000011920929,
+        "inferenceP95Ms": 17.299999982118607,
+        "renderP95Ms": 0.4000000059604645
+      },
+      {
+        "minute": 8,
+        "frames": 526,
+        "detectedFrames": 526,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.200000017881393,
+        "inferenceP95Ms": 20.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 9,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.599999994039536,
+        "inferenceP95Ms": 22.099999994039536,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 10,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.900000005960464,
+        "inferenceP95Ms": 22.900000005960464,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 11,
+        "frames": 523,
+        "detectedFrames": 523,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.700000017881393,
+        "inferenceP95Ms": 23.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 12,
+        "frames": 522,
+        "detectedFrames": 522,
+        "cueChanges": 0,
+        "inferenceP50Ms": 16,
+        "inferenceP95Ms": 24.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 13,
+        "frames": 522,
+        "detectedFrames": 522,
+        "cueChanges": 0,
+        "inferenceP50Ms": 16,
+        "inferenceP95Ms": 23.5,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 14,
+        "frames": 524,
+        "detectedFrames": 524,
+        "cueChanges": 0,
+        "inferenceP50Ms": 16,
+        "inferenceP95Ms": 23.30000001192093,
+        "renderP95Ms": 0.5
+      },
+      {
+        "minute": 15,
+        "frames": 33,
+        "detectedFrames": 33,
+        "cueChanges": 0,
+        "inferenceP50Ms": 15.900000005960464,
+        "inferenceP95Ms": 27.200000017881393,
+        "renderP95Ms": 0.4000000059604645
+      }
+    ]
+  },
+  "tracksReleased": true,
+  "errors": []
+}

@@ -1,17 +1,21 @@
-import {loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=12';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=12';
-import {isNative,shareNativePhoto,bindNativeLifecycle} from './native-bridge.js?v=12';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=12';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=12';
-import {requestCamera,playCamera,withDeadline} from './camera-session.js?v=12';
-import {createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance} from './metric-guide.js?v=12';
-import {qualityStats,eyeState,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=12';
-import {settleComposition,suggestedPose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=12';
-import {PoseRunner} from './pose-runner.js?v=12';
+import {loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=13';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=13';
+import {isNative,shareNativePhoto,bindNativeLifecycle} from './native-bridge.js?v=13';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=13';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=13';
+import {requestCamera,playCamera,withDeadline} from './camera-session.js?v=13';
+import {createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance} from './metric-guide.js?v=13';
+import {qualityStats,eyeState,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=13';
+import {settleComposition,recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=13';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=13';
+import {SessionDiagnostics} from './diagnostics.js?v=13';
+import {PoseRunner} from './pose-runner.js?v=13';
+const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
+if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const state={view:'studio',mode:'idle',style:'travel',pose:'relax',mirror:false,facing:'environment',grid:false,guide:true,voice:false,auto:false,timer:0,ratio:.75,raw:null,result:null,stream:null,model:null,modelPromise:null,modelMode:'IMAGE',lastVideoTime:-1,lastInference:0,lastSpoken:'',lastSpeechAt:0,readySince:0,autoLatched:false,busy:false,epoch:0,photo:null,photos:[],db:null,objectUrls:[],imageUrl:null,previewUrl:null,loop:0,missingSince:0,cameraStarting:false,cameraAbort:null};
 state.calibration=null;state.metricLostAt=0;
-Object.assign(state,{autoCoach:true,bodyTracking:true,poseCoaching:true,poseGuide:false,poseSource:'auto',softwareZoom:1,cameraBaseZoom:1,requestedDeviceId:null,cameras:[],lensBusy:false,lensIntent:0,composition:null,runner:null,tracking:false,inferenceInterval:100,previewAt:0,lastPoseSeen:0});
+Object.assign(state,{autoCoach:true,bodyTracking:true,poseCoaching:true,poseGuide:false,poseSource:'auto',mood:'natural',posePlan:null,cueMemory:null,lastAnnouncementAt:0,softwareZoom:1,cameraBaseZoom:1,requestedDeviceId:null,cameras:[],lensBusy:false,lensIntent:0,composition:null,runner:null,tracking:false,inferenceInterval:100,previewAt:0,lastPoseSeen:0});
 Object.assign(state,{pack:'travel',targetX:null,scene:null,focus:false,bestShot:true,faceModel:null,facePromise:null,faceStatus:'idle',quality:null,lastQuality:0,lastScene:0,lastFaceAt:0,lastEyes:'unknown',lastFaceSharpness:null,burstPreviewUrls:[]});
 const sample=$('#sampleImage'), video=$('#video'), finder=$('#viewfinder');
 const icons={find:'◎',distance:'↔',position:'↔',vertical:'↕',pose:'✧',ready:'✓',error:'!'};
@@ -37,7 +41,8 @@ function selectPack(id){
   if(pack){selectStyle(pack.style);selectPose(pack.poses[0]);}else renderPoses();savePrefs();
 }
 function selectPose(id,automatic=false){
-  if(!automatic){state.poseSource='manual';state.poseCoaching=true;syncCoachSettings();}
+  state.cueMemory=null;
+  if(!automatic){state.poseSource='manual';state.poseCoaching=true;writer.text($('#poseReason'),'Manual pose selected.');syncCoachSettings();}
   const pose=poses.find(p=>p.id===id);if(!pose)return;
   if(!!poses.find(p=>p.id===state.pose)?.seated!==!!pose.seated)clearCalibration('Posture changed. Calibrate again for standing poses.');
   state.pose=id;if(pose.seated&&state.style!=='seated')selectStyle('seated');else if(!pose.seated&&state.style==='seated')selectStyle('portrait');else if(id==='step'&&state.style==='portrait')selectStyle('full');
@@ -53,7 +58,7 @@ function selectStyle(id,automatic=false){
   if(id!=='seated'&&poses.find(p=>p.id===state.pose)?.seated){state.pose='relax';renderPoses();}
   if(id==='portrait'&&state.pose==='step'){state.pose='relax';renderPoses();}updateAnalysis();savePrefs();
 }
-function savePrefs(){try{localStorage.setItem('frame-settings',JSON.stringify({cameraFirstVersion:3,style:state.style,pose:state.pose,pack:state.pack,grid:state.grid,bodyTracking:state.bodyTracking,poseCoaching:state.poseCoaching,poseGuide:state.poseGuide}));}catch{}}
+function savePrefs(){try{localStorage.setItem('frame-settings',JSON.stringify({cameraFirstVersion:3,style:state.style,pose:state.pose,pack:state.pack,grid:state.grid,bodyTracking:state.bodyTracking,poseCoaching:state.poseCoaching,poseGuide:state.poseGuide,mood:state.mood}));}catch{}}
 function showView(name){if(name!=='studio')setFocus(false);state.view=name;['studio','poses','gallery'].forEach(v=>$('#'+v+'View').hidden=v!==name);$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('#pageLabel').textContent={studio:'Studio',poses:'Pose library',gallery:'Gallery'}[name];if(state.stream)state.stream.getVideoTracks().forEach(t=>t.enabled=name==='studio');state.readySince=0;if(name==='gallery')renderGallery();window.scrollTo({top:0,behavior:'instant'});if(name==='studio'){setFocus(true);requestAnimationFrame(updateAnalysis);}}
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(state.toastTimeout);state.toastTimeout=setTimeout(()=>$('#toast').hidden=true,3800);}
 function setStatus(message){$('#statusMessage').textContent=message;}
@@ -76,15 +81,15 @@ function clearCalibration(message=''){
 syncCalibrationUi();
   if(message&&wasSet)toast(message);
 }
-function openCalibration(){
+function openCalibration(event){
   if(state.style==='seated'){toast('Seated poses use visual guidance. Metric calibration needs an upright standing person.');return;}
   if($('#controlsDialog').open)$('#controlsDialog').close();
-  $('#scaleError').textContent='';
+  $('#scaleError').textContent='';$('#heightCm').removeAttribute('aria-invalid');$('#distanceM').removeAttribute('aria-invalid');
   $('#scaleContext').textContent=state.mode==='demo'?'Demo photo: use hypothetical values to preview the guide. These are not measurements of the person in this image.':state.mode==='upload'?'Photo preview: enter the person’s height and the camera distance when this photo was taken.':'Show your head and both feet. Enter your height for sideways estimates. Add the current camera distance only if you know it.';
-  $('#scaleDialog').showModal();
+  openDialog($('#scaleDialog'),event?.currentTarget);
 }
 function calibrate(event){
-  event.preventDefault();
+  event.preventDefault();$('#heightCm').removeAttribute('aria-invalid');$('#distanceM').removeAttribute('aria-invalid');
   try{
     if(!state.raw)throw Error('Start the camera or tap Try demo first, then wait for a person to be detected.');
     const context=calibrationContext();
@@ -92,9 +97,9 @@ function calibrate(event){
     state.calibration=createCalibration({heightCm:$('#heightCm').value,distanceM:$('#distanceM').value,raw:state.raw,visible,context,allowHeightOnly:true});
     state.metricLostAt=0;state.readySince=0;syncCalibrationUi();$('#scaleDialog').close();updateAnalysis();
     toast(state.mode==='demo'?'Demo scale set. All distances are hypothetical estimates.':state.calibration.distanceMeters===null?'Height set. Sideways estimates use cm. Add distance for forward/backward estimates.':'Scale set. Movement estimates now use cm and m.');
-  }catch(error){$('#scaleError').textContent=error.message;}
+  }catch(error){$('#scaleError').textContent=error.message;const field=/height/.test(error.message)?$('#heightCm'):/distance/.test(error.message)?$('#distanceM'):null;if(field){field.setAttribute('aria-invalid','true');field.focus();}}
 }
-function setSource(mode){state.mode=mode;const live=mode==='camera';$('#previewMode').hidden=mode!=='demo'&&mode!=='upload';$('#previewMode').textContent=mode==='demo'?'Demo photo':'Photo preview';const active=live||mode==='demo'||mode==='upload';$('#cameraGate').hidden=active;sample.hidden=mode!=='demo'&&mode!=='upload';$('#finderTip').hidden=!active;$('#guideSvg').hidden=!active;$('#liveScaleBtn').hidden=!active;$('#grid').hidden=!active||!state.grid;$('#shutter').disabled=!active;document.body.dataset.cameraMode=mode;$('#sourceLabel').textContent=live?'LIVE':mode==='upload'?'Gallery':mode==='demo'?'Demo photo':'FRAME';$('#sourceTag').textContent=live?'On device':mode==='upload'?'Photo mode':mode==='demo'?'Demo mode':'Camera';$('#sourceDot').classList.toggle('live',live);$('#analysisLabel').textContent=live?'LIVE GUIDANCE':mode==='upload'?'Photo guidance':'Demo guidance';$('#coachSubtitle').textContent=live?'Guidance that moves with you':'See exactly where to move.';$('#cameraBtn span').textContent=live?'Stop camera':'Start camera';$('#cameraBtn').classList.toggle('active',live);$('#demoBtn').hidden=mode==='demo';$('#sampleAnalyzeBtn').hidden=live;$('#shutter').setAttribute('aria-label',live?'Take photo':mode==='upload'?'Save this framing':'Capture demo photo');renderQuality();renderScene();renderLensControls();}
+function setSource(mode){$('#cueScaleBtn').hidden=true;state.cueMemory=null;state.mode=mode;const live=mode==='camera';$('#previewMode').hidden=mode!=='demo'&&mode!=='upload';$('#previewMode').textContent=mode==='demo'?'Demo photo':'Photo preview';const active=live||mode==='demo'||mode==='upload';$('#cameraGate').hidden=active;sample.hidden=mode!=='demo'&&mode!=='upload';$('#finderTip').hidden=!active;$('#guideSvg').hidden=!active;$('#liveScaleBtn').hidden=!active;$('#grid').hidden=!active||!state.grid;$('#shutter').disabled=!active;document.body.dataset.cameraMode=mode;$('#sourceLabel').textContent=live?'LIVE':mode==='upload'?'Gallery':mode==='demo'?'Demo photo':'FRAME';$('#sourceTag').textContent=live?'On device':mode==='upload'?'Photo mode':mode==='demo'?'Demo mode':'Camera';$('#sourceDot').classList.toggle('live',live);$('#analysisLabel').textContent=live?'LIVE GUIDANCE':mode==='upload'?'Photo guidance':'Demo guidance';$('#coachSubtitle').textContent=live?'Guidance that moves with you':'See exactly where to move.';$('#cameraBtn span').textContent=live?'Stop camera':'Start camera';$('#cameraBtn').classList.toggle('active',live);$('#demoBtn').hidden=mode==='demo';$('#sampleAnalyzeBtn').hidden=live;$('#shutter').setAttribute('aria-label',live?'Take photo':mode==='upload'?'Save this framing':'Capture demo photo');renderQuality();renderScene();renderLensControls();}
 async function ensureModel(mode='IMAGE'){
   if(!state.modelPromise){
     setEngine('Loading pose coach…');
@@ -157,7 +162,7 @@ function drawMovement(r){
   const {lateral:l,depth:d,vertical:v}=r.adjustments,s=activeStyle();
   const m=r.metric;
   const entries=[['PERSON',l.aligned?'✓ Aligned':`${l.direction==='right'?'→':'←'} ${m?formatDistance(m.lateral):'Set scale'}`,l.aligned],['CAMERA',d.aligned?'✓ Distance':d.change===null?'Check frame':Number.isFinite(m?.depth)?`${d.direction==='back'?'Back':'Closer'} ${formatDistance(m.depth)}`:d.direction==='back'?'Back':'Closer',d.aligned],['TILT',!v.available?'—':v.aligned?'✓ Height':`${v.direction==='up'?'↑ Up':'↓ Down'}`,v.aligned&&v.available]];
-  hud.innerHTML=entries.map(([label,value,good])=>`<div class="movement-cell ${good?'aligned':''}"><small>${label}</small><strong>${value}</strong></div>`).join('');
+  writer.html(hud,entries.map(([label,value,good])=>`<div class="movement-cell ${good?'aligned':''}"><small>${label}</small><strong>${value}</strong></div>`).join(''));
   const x=clamp(r.center,.06,.94)*300,tx=s.x*300,y=clamp(r.bodyCenter,.32,.60)*400;
   const arrows=[];
   if(r.joint){const {from:a,to:b}=r.joint;arrows.push(`<circle cx="${a.x*300}" cy="${a.y*400}" r="6" fill="#3157ed"/><path d="M${a.x*300} ${a.y*400}L${b.x*300} ${b.y*400}"/><circle cx="${b.x*300}" cy="${b.y*400}" r="8" stroke-dasharray="2 3"/>`);}
@@ -181,19 +186,24 @@ function drawSkeleton(p){
   const lines=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
   $('#skeleton').innerHTML=lines.filter(([a,b])=>visible(a)&&visible(b)).map(([a,b])=>`<line x1="${p[a].x*300}" y1="${p[a].y*400}" x2="${p[b].x*300}" y2="${p[b].y*400}" stroke="#90aaff" stroke-opacity=".8" stroke-width="1"/>`).join('')+[11,12,13,14,15,16,23,24,25,26,27,28].filter(visible).map(i=>`<circle cx="${p[i].x*300}" cy="${p[i].y*400}" r="1.7" fill="#d5e0ff" stroke="#fff" stroke-width=".4"/>`).join('');
 }
-function renderResult(r){
-  const instruction=r.instruction;
-  $('#instruction').textContent=instruction;$('#instructionDetail').textContent=r.detail;$('#tipTitle').textContent=instruction;$('#tipIcon').textContent=r.arrow??icons[r.kind]??'◇';$('#instructionIcon').textContent=r.arrow??icons[r.kind]??'◇';$('#tipWho').textContent=r.actor??'YOUR NEXT MOVE';
-  $('#tipDetail').textContent=r.metric&&(r.kind==='position'||(r.kind==='distance'&&Number.isFinite(r.metric.depth)))?(state.mode==='demo'?'Demo estimate · hypothetical height & distance':'Estimate · keep zoom and posture unchanged'):r.detail;
+function renderResult(raw){
+  state.cueMemory=settleCue(state.cueMemory,raw,performance.now());
+  const r=state.cueMemory.current,instruction=r.instruction;
+  const actor={position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
+  writer.text($('#instruction'),instruction);writer.text($('#instructionDetail'),r.detail);writer.text($('#tipTitle'),instruction);writer.text($('#tipIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#instructionIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#tipWho'),actor);
+  writer.text($('#tipDetail'),r.metric&&(r.kind==='position'||(r.kind==='distance'&&Number.isFinite(r.metric.depth)))?(state.mode==='demo'?'Demo estimate · hypothetical height & distance':'Estimate · keep zoom and posture unchanged'):r.detail);
+  const announcement=actor+'. '+instruction,now=performance.now();
+  if(now-state.lastAnnouncementAt>2000&&state.lastAnnouncement!==announcement){writer.text($('#guidanceAnnouncement'),announcement);state.lastAnnouncement=announcement;state.lastAnnouncementAt=now;}
+  syncCueAction();
   drawMovement(r);
-  $('#metrics').innerHTML=(r.metrics.length?r.metrics:[{label:'Position',value:null},{label:'Framing',value:null},{label:'Pose',value:null}]).map(m=>`<div class="metric"><div class="metric-label"><span>${m.label}</span><b>${m.value===null?'—':m.value+'%'}</b></div><div class="metric-bar"><span style="width:${m.value??0}%"></span></div></div>`).join('');
-  finder.classList.toggle('ready',r.ready);$('#shutter').classList.toggle('ready',r.ready);
+  writer.html($('#metrics'),(r.metrics.length?r.metrics:[{label:'Position',value:null},{label:'Framing',value:null},{label:'Pose',value:null}]).map(m=>`<div class="metric"><div class="metric-label"><span>${m.label}</span><b>${m.value===null?'—':m.value+'%'}</b></div><div class="metric-bar"><span style="width:${m.value??0}%"></span></div></div>`).join(''));
+  finder.classList.toggle('ready',raw.ready);$('#shutter').classList.toggle('ready',raw.ready);
   if(state.mode==='camera'&&state.view==='studio'&&!state.lensBusy&&!document.querySelector('dialog[open]')){
     const now=performance.now();
     if(state.voice&&instruction!==state.lastSpoken&&now-state.lastSpeechAt>6000){speak(instruction+'. '+r.detail);state.lastSpoken=instruction;state.lastSpeechAt=now;}
-    if(r.ready&&(!state.bestShot||canAutoShoot(r.ready,state.quality,now))&&state.auto&&!state.busy&&!state.autoLatched&&!document.hidden){if(!state.readySince)state.readySince=now;if(now-state.readySince>2000){state.autoLatched=true;capture(false);}}
-    else if(!r.ready||(state.bestShot&&!canAutoShoot(r.ready,state.quality,now))){state.readySince=0;if(!state.missingSince)state.missingSince=now;if(now-state.missingSince>1000)state.autoLatched=false;}
-    if(r.ready)state.missingSince=0;
+    if(raw.ready&&(!state.bestShot||canAutoShoot(raw.ready,state.quality,now))&&state.auto&&!state.busy&&!state.autoLatched&&!document.hidden){if(!state.readySince)state.readySince=now;if(now-state.readySince>2000){state.autoLatched=true;capture(false);}}
+    else if(!raw.ready||(state.bestShot&&!canAutoShoot(raw.ready,state.quality,now))){state.readySince=0;if(!state.missingSince)state.missingSince=now;if(now-state.missingSince>1000)state.autoLatched=false;}
+    if(raw.ready)state.missingSince=0;
   } else state.readySince=0;
 }
 function speak(text){if(!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(translateText(text));u.lang=getLocale();u.rate=.98;const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(getLanguage()));if(v)u.voice=v;speechSynthesis.speak(u);}catch{}}
@@ -203,11 +213,12 @@ async function startCamera(){
   if(state.busy){cameraNotice('Finish taking this photo before switching cameras.');return;}
   if(!isNative&&!window.isSecureContext){cameraNotice('Open the HTTPS link to enable your camera.',true);return;}
   if(!navigator.mediaDevices?.getUserMedia){cameraNotice('Camera access is unavailable here. Open this link directly in Safari on your iPhone.',true);return;}
+  diagnostics?.reset();
   const epoch=++state.epoch,controller=new AbortController();state.cameraAbort=controller;state.cameraStarting=true;
   cameraButton('Allow camera · Cancel',true);cameraNotice('Choose Allow in the camera permission prompt. Tap the button again to cancel.');setStatus('');
   let stream;
   try{
-    stream=await requestCamera(navigator.mediaDevices,state.facing,{signal:controller.signal,deviceId:state.requestedDeviceId});
+    stream=await requestCamera(navigator.mediaDevices,state.facing,{signal:controller.signal,deviceId:state.requestedDeviceId});diagnostics?.permissionGranted();
     if(epoch!==state.epoch){stream.getTracks().forEach(t=>t.stop());return;}
     state.stream=stream;sample.hidden=true;cameraButton('Connecting · Cancel',true);cameraNotice('Connecting your camera preview…');
     try{await playCamera(video,stream,{signal:controller.signal});}catch(error){if(error.name==='NotAllowedError')throw new DOMException('Video playback needs another tap','CameraPlaybackBlocked');throw error;}
@@ -216,7 +227,7 @@ async function startCamera(){
     if(state.requestedDeviceId&&track?.getSettings().deviceId&&track.getSettings().deviceId!==state.requestedDeviceId)throw new DOMException('Selected camera unavailable','OverconstrainedError');
     if(actualFacing==='user'||actualFacing==='environment')state.facing=actualFacing;
     state.mirror=actualFacing==='user'||(!actualFacing&&state.facing==='user');video.classList.toggle('mirror',state.mirror);state.cameraBaseZoom=Number.isFinite(track.getSettings().zoom)?track.getSettings().zoom:1;state.softwareZoom=1;syncPreviewZoom();
-    state.raw=null;state.readySince=0;state.autoLatched=false;setSource('camera');setFocus(true);state.quality=null;state.lastQuality=0;state.lastScene=0;cameraButton('Stop camera');cameraNotice('Your camera is on. You can take photos while the pose coach loads.');setEngine('Loading pose coach…');state.previewAt=performance.now();state.lastPoseSeen=0;finder.dataset.trackingFrame='0';delete finder.dataset.firstPoseMs;delete finder.dataset.trackingMode;state.composition=null;refreshScene();updateAnalysis();
+    state.raw=null;state.readySince=0;state.autoLatched=false;setSource('camera');setFocus(true);state.quality=null;state.lastQuality=0;state.lastScene=0;cameraButton('Stop camera');cameraNotice('Your camera is on. You can take photos while the pose coach loads.');setEngine('Loading pose coach…');state.previewAt=performance.now();diagnostics?.previewReady();state.lastPoseSeen=0;finder.dataset.trackingFrame='0';delete finder.dataset.firstPoseMs;delete finder.dataset.trackingMode;state.composition=null;refreshScene();updateAnalysis();
     track?.addEventListener('ended',()=>{if(state.stream===stream){stopCamera();cameraNotice('The camera disconnected. Tap Start camera to reconnect.',true);}});
     // Do not keep the camera button locked while the model downloads or initializes.
     requestAnimationFrame(()=>startLiveTracking(epoch));
@@ -235,7 +246,7 @@ async function startCamera(){
 function stopCamera(returnToDemo=true,preserveLensTransition=false){
   state.softwareZoom=1;state.cameraBaseZoom=1;syncPreviewZoom();
   if(!preserveLensTransition){state.lensIntent++;state.lensBusy=false;}state.cameras=[];
-  state.runner?.close();state.runner=null;state.tracking=false;setFocus(true);state.quality=null;state.scene=null;state.targetX=null;state.lastEyes='unknown';state.lastFaceAt=0;state.lastFaceSharpness=null;renderQuality();
+  state.cueMemory=null;state.posePlan=null;state.runner?.close();state.runner=null;state.tracking=false;setFocus(true);state.quality=null;state.scene=null;state.targetX=null;state.lastEyes='unknown';state.lastFaceAt=0;state.lastFaceSharpness=null;renderQuality();
   clearCalibration();
   state.epoch++;state.cameraAbort?.abort();state.cameraAbort=null;state.cameraStarting=false;
   if(state.stream){const stream=state.stream;state.stream=null;stream.getTracks().forEach(t=>t.stop());}
@@ -263,14 +274,15 @@ function startLoop(){
         if(epoch!==state.epoch)return;
         if(state.lensBusy){state.loop=requestAnimationFrame(tick);return;}
         const points=state.runner?result.landmarks:result.landmarks[0]??null;
-        state.raw=smoothLandmarks(state.raw,points);state.inferenceInterval=Math.max(100,Math.min(350,(performance.now()-started)*1.5));
+        const inferenceMs=performance.now()-started;state.raw=smoothLandmarks(state.raw,points);state.inferenceInterval=Math.max(100,Math.min(350,(performance.now()-started)*1.5));
         finder.dataset.inferenceMs=String(Math.round(performance.now()-started));finder.dataset.trackingFrame=String(Number(finder.dataset.trackingFrame||0)+1);
         if(state.raw&&!state.lastPoseSeen){state.lastPoseSeen=now;finder.dataset.firstPoseMs=String(Math.round(now-state.previewAt));}
-        updateAnalysis();
+        const renderStart=performance.now();updateAnalysis();diagnostics?.record({inferenceMs,renderMs:performance.now()-renderStart,detected:!!state.result?.detected,cue:cueIntent(state.cueMemory?.current??state.result??{})});
         if(!state.busy&&now-state.lastScene>400){state.lastScene=now;refreshScene();}
         if(!state.busy&&now-state.lastQuality>800){state.lastQuality=now;refreshQuality();}
         if(state.raw&&state.bestShot&&state.faceStatus==='idle'&&now-state.previewAt>2500)ensureFaceModel();
       }catch(e){
+        if(diagnostics)diagnostics.errors++;
         if(epoch!==state.epoch)return;
         if(state.runner){state.runner.close();state.runner=null;finder.dataset.trackingMode='main';try{await ensureModel('VIDEO');}catch(error){modelError(error);return;}}
         else{modelError(e);return;}
@@ -336,7 +348,7 @@ function openPhoto(photo){
   state.burstPreviewUrls.forEach(URL.revokeObjectURL);state.burstPreviewUrls=[];$('#burstFrames').innerHTML='';
   const group=photo.burstId?state.photos.filter(p=>p.burstId===photo.burstId).sort((a,b)=>a.burstIndex-b.burstIndex):[];
   for(const item of group){const url=URL.createObjectURL(item.blob);state.burstPreviewUrls.push(url);const button=document.createElement('button');button.className=item.id===photo.id?'active':'';button.setAttribute('aria-label',`Frame ${item.burstIndex+1}${item.bestPick?', best pick':''}`);button.innerHTML=`<img src="${url}" alt="Burst frame ${item.burstIndex+1}"><span>${item.bestPick?'★ Best':'Frame '+(item.burstIndex+1)}</span>`;button.onclick=()=>openPhoto(item);$('#burstFrames').append(button);}
-  if(!$('#photoDialog').open)$('#photoDialog').showModal();
+  if(!$('#photoDialog').open)openDialog($('#photoDialog'),$('#shutter'));
 }
 function filename(photo){return 'frame-'+new Date(photo.created).toISOString().replace(/[:.]/g,'-').slice(0,19)+(photo.mode==='demo'?'-example':'')+'.jpg';}
 async function downloadPhoto(){if(!state.photo)return;if(isNative){try{await shareNativePhoto(state.photo.blob,filename(state.photo));}catch(e){if(!/cancel/i.test(e.message??''))toast('Native sharing is unavailable. Please try again.');}return;}const a=document.createElement('a');const url=URL.createObjectURL(state.photo.blob);a.href=url;a.download=filename(state.photo);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
@@ -348,7 +360,7 @@ function setFocus(on){
   state.focus=on;document.body.classList.toggle('shooting',on);if(on)requestAnimationFrame(fitPreview);$('#focusBtn').setAttribute('aria-pressed',String(on));
   if(!on&&$('#controlsDialog').open)$('#controlsDialog').close();
 }
-function openControls(){ $('#controlsContent').append(coachPanel);$('#controlsDialog').showModal();$('#controlsDialog').scrollTop=0; }
+function openControls(event){ $('#controlsContent').append(coachPanel);openDialog($('#controlsDialog'),event?.currentTarget);$('#controlsDialog').scrollTop=0; }
 $('#controlsDialog').addEventListener('close',()=>coachAnchor.after(coachPanel));
 async function ensureFaceModel(){
   if(state.facePromise)return state.facePromise;
@@ -398,20 +410,20 @@ function renderScene(){
   $('#sceneLight').textContent=r?.lighting??'Light check is waiting for an image.';$('#sceneLevel').textContent=r?.level??'Horizon check is waiting for an image.';$('#applySceneBtn').disabled=!r;
   $('#sceneMini').textContent=r?.summary??'Analyze the background';
 }
-function openScene(){refreshScene();$('#sceneDialog').showModal();}
+function openScene(event){refreshScene();openDialog($('#sceneDialog'),event?.currentTarget);}
 function applyScene(){
   const r=state.scene;if(!r)return;const seated=state.style==='seated';selectStyle(seated?'seated':r.style);state.targetX=r.targetX;state.readySince=0;updateAnalysis();$('#sceneDialog').close();toast('Suggested framing applied. Follow the updated outline.');
 }
 function setAutoCoach(on){state.autoCoach=on;state.composition=null;$('#autoCoachBtn').setAttribute('aria-pressed',String(on));}
 function autoCompose(){
   if(state.mode!=='camera'||!state.scene)return;
-  if(state.poseCoaching&&state.poseSource==='auto'&&state.result?.detected){const pose=suggestedPose(state.projected,state.style);if(pose!==state.pose)selectPose(pose,true);}
+  if(state.poseCoaching&&state.poseSource==='auto'&&state.result?.detected){const candidate=recommendPose(state.projected,state.style,{mood:state.mood,lightIssue:state.scene.lightIssue});state.posePlan=settlePose(state.posePlan,candidate,performance.now());if(state.posePlan.id&&state.posePlan.id!==state.pose)selectPose(state.posePlan.id,true);if(state.posePlan.reason)writer.text($('#poseReason'),state.posePlan.reason);}
   if(!state.autoCoach)return;
   const person=!!state.result?.detected;
   state.composition=settleComposition(state.composition,state.scene,person,performance.now());
   if(!state.composition.locked||state.composition.applied)return;
   const plan=state.composition;
-  if(person){selectStyle(plan.style,true);state.targetX=plan.targetX;if(state.poseCoaching&&state.poseSource==='auto')selectPose(suggestedPose(state.projected,plan.style),true);}
+  if(person){selectStyle(plan.style,true);state.targetX=plan.targetX;state.posePlan=null;}
   state.composition={...plan,applied:true};updateAnalysis();
 }
 function renderLiveContext(){
@@ -515,7 +527,7 @@ async function changeZoom(value){
  catch{if(epoch===state.epoch)toast('This zoom could not be applied. The current camera setting is shown.');}
  finally{if(epoch===state.epoch){state.raw=null;state.quality=null;state.lastQuality=0;state.lensBusy=false;renderLensControls();}}
 }
-$('#lensBtn').onclick=()=>{$('#controlsDialog').close();renderLensControls();$('#lensDialog').showModal();};
+$('#lensBtn').onclick=()=>{$('#controlsDialog').close();renderLensControls();openDialog($('#lensDialog'));};
 navigator.mediaDevices?.addEventListener?.('devicechange',()=>refreshCameras());
 
 $('#gateStart').onclick=()=>state.cameraStarting?stopCamera():startCamera();
@@ -523,7 +535,7 @@ $('#gateDemo').onclick=()=>{stopCamera();setSource('demo');cameraNotice('');anal
 $('#liveScaleBtn').onclick=openCalibration;$('#livePoseBtn').onclick=openControls;
 $('#autoCoachBtn').onclick=()=>{setAutoCoach(!state.autoCoach);refreshScene();updateAnalysis();};
 $('#pauseCameraBtn').onclick=()=>{$('#controlsDialog').close();stopCamera();};
-$('#cameraHelpBtn').onclick=()=>{$('#controlsDialog').close();$('#helpDialog').showModal();};
+$('#cameraHelpBtn').onclick=()=>{$('#controlsDialog').close();openDialog($('#helpDialog'));};
 $('#focusBtn').onclick=()=>setFocus(true);$('#exitFocusBtn').onclick=()=>showView('gallery');$('#optionsBtn').onclick=openControls;$('#focusScaleBtn').onclick=openCalibration;
 $('#sceneBtn').onclick=openScene;$('#focusSceneBtn').onclick=()=>{setAutoCoach(true);state.composition=null;refreshScene();toast('Finding a new composition…');};$('#applySceneBtn').onclick=applyScene;
 $('#bestShotBtn').onclick=()=>{state.bestShot=!state.bestShot;$('#bestShotBtn').setAttribute('aria-checked',state.bestShot);state.readySince=0;if(state.bestShot&&state.mode==='camera')ensureFaceModel();renderQuality();};
@@ -548,6 +560,18 @@ function syncCoachSettings(){
 $('#guideBtn').onclick=()=>{state.bodyTracking=!state.bodyTracking;syncCoachSettings();drawSkeleton(state.projected);savePrefs();};
 $('#poseCoachBtn').onclick=()=>{state.poseCoaching=!state.poseCoaching;if(state.poseCoaching)state.poseSource='auto';state.readySince=0;syncCoachSettings();autoCompose();updateAnalysis();savePrefs();};
 $('#poseGuideBtn').onclick=()=>{state.poseGuide=!state.poseGuide;syncCoachSettings();updateAnalysis();savePrefs();};
+const sheetTriggers=new WeakMap();
+function openDialog(dialog,trigger=document.activeElement){sheetTriggers.set(dialog,trigger??document.activeElement);dialog.showModal();}
+for(const dialog of $$('dialog'))dialog.addEventListener('close',()=>{if(document.querySelector('dialog[open]'))return;const trigger=sheetTriggers.get(dialog);(trigger?.isConnected&&trigger.getClientRects().length?trigger:$('#optionsBtn')).focus({preventScroll:true});});
+// Keep keyboard focus inside the sheet, including the browser's last-tab boundary.
+for(const dialog of $$('dialog'))dialog.addEventListener('keydown',event=>{
+ if(event.key!=='Tab')return;
+ const items=[...dialog.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&(!el.closest('details:not([open])')||el.matches('summary')));
+ if(!items.length){event.preventDefault();dialog.focus();return;}
+ const first=items[0],last=items.at(-1),active=document.activeElement;
+ if(event.shiftKey&&(active===first||active===dialog)){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&active===last){event.preventDefault();first.focus();}
+});
 const frameFormats={portrait:.75,wide:9/16,square:1,full:null};
 function selectRatio(key){
   state.ratio=frameFormats[key];
@@ -557,7 +581,7 @@ function selectRatio(key){
   $$('[data-ratio]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ratio===key)));
   state.readySince=0;fitPreview();requestAnimationFrame(updateAnalysis);
 }
-$('#ratioBtn').onclick=()=>$('#ratioDialog').showModal();
+$('#ratioBtn').onclick=event=>openDialog($('#ratioDialog'),event.currentTarget);
 $$('[data-ratio]').forEach(button=>button.onclick=()=>{selectRatio(button.dataset.ratio);$('#ratioDialog').close();});
 function selectSettingsTab(key){
   $$('[data-settings-tab]').forEach(button=>{const selected=button.dataset.settingsTab===key;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;$('#settings-'+button.dataset.settingsTab).hidden=!selected;});
@@ -566,18 +590,21 @@ $$('[data-settings-tab]').forEach((button,index,buttons)=>{
   button.onclick=()=>selectSettingsTab(button.dataset.settingsTab);
   button.onkeydown=event=>{const direction={ArrowRight:1,ArrowLeft:-1}[event.key];if(!direction)return;event.preventDefault();const next=buttons[(index+direction+buttons.length)%buttons.length];next.click();next.focus();};
 });
-function toggleCueDetails(){const expanded=$('#finderTip').getAttribute('aria-expanded')!=='true';$('#finderTip').setAttribute('aria-expanded',String(expanded));}
+function syncCueAction(){const action=$('#cueScaleBtn');action.hidden=$('#finderTip').getAttribute('aria-expanded')!=='true'||!state.result?.detected;if(action.hidden)return;writer.text(action,state.calibration?'Recalibrate':'Set cm / m');const cue=$('#finderTip');cue.style.setProperty('--cue-bottom',getComputedStyle(cue).bottom);action.style.bottom=(parseFloat(getComputedStyle(cue).bottom)+cue.offsetHeight+8)+'px';}
+$('#cueScaleBtn').onclick=openCalibration;
+function toggleCueDetails(){const expanded=$('#finderTip').getAttribute('aria-expanded')!=='true';$('#finderTip').setAttribute('aria-expanded',String(expanded));syncCueAction();}
 $('#finderTip').onclick=toggleCueDetails;
-$('#finderTip').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCueDetails();}};
+
 $('#voiceBtn').onclick=()=>{if(!('speechSynthesis'in window)){toast('Voice guidance is not supported in this browser.');return;}state.voice=!state.voice;$('#voiceBtn').setAttribute('aria-pressed',state.voice);$('#voiceBtn').setAttribute('aria-label','Voice guidance '+(state.voice?'off':'on'));if(state.voice){speak('Voice guidance is on. '+(state.result?.instruction??'Start your camera.'));state.lastSpeechAt=performance.now();}else speechSynthesis.cancel();toast(state.voice?'Voice guidance on.':'Voice guidance off.');};
 $('#autoBtn').onclick=()=>{state.auto=!state.auto;state.readySince=0;state.autoLatched=false;$('#autoBtn').setAttribute('aria-checked',state.auto);toast(state.auto?(state.mode==='camera'?'Hold the guide for 2 seconds to capture a photo.':'Auto capture will start when your camera is on.'):'Auto capture off.');};
-$('#helpBtn').onclick=$('#helpNav').onclick=()=>$('#helpDialog').showModal();$('#privacyBtn').onclick=()=>$('#privacyDialog').showModal();$$('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});});
+$('#helpBtn').onclick=$('#helpNav').onclick=()=>openDialog($('#helpDialog'));$('#privacyBtn').onclick=()=>openDialog($('#privacyDialog'));$$('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});});
 $('#downloadPhotoBtn').onclick=downloadPhoto;$('#sharePhotoBtn').onclick=sharePhoto;$('#deletePhotoBtn').onclick=deletePhoto;
 function suspendCamera(){if(state.mode==='camera'||state.cameraStarting)stopCamera();if('speechSynthesis'in window)speechSynthesis.cancel();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendCamera();});window.addEventListener('pagehide',suspendCamera);
 bindNativeLifecycle({onInactive:suspendCamera,onBack:()=>{const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true;}if(state.view!=='studio'){showView('studio');return true;}suspendCamera();return false;}}).catch(error=>console.error('Native lifecycle unavailable',error));
 new ResizeObserver(()=>{clearTimeout(state.resizeTimeout);state.resizeTimeout=setTimeout(updateAnalysis,100);}).observe(finder);
-try{const prefs=JSON.parse(localStorage.getItem('frame-settings')??'null');if(prefs){if(styles[prefs.style])state.style=prefs.style;if(posePacks.some(p=>p.id===prefs.pack)||prefs.pack==='all')state.pack=prefs.pack;if(poses.some(p=>p.id===prefs.pose))state.pose=prefs.pose;if(prefs.cameraFirstVersion>=2&&typeof prefs.grid==='boolean')state.grid=prefs.grid;if(prefs.cameraFirstVersion===3)for(const key of ['bodyTracking','poseCoaching','poseGuide'])if(typeof prefs[key]==='boolean')state[key]=prefs[key];}}catch{}
+try{const prefs=JSON.parse(localStorage.getItem('frame-settings')??'null');if(prefs){if(styles[prefs.style])state.style=prefs.style;if(posePacks.some(p=>p.id===prefs.pack)||prefs.pack==='all')state.pack=prefs.pack;if(poses.some(p=>p.id===prefs.pose))state.pose=prefs.pose;if(prefs.cameraFirstVersion>=2&&typeof prefs.grid==='boolean')state.grid=prefs.grid;if(['natural','calm','confident','playful'].includes(prefs.mood))state.mood=prefs.mood;if(prefs.cameraFirstVersion===3)for(const key of ['bodyTracking','poseCoaching','poseGuide'])if(typeof prefs[key]==='boolean')state[key]=prefs[key];}}catch{}
+$('#poseMood').value=state.mood;$('#poseMood').onchange=event=>{state.mood=event.target.value;state.poseSource='auto';state.poseCoaching=true;state.posePlan=null;syncCoachSettings();autoCompose();savePrefs();};
 renderPoses();selectStyle(state.style,true);$('#grid').hidden=!state.grid;$('#gridBtn').classList.toggle('selected',state.grid);$('#gridBtn').setAttribute('aria-pressed',state.grid);syncCoachSettings();drawGuide();renderScene();renderQuality();const storageReady=openDatabase();setSource('idle');setEngine('Ready when you are');renderResult({detected:false,ready:false,score:null,kind:'find',instruction:'Start with your camera.',detail:'Start your camera for live guidance, or try the demo to see how it works.',metrics:[]});
 for(const slot of $$('[data-setting-slot]'))slot.append($('#'+slot.dataset.settingSlot));
 $('#captureSettings').append(...$$('.coach-panel .auto-row'));
@@ -606,4 +633,4 @@ window.addEventListener('resize',fitPreview);window.visualViewport?.addEventList
 initLocalization();
 syncCalibrationUi();setFocus(true);fitPreview();startCamera();
 window.addEventListener('frame-languagechange',()=>{renderLensControls();state.lastSpoken='';if('speechSynthesis'in window)speechSynthesis.cancel();});
-if(!isNative&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=12',{updateViaCache:'none'}).catch(()=>{});
+if(!isNative&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=13',{updateViaCache:'none'}).catch(()=>{});
