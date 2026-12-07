@@ -4,5 +4,12 @@ export async function metricFixture(page,{enabled=true,uncertain=false}={}){
  await page.addInitScript(value=>window.__useMetricFixture=value,enabled);
  const raw=uprightFixture();if(uncertain)raw[27].visibility=.6;
  // Test-only module response: override inference at its input boundary, without adding a production hook.
- await page.route('**/app.js?*',async route=>{const response=await route.fetch();let source=await response.text();if(!source.includes('function updateAnalysis(){'))throw Error('Metric fixture boundary changed');source=source.replace('function updateAnalysis(){',`function updateAnalysis(){ if(window.__useMetricFixture&&(state.mode==='demo'||state.mode==='camera')) state.raw=${JSON.stringify(raw)};`);await route.fulfill({response,body:source});});
+ await page.route('**/app.js?*',async route=>{const response=await route.fetch();let source=await response.text();if(!source.includes('function updateAnalysis(){'))throw Error('Metric fixture boundary changed');source=source.replace('function updateAnalysis(){',`function updateAnalysis(){ if(window.__useMetricFixture&&(state.mode==='demo'||state.mode==='camera')) {state.raw=${JSON.stringify(raw)};window.__metricFixtureApplied=window.__metricFixtureRevision;} `);await route.fulfill({response,body:source});});
+}
+
+// Wait for the next analysis pass to consume the new synthetic input. A flag alone
+// races the asynchronous model after switching cameras, especially on Linux CI.
+export async function setMetricFixture(page,enabled){
+ const revision=await page.evaluate(enabled=>{window.__useMetricFixture=enabled;return window.__metricFixtureRevision=(window.__metricFixtureRevision||0)+1;},enabled);
+ if(enabled)await page.waitForFunction(revision=>window.__metricFixtureApplied===revision,revision,{timeout:60000});
 }

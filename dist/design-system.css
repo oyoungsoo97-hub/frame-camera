@@ -39,3 +39,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .shooting .finder-tip>.cue-copy{text-align:left}
 
 .shooting .finder-tip[aria-expanded=true]{max-height:max(44px,calc(100% - var(--cue-bottom,16px) - 112px))}
+
+/* Long translated words must wrap even in anonymous flex text items (Linux WebKit). */
+.setting-action,.controls-dialog .auto-row{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.setting-action>span{flex:none}
+.controls-dialog .auto-row>div{min-width:0}
+.controls-dialog .auto-row button{flex:none}
