@@ -2,7 +2,7 @@
 
 ## Automated suite
 
-Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 89 checks:
+Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 95 checks:
 
 - Camera permission is requested immediately; timeout, denial, cancel and late-stream cleanup.
 - Video visibility/mute/inline ordering and bounded playback startup.
@@ -79,9 +79,9 @@ Coverage includes camera-first permission denial, explicitly labeled demo, defau
 These tests do not certify every iOS/Android phone, signed store packages, sensor depth, physical-camera image quality, or phone thermal performance. Current build results must be checked for the exact commit; previous store QA reports are historical evidence.
 
 
-## v11 lenses and tracking regression
+## Zoom, lenses and tracking regression
 
-`tests/browser/lenses-tracking.mjs` adds 12 scenarios per browser. Use the same environment variables and runtime setup as the camera-first suite:
+`tests/browser/lenses-tracking.mjs` adds 14 scenarios per browser. Use the same environment variables and runtime setup as the camera-first suite:
 
 ```sh
 FRAME_TEST_OUTPUT=/tmp/frame-chrome node tests/browser/lenses-tracking.mjs
@@ -89,3 +89,11 @@ FRAME_WEBKIT=1 FRAME_TEST_OUTPUT=/tmp/frame-webkit node tests/browser/lenses-tra
 ```
 
 Coverage: exposed lenses and exact device selection, old stream cleanup, tracking restart, calibration reset on lens/zoom changes, readback of zoom and silently ignored constraints, failed-lens recovery, facing/mirroring, independent coaching/tracking, persisted choices, v10 preference migration, late-stream cancellation, compact multilingual layouts and unsupported capabilities. Lens identifiers and zoom ranges are test fixtures: these tests do not prove physical telephoto switching. See [v11 request audit](REQUEST-AUDIT-V11.ko.md) and [QA evidence](reports/CAMERA-V11-QA.md).
+
+
+v12 adds direct 0.5× / 1× / 2× / 4× controls. The browser suite verifies saved image dimensions and pixel content against the expected source crop at 1×, 2× and 4×, while unit tests verify cropped/mirrored landmark coordinates and calibration invalidation. An exposed 0.5× camera range is exercised separately; unsupported zoom-out is disabled. See [v12 evidence](reports/CAMERA-V12-QA.md).
+
+
+## Automatic device language
+
+`tests/browser/auto-language.mjs` adds 7 checks per browser: initial ko-KR, de-DE, en-GB and unsupported ja-JP fallback; migration of old cached English; explicit manual choice/reload/return to auto; and live device-language changes. The default uses the first supported language reported by the phone/browser, with English when none match. Manual choices are stored separately from automatic mode. Device locale fixtures are not a physical OS-language-change test.

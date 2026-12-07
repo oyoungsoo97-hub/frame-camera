@@ -21,12 +21,13 @@ export const posePacks=[
   {id:'seated',name:'Seated',style:'seated',poses:['sit','chin']},
 ];
 export const clamp = (v, min=0, max=1) => Math.min(max, Math.max(min, v));
-export function cropRect(sw, sh, vw, vh) {
+export function cropRect(sw, sh, vw, vh, zoom=1) {
   const scale = Math.max(vw/sw, vh/sh);
-  return { x: (sw-vw/scale)/2, y: (sh-vh/scale)/2, width: vw/scale, height: vh/scale };
+  const factor=Number.isFinite(zoom)&&zoom>=1?zoom:1;
+  return { x: (sw-vw/scale/factor)/2, y: (sh-vh/scale/factor)/2, width: vw/scale/factor, height: vh/scale/factor };
 }
-export function projectLandmarks(points, sw, sh, vw, vh, mirror=false) {
-  const r = cropRect(sw,sh,vw,vh);
+export function projectLandmarks(points, sw, sh, vw, vh, mirror=false, zoom=1) {
+  const r = cropRect(sw,sh,vw,vh,zoom);
   return points.map(p => ({...p, x: mirror ? 1-(p.x*sw-r.x)/r.width : (p.x*sw-r.x)/r.width, y:(p.y*sh-r.y)/r.height}));
 }
 const reliable = p => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && (p.visibility ?? 1) > .55;

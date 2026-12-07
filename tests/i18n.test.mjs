@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {messages} from '../dist/translations.js';
-import {translateText,resolveLanguage,setLanguage,getLanguage,getLocale} from '../dist/i18n.js';
+import {translateText,resolveLanguage,setLanguage,getLanguage,getLocale,languagePreference,getLanguageMode} from '../dist/i18n.js';
 
 test('locale selection respects saved choice and matches regional device languages',()=>{
  assert.equal(resolveLanguage('ko',['de-DE']),'ko');assert.equal(resolveLanguage(null,['fr-FR','de-AT']),'de');assert.equal(resolveLanguage('bad',['ko-KR']),'ko');assert.equal(resolveLanguage(null,['fr']),'en');
@@ -43,4 +43,15 @@ test('sentence fallback translates without iOS-incompatible lookbehind expressio
  assert.equal(translateText('Unknown opening. Start camera','de'),'Unknown opening. Kamera starten');
  const source=readFileSync(new URL('../dist/i18n.js',import.meta.url),'utf8');
  assert.ok(!source.includes('(?<=')&&!source.includes('(?<!'),'iOS 15 cannot parse regexp lookbehind');
+});
+
+test('new and legacy installations follow device language until explicitly set to manual',()=>{
+ assert.deepEqual(languagePreference(null,'en',['ko-KR']),{mode:'auto',language:'ko'});
+ assert.deepEqual(languagePreference('auto','ko',['de-CH']),{mode:'auto',language:'de'});
+ assert.deepEqual(languagePreference('manual','ko',['de-DE']),{mode:'manual',language:'ko'});
+ assert.deepEqual(languagePreference('manual','fr',['ko-KR']),{mode:'auto',language:'ko'});
+ assert.deepEqual(languagePreference('auto',null,['ja-JP']),{mode:'auto',language:'en'});
+});
+test('automatic language mode remains distinguishable from an explicit English preference',()=>{
+ setLanguage('en');assert.equal(getLanguageMode(),'manual');assert.equal(setLanguage('auto'),true);assert.equal(getLanguageMode(),'auto');setLanguage('en');
 });

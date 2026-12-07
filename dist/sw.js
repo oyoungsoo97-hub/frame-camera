@@ -1,32 +1,32 @@
 const scope = self.registration.scope;
 const cachePrefix = `frame-shell:${scope}:`;
-const cacheName = cachePrefix + 'v11-lenses-tracking';
+const cacheName = cachePrefix + 'v12-zoom-controls';
 const shell = [
-  "./camera.css?v=11",
-  "./live-coach.js?v=11",
-  "./pose-runner.js?v=11",
-  "./pose-worker.js?v=11",
-  "./gallery-storage.js?v=11",
+  "./camera.css?v=12",
+  "./live-coach.js?v=12",
+  "./pose-runner.js?v=12",
+  "./pose-worker.js?v=12",
+  "./gallery-storage.js?v=12",
   "./privacy.html",
   "./support.html",
   "./unsupported.html",
-  "./i18n.js?v=11",
-  "./translations.js?v=11",
-  "./native-bridge.js?v=11",
+  "./i18n.js?v=12",
+  "./translations.js?v=12",
+  "./native-bridge.js?v=12",
   "./",
   "./index.html",
-  "./style.css?v=11",
-  "./app.js?v=11",
-  "./camera-session.js?v=11",
-  "./camera-lenses.js?v=11",
-  "./coach.js?v=11",
-  "./metric-guide.js?v=11",
-  "./photo-analysis.js?v=11",
-  "./manifest.webmanifest?v=11",
+  "./style.css?v=12",
+  "./app.js?v=12",
+  "./camera-session.js?v=12",
+  "./camera-lenses.js?v=12",
+  "./coach.js?v=12",
+  "./metric-guide.js?v=12",
+  "./photo-analysis.js?v=12",
+  "./manifest.webmanifest?v=12",
   "./assets/demo-portrait.jpg",
-  "./assets/icon.svg?v=11",
-  "./assets/icon-192.png?v=11",
-  "./assets/icon-512.png?v=11"
+  "./assets/icon.svg?v=12",
+  "./assets/icon-192.png?v=12",
+  "./assets/icon-512.png?v=12"
 ];
 const models = [
   './vendor/vision_bundle.mjs',

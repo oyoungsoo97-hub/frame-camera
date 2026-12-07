@@ -1,12 +1,18 @@
-import {messages} from './translations.js?v=11';
+import {messages} from './translations.js?v=12';
 export const supportedLanguages=['de','en','ko'];
 export function resolveLanguage(saved,languages=['en']) {
   if(supportedLanguages.includes(saved))return saved;
   for(const value of languages){const code=String(value).toLowerCase().split(/[-_]/)[0];if(supportedLanguages.includes(code))return code;}
   return 'en';
 }
-let language='en';
-try{language=resolveLanguage(globalThis.localStorage?.getItem('frame-language'),globalThis.navigator?.languages??['en']);}catch{}
+export function languagePreference(savedMode,savedLanguage,languages=['en']){
+ const mode=savedMode==='manual'&&supportedLanguages.includes(savedLanguage)?'manual':'auto';
+ return {mode,language:resolveLanguage(mode==='manual'?savedLanguage:null,languages)};
+}
+const deviceLanguages=()=>globalThis.navigator?.languages?.length?globalThis.navigator.languages:[globalThis.navigator?.language??'en'];
+let language='en',languageMode='auto';
+try{const preference=languagePreference(globalThis.localStorage?.getItem('frame-language-mode'),globalThis.localStorage?.getItem('frame-language'),deviceLanguages());language=preference.language;languageMode=preference.mode;}catch{language=resolveLanguage(null,deviceLanguages());}
+export const getLanguageMode=()=>languageMode;
 export const getLanguage=()=>language;
 export const getLocale=()=>({de:'de-DE',en:'en-US',ko:'ko-KR'}[language]);
 const sourceKeys=Object.keys(messages).sort((a,b)=>b.length-a.length);
@@ -47,12 +53,14 @@ export function translateText(input,lang=language){
   return value?leading+value+trailing:raw;
 }
 export function setLanguage(next){
-  if(!supportedLanguages.includes(next))return false;
-  language=next;try{globalThis.localStorage?.setItem('frame-language',next);}catch{}
+  if(next!=='auto'&&!supportedLanguages.includes(next))return false;
+  languageMode=next==='auto'?'auto':'manual';
+  language=next==='auto'?resolveLanguage(null,deviceLanguages()):next;
+  try{globalThis.localStorage?.setItem('frame-language-mode',languageMode);if(languageMode==='manual')globalThis.localStorage?.setItem('frame-language',language);else globalThis.localStorage?.removeItem('frame-language');}catch{}
   if(typeof document!=='undefined'){
-    document.documentElement.lang=next;
-    document.querySelectorAll('.language-picker').forEach(select=>select.value=next);
-    refresh();window.dispatchEvent(new CustomEvent('frame-languagechange',{detail:{language:next}}));
+    document.documentElement.lang=language;
+    document.querySelectorAll('.language-picker').forEach(select=>select.value=languageMode==='auto'?'auto':language);
+    refresh();window.dispatchEvent(new CustomEvent('frame-languagechange',{detail:{language,mode:languageMode}}));
   }
   return true;
 }
@@ -79,5 +87,7 @@ export function initLocalization(){
   if(typeof document==='undefined')return;
   document.querySelectorAll('.language-picker').forEach(select=>select.addEventListener('change',()=>setLanguage(select.value)));
   observer=new MutationObserver(records=>{observer.disconnect();const roots=new Set();for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>roots.add(n));else roots.add(r.target);}for(const n of roots)translateNode(n);observe();});
-  setLanguage(language);observe();
+  setLanguage(languageMode==='auto'?'auto':language);observe();
+  const followDevice=()=>{if(languageMode==='auto')setLanguage('auto');};
+  window.addEventListener('languagechange',followDevice);window.addEventListener('pageshow',followDevice);document.addEventListener('visibilitychange',()=>{if(!document.hidden)followDevice();});
 }

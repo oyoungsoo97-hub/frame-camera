@@ -1,5 +1,28 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Automatic — device language":{"de":"Automatisch — Gerätesprache","ko":"자동 — 기기 언어"},
+
+  "Zoom": {
+    "de": "Zoom",
+    "ko": "줌"
+  },
+  "Digital zoom": {
+    "de": "Digitalzoom",
+    "ko": "디지털 줌"
+  },
+  "Camera options": {
+    "de": "Kameraoptionen",
+    "ko": "카메라 옵션"
+  },
+  "0.5× is not available from this camera in this browser.": {
+    "de": "0,5× ist mit dieser Kamera in diesem Browser nicht verfügbar.",
+    "ko": "이 브라우저에서는 현재 카메라의 0.5×를 사용할 수 없습니다."
+  },
+  "Zoom timed out. Start the camera again.": {
+    "de": "Zeitüberschreitung beim Zoom. Kamera erneut starten.",
+    "ko": "줌 응답이 지연되었습니다. 카메라를 다시 켜세요."
+  }
+,
 
   "Auto framing": {
     "de": "Automatischer Bildaufbau",

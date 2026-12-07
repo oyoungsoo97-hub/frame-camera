@@ -1,6 +1,6 @@
 [2.1 store preparation: documents and native QA packages](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-> **v11 update:** body tracking is on by default and independent from pose coaching; the target pose outline is optional. Switch camera inputs using the lenses bar, with supported camera zoom shown separately. Available lenses depend on the device/browser. [Request audit (Korean)](docs/REQUEST-AUDIT-V11.ko.md) · [v11 QA](docs/reports/CAMERA-V11-QA.md).
+> **v12 update:** 0.5× · 1× · 2× · 4× zoom buttons sit above the shutter. Supported camera zoom is preferred; 2×/4× can use a digital crop shared by preview, body coordinates and saved photos. 0.5× is disabled when the camera does not expose it. Body tracking remains separate from pose coaching. [Verification](docs/reports/CAMERA-V12-QA.md). Language follows the device by default (DE/EN/KO; English fallback).
 
 > **2.1.0 store preparation:** [Release gates, owner requirements and test plan](store/README.md). Native camera tests on physical devices and production signing remain pending. The v2.0.0 release is historical.
 

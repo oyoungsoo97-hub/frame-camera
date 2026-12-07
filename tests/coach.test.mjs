@@ -69,3 +69,14 @@ test('pose coaching off does not bypass missing body or cropped-foot confidence 
  assert.equal(analyzePose(null,'travel','relax',null,{poseCoaching:false}).ready,false);
  const p=person();p[27].visibility=.1;assert.equal(analyzePose(p,'travel','relax',null,{poseCoaching:false}).ready,false);
 });
+test('digital zoom crops around the same center without changing the selected photo ratio',()=>{
+ const normal=cropRect(1920,1080,300,400),zoom=cropRect(1920,1080,300,400,4);
+ assert.equal(zoom.width,normal.width/4);assert.equal(zoom.height,normal.height/4);assert.equal(zoom.x+zoom.width/2,960);assert.equal(zoom.y+zoom.height/2,540);assert.equal(zoom.width/zoom.height,.75);
+});
+test('body joints project into the digitally zoomed and mirrored capture region',()=>{
+ const p=[{x:.55,y:.6,visibility:1}];const z=projectLandmarks(p,300,400,300,400,false,2),mirror=projectLandmarks(p,300,400,300,400,true,2);
+ assert.ok(Math.abs(z[0].x-.6)<1e-8);assert.ok(Math.abs(z[0].y-.7)<1e-8);assert.ok(Math.abs(z[0].x+mirror[0].x-1)<1e-8);
+});
+test('cropped body parts after digital zoom do not produce a false ready signal',()=>{
+ const p=projectLandmarks(person(),300,400,300,400,false,2);assert.equal(analyzePose(p).ready,false);
+});
