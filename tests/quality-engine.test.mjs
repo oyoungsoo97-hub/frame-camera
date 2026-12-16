@@ -14,3 +14,11 @@ test('diagnostics bound retained samples and distinguish permission time from pr
 
 test('lost metric confidence removes stale numeric instructions immediately',()=>{const current={...cue(),metric:{lateral:.5},instruction:'Move left ≈50 cm.'},next={...cue(),metric:null};assert.equal(settleCue(settleCue(null,current,0),next,10).current,next);});
 test('unknown and non-finite joints cannot qualify as a confident measurement',()=>{for(const key of ['visibility','x','y']){const p=body();p[11][key]=undefined;assert.equal(metricConfidence(p,{shoulderToTorso:.16/.26},'full'),false);}});
+
+test('first body detection immediately replaces a previous scenery hint',()=>{
+ const scene={detected:false,kind:'scene',instruction:'Find a view'};
+ const person=cue();
+ const first=settleCue(settleCue(null,scene,0),person,1);
+ assert.equal(first.current,person);
+ assert.equal(settleCue(first,cue('right'),20).current,person);
+});

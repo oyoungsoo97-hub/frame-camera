@@ -5,7 +5,9 @@ export function cueIntent(cue){
 }
 export function settleCue(memory,cue,now){
   const key=cueIntent(cue);
-  if(!memory||!cue.detected||(memory.current.metric&&!cue.metric)||['error','light','find'].includes(cue.kind))return {key,current:cue,shownAt:now,pending:null};
+  // Replace a scenery hint on the very first person frame. Only debounce
+  // competing instructions while the person remains in view.
+  if(!memory||!memory.current.detected||!cue.detected||(memory.current.metric&&!cue.metric)||['error','light','find'].includes(cue.kind))return {key,current:cue,shownAt:now,pending:null};
   if(memory.key===key)return {...memory,current:now-memory.shownAt>=250?cue:memory.current,shownAt:now-memory.shownAt>=250?now:memory.shownAt,pending:null};
   if(memory.pending?.key!==key)return {...memory,pending:{key,since:now}};
   if(now-memory.pending.since<350)return memory;

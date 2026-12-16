@@ -34,12 +34,45 @@ await live.addInitScript(()=>{
  // A strong reference prevents WebKit from discarding its JS wrapper/override.
  window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{
   window.__cameraRequests++;const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d');const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
-  const draw=()=>{if(window.__blankScene){ctx.fillStyle='#809ba1';ctx.fillRect(0,0,768,1024);}else ctx.drawImage(img,0,0,768,1024);};draw();const timer=setInterval(draw,100);const stream=canvas.captureStream(10);window.__testStreams.push(stream);stream.getTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
+  const draw=()=>{if(window.__blankScene){ctx.fillStyle='#809ba1';ctx.fillRect(0,0,768,1024);}else ctx.drawImage(img,0,0,768,1024);};draw();const timer=setInterval(draw,100);const stream=canvas.captureStream(10);window.__testStreams.push(stream);
+  window.__changeScene=blank=>{window.__blankScene=blank;draw();stream.getVideoTracks()[0].requestFrame?.();};
+  stream.getTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
  };
 });
 page=await live.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
 await scenario('Camera auto-starts without a Start tap',async()=>{await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');expect(await page.evaluate(()=>window.__cameraRequests)===1,'Wrong request count');});
 await scenario('Actual pose inference and automatic composition run continuously',async()=>{await tracked(page);await page.waitForFunction(()=>document.querySelector('#liveSceneLabel').textContent==='Person + background',null,{timeout:60000});await page.waitForTimeout(1800);const data=await page.locator('#viewfinder').evaluate(e=>({...e.dataset}));expect(isWebKit||data.trackingMode==='worker','Chrome worker did not run');expect(!await page.locator('#previewMode').isVisible(),'Live mistaken for demo');console.log('PERF: simulated video, desktop only',data);await page.screenshot({path:out+'/03-live-coach-en.png'});});
+// Keep both directions of the transition on the same live stream, before
+// any secondary calibration page can background the camera on WebKit.
+await scenario('Person leaving switches to scenery and removes person measurements',async()=>{
+ const change=async blank=>{
+  const before=await page.evaluate(blank=>{
+    const frame=Number(document.querySelector('#viewfinder').dataset.trackingFrame);
+    window.__changeScene(blank);return frame;
+  },blank);
+  try{
+   await page.waitForFunction(({before,blank})=>{
+    if(Number(document.querySelector('#viewfinder').dataset.trackingFrame)<=before)return false;
+    const label=document.querySelector('#liveSceneLabel').textContent;
+    const tracked=document.querySelectorAll('#skeleton line').length;
+    return blank ? label==='Scenery + light'&&document.querySelector('#movementHud').hidden&&!tracked
+                 : label==='Person + background'&&tracked>0;
+   },{before,blank},{polling:100,timeout:30000});
+  }catch(error){
+   console.log('Transition',blank,before,await page.evaluate(()=>({
+    mode:document.body.dataset.cameraMode,visibility:document.visibilityState,
+    frames:document.querySelector('#viewfinder').dataset.trackingFrame,video:document.querySelector('#video').readyState,
+    label:document.querySelector('#liveSceneLabel').textContent,lines:document.querySelectorAll('#skeleton line').length
+   })));
+   throw error;
+  }
+ };
+ try{
+  await change(true);await page.screenshot({path:out+'/06-scenery-en.png'});
+  await change(false);
+  expect(await page.evaluate(()=>window.__cameraRequests)===1,'Transition restarted camera');
+ }finally{await page.evaluate(()=>window.__changeScene(false));}
+});
 await scenario('All four photo formats export the visible crop, without UI overlays',async()=>{
  await settings(page,'camera');if(await page.locator('#bestShotBtn').getAttribute('aria-checked')==='true')await page.locator('#bestShotBtn').click();await closeSettings(page);
  for(const [key,expected] of [['portrait',.75],['wide',9/16],['square',1],['full',393/852]]){
@@ -52,7 +85,6 @@ await scenario('Ideal-landmark calibration accepts height-only, rejects invented
  const fixture=await live.newPage();await metricFixture(fixture);await fixture.goto(base);await tracked(fixture);await settings(fixture,'coach');await fixture.locator('#focusScaleBtn').click();await fixture.locator('#heightCm').fill('170');await fixture.locator('#scaleForm button[type=submit]').click();await fixture.waitForFunction(()=>!document.querySelector('#scaleDialog').open);expect((await fixture.locator('#liveScaleBtn').textContent()).includes('height reference'),'No height-only state');expect(!/camera.*≈/.test(await fixture.locator('#tipTitle').innerText()),'Invented depth');await settings(fixture,'coach');await fixture.locator('#focusScaleBtn').click();await fixture.locator('#clearScaleBtn').click();const before=await fixture.locator('#viewfinder').getAttribute('data-tracking-frame');await fixture.waitForFunction(before=>document.querySelector('#viewfinder').dataset.trackingFrame!==before,before);expect(!(await fixture.locator('#liveScaleBtn').textContent()).includes('≈'),'Calibration survived clearing');await fixture.close();
 });
 await scenario('Cue details expand and three languages switch live',async()=>{await page.locator('#finderTip').click();expect(await page.locator('#tipDetail').isVisible(),'No detail');await page.locator('#finderTip').click();for(const lang of ['ko','de','en']){await settings(page,'app');await page.locator('#controlsDialog .language-picker').selectOption(lang);await closeSettings(page);await page.locator('#toast').waitFor({state:'hidden',timeout:6000});await page.screenshot({path:out+`/05-camera-${lang}.png`});}await page.locator('#ratioBtn').click();await page.screenshot({path:out+'/09-formats-en.png'});await page.locator('#ratioDialog .close-dialog').click();});
-await scenario('Person leaving switches to scenery and removes person measurements',async()=>{await page.evaluate(()=>window.__blankScene=true);await page.waitForFunction(()=>document.querySelector('#liveSceneLabel').textContent==='Scenery + light');await page.waitForFunction(()=>document.querySelector('#movementHud').hidden);expect(!await page.locator('#skeleton line').count(),'Stale skeleton');await page.screenshot({path:out+'/06-scenery-en.png'});await page.evaluate(()=>window.__blankScene=false);});
 await scenario('Pause releases every track and camera resumes repeatedly',async()=>{for(let i=0;i<3;i++){await settings(page,'app');await page.locator('#pauseCameraBtn').click();await page.waitForFunction(()=>document.body.dataset.cameraMode==='idle');expect(await page.evaluate(()=>window.__testStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),'Track leaked');await page.locator('#gateStart').click();await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');await tracked(page);}});
 await scenario('Worker-unavailable fallback still runs the actual pose model',async()=>{const fallback=await browser.newContext({serviceWorkers:'block',viewport:{width:393,height:852}});await fallback.addInitScript(()=>{window.Worker=undefined;window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=768;c.height=1024;const ctx=c.getContext('2d'),img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();ctx.drawImage(img,0,0,768,1024);setInterval(()=>ctx.drawImage(img,0,0,768,1024),100);return c.captureStream(10);};});const fp=await fallback.newPage();fp.on('pageerror',e=>errors.push(e.message));await fp.goto(base);await tracked(fp);expect(await fp.locator('#viewfinder').getAttribute('data-tracking-mode')==='main','Fallback not running');await fallback.close();});
 await browser.close();await writeFile(out+'/browser-test-results.json',JSON.stringify({browser:isWebKit?'WebKit':'Chrome',simulatedCamera:true,results,errors},null,2));if(results.some(r=>!r.passed)||errors.length)process.exitCode=1;
