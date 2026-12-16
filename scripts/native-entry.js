@@ -10,10 +10,15 @@ export async function bindNativeLifecycle({onInactive,onBack}){
   else await App.addListener('appStateChange',({isActive})=>{if(!isActive)onInactive();});
   if(Capacitor.getPlatform()==='android')await App.addListener('backButton',()=>{if(!onBack())App.exitApp();});
 }
-export async function shareNativePhoto(blob,name){
+export async function shareNativePhotos(files){
   if(!isNative)return false;
+  const paths=[];
+  for(const blob of files){
+  const name=blob.name;
   const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(blob);});
   const {uri}=await Filesystem.writeFile({directory:Directory.Cache,path:'frame-share/'+name,data,recursive:true});
-  await Share.share({title:'FRAME',files:[uri]});
+  paths.push(uri);
+  }
+  await Share.share({title:'FRAME',files:paths});
   return true;
 }

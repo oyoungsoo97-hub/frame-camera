@@ -1,3 +1,7 @@
+**FRAME Studio v14** · 부탁 모드에서 기준 배경과 설 위치를 지정하세요. 스토리에서는 세 컷을 찍고 9:16 인화본을 만듭니다. 상단 세 원으로 필름 15종을 적용하고, 갤러리에서 원본을 비교하거나 같은 구도를 다시 찍으세요. 가져온 파일의 원본에는 위치 정보가 남을 수 있습니다.
+
+[FRAME Studio](https://oyoungsoo97-hub.github.io/frame-camera/?v=14) · [41 Apps · KO](docs/CAMERA-LANDSCAPE.ko.md) · [15 Films · KO](docs/FILM-RESEARCH.ko.md) · [QA](docs/reports/CAMERA-V14-QA.md)
+
 > **v13 업데이트:** 안내 흔들림 완화, 맥락별 cm 설정, 분위기·가시성에 따른 포즈 추천, 읽기 쉬운 글자와 키보드 시트 조작을 적용했습니다. 웹 배포 전 Chromium/WebKit 검사를 필수화했습니다. [UI 용어 적용 기준](docs/UI-QUALITY.ko.md) · [검증 보고서](docs/reports/CAMERA-V13-QA.md). 가상 검증은 실제 iPhone 측정과 구분합니다.
 
 [2.1 스토어 준비 문서 및 네이티브 테스트 패키지](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)

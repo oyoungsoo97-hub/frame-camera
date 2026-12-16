@@ -1,3 +1,7 @@
+**FRAME Studio v14** · Pass locks your background and subject position. Story guides three shots into a 9:16 print. The three circles open 15 film looks. Compare, edit, export both versions or match a saved shot from the gallery. Imported originals may contain location metadata.
+
+[FRAME Studio](https://oyoungsoo97-hub.github.io/frame-camera/?v=14) · [41 Apps · KO](docs/CAMERA-LANDSCAPE.ko.md) · [15 Films · KO](docs/FILM-RESEARCH.ko.md) · [QA](docs/reports/CAMERA-V14-QA.md)
+
 > **Update v13:** Steadier guidance, contextual cm setup, mood-aware poses, readable text and keyboard-accessible sheets. Chromium/WebKit checks are required before web publication. [UI criteria](docs/UI-QUALITY.ko.md) · [QA report](docs/reports/CAMERA-V13-QA.md). Virtual tests are not physical iPhone measurements.
 
 [2.1 store preparation: documents and native QA packages](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)

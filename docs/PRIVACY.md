@@ -2,7 +2,7 @@
 
 ## What the app processes
 
-FRAME uses camera video frames, or one imported image, to locate body/face landmarks and calculate guidance. Height and distance are entered by the user for calibration. Captured JPEGs, capture dates, selected framing/pose and burst-quality metadata are stored locally.
+FRAME uses camera video frames, or one imported image, to locate body/face landmarks and calculate guidance. Height and distance are entered by the user for calibration. Captured PNGs, optional imported source files (including any embedded location/EXIF), older JPEGs, favorite flags, film settings, story group IDs, approximate framing anchors, capture dates, selected framing/pose and burst-quality metadata are stored locally.
 
 The app does not upload frames or photos, send images to an AI API, recognize identities, create face embeddings, rate appearance, use analytics, request location or record microphone audio. Both MediaPipe models are packaged with the app.
 
@@ -16,7 +16,9 @@ The app does not upload frames or photos, send images to an AI API, recognize id
 | Language | Local storage `frame-language` | Until changed or storage cleared |
 | Frame/pose preferences | Local storage `frame-settings` | Until changed or storage cleared |
 | Web code and loaded models | Service-worker/browser cache | Until cache cleanup or version replacement |
-| Native exported JPEG copies | App cache `frame-share/` | Until OS/app cache cleanup |
+| Pass reference | App memory | Current pass session |
+| Film selection and strength | Local storage `frame-film` | Until changed or cleared |
+| Native exported file copies | App cache `frame-share/` | Until OS/app cache cleanup |
 
 Web galleries belong to the website origin. Switching from a temporary tunnel to GitHub Pages creates a different gallery; it does not transfer the old origin's images. The native app has its own storage. The local Delete action removes the selected gallery record; it does not recall copies already exported or shared.
 
@@ -44,3 +46,5 @@ The public repository contains app source, libraries, models and an AI-generated
 ## Before a store release
 
 Review Apple privacy labels, the privacy manifest, Google Play Data safety and all added SDKs against actual behavior. No app-store submission or claim of store approval is included in this project.
+
+The gallery keeps an unfiltered frame with each developed image. Exporting an imported original or a pair includes the source metadata. Deleting a pair deletes both files from this gallery. A separate story print survives deletion of a shot. An imported file may be kept once per saved framing.

@@ -17,7 +17,7 @@
 | No speech | Check silent/output settings and installed voices. Some browsers need a direct tap before speech. |
 | Gallery empty on new URL | Storage is origin-specific. The old address's gallery is not automatically transferred. |
 | Photos disappear | Browser/app storage may have been cleared, private mode ended or the app reinstalled. Export important photos. |
-| Native Save opens Share | Expected. The app exports a cache JPEG through the OS share sheet; choose a destination there. |
+| Native Save opens Share | Expected. The app exports cached images through the OS share sheet; choose a destination there. |
 | Android update won't install | The debug signing key may differ between CI runs. Use a persistent release key for upgrades; export before reinstalling. |
 | iOS simulator file won't install on iPhone | A simulator `.app` is not a signed device IPA. Build/archive with your Apple signing team. |
 | Pages deployment fails | Repository Settings → Pages must use GitHub Actions. Review the workflow's failed step and artifact. |

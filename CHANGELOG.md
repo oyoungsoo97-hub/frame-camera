@@ -1,5 +1,12 @@
 # Changelog
 
+## Studio v14 · 2026-12-16
+
+- Added Pass background registration, subject anchors and saved-frame reuse.
+- Added three guided stories and 1080 × 1920 layouts.
+- Added 15 non-destructive film looks, live preview, exact original imports, pair export, favorites and storage fallback.
+- Added Studio coverage to browser release gates.
+
 ## 2.1.0 — preparation, not a store release
 
 - Fixed a visually confirmed collapsed full-screen photo frame on Android 12 / WebView 91: guard dynamic viewport units behind CSS feature detection. Native layout and screenshot tests now require a visible photo frame and decoded image, and screenshot capture waits for analysis to finish.

@@ -1,35 +1,45 @@
 const scope = self.registration.scope;
 const cachePrefix = `frame-shell:${scope}:`;
-const cacheName = cachePrefix + 'v13-quality-and-guidance';
+const cacheName = cachePrefix + 'v14-studio';
 const shell = [
-  "./design-system.css?v=13",
-  "./quality-engine.js?v=13",
-  "./diagnostics.js?v=13",
-  "./camera.css?v=13",
-  "./live-coach.js?v=13",
-  "./pose-runner.js?v=13",
-  "./pose-worker.js?v=13",
-  "./gallery-storage.js?v=13",
+  "./film-engine.js?v=14",
+  "./film-worker.js?v=14",
+  "./film-process.js?v=14",
+  "./film-preview.js?v=14",
+  "./director.js?v=14",
+  "./shoot.js?v=14",
+  "./prints.js?v=14",
+  "./darkroom.js?v=14",
+  "./studio.css?v=14",
+
+  "./design-system.css?v=14",
+  "./quality-engine.js?v=14",
+  "./diagnostics.js?v=14",
+  "./camera.css?v=14",
+  "./live-coach.js?v=14",
+  "./pose-runner.js?v=14",
+  "./pose-worker.js?v=14",
+  "./gallery-storage.js?v=14",
   "./privacy.html",
   "./support.html",
   "./unsupported.html",
-  "./i18n.js?v=13",
-  "./translations.js?v=13",
-  "./native-bridge.js?v=13",
+  "./i18n.js?v=14",
+  "./translations.js?v=14",
+  "./native-bridge.js?v=14",
   "./",
   "./index.html",
-  "./style.css?v=13",
-  "./app.js?v=13",
-  "./camera-session.js?v=13",
-  "./camera-lenses.js?v=13",
-  "./coach.js?v=13",
-  "./metric-guide.js?v=13",
-  "./photo-analysis.js?v=13",
-  "./manifest.webmanifest?v=13",
+  "./style.css?v=14",
+  "./app.js?v=14",
+  "./camera-session.js?v=14",
+  "./camera-lenses.js?v=14",
+  "./coach.js?v=14",
+  "./metric-guide.js?v=14",
+  "./photo-analysis.js?v=14",
+  "./manifest.webmanifest?v=14",
   "./assets/demo-portrait.jpg",
-  "./assets/icon.svg?v=13",
-  "./assets/icon-192.png?v=13",
-  "./assets/icon-512.png?v=13"
+  "./assets/icon.svg?v=14",
+  "./assets/icon-192.png?v=14",
+  "./assets/icon-512.png?v=14"
 ];
 const models = [
   './vendor/vision_bundle.mjs',
@@ -74,7 +84,8 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || !publicAssets.has(request.url) ||
+  const navigation = request.mode === 'navigate' && request.url.split('?')[0] === scope && request.url !== scope;
+  if (request.method !== 'GET' || (!navigation && !publicAssets.has(request.url)) ||
       request.headers.has('Authorization') || request.headers.has('Range')) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
@@ -82,11 +93,11 @@ self.addEventListener('fetch', event => {
     try {
       response = await fetch(request);
     } catch {
-      return await cache.match(request) || Response.error();
+      return await cache.match(navigation?scope:request) || Response.error();
     }
-    if (canCache(response)) {
+    if (canCache(response) && !navigation) {
       try { await cache.put(request, response.clone()); } catch { /* Storage may be full. */ }
-    } else {
+    } else if (!navigation) {
       await cache.delete(request);
     }
     return response;

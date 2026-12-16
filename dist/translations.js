@@ -1,5 +1,407 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Match this shot":{"ko":"이 구도 다시 찍기","de":"Bild nachstellen"},
+  "Drag the marker to your spot. Lock the view and hand over the phone.":{"ko":"표시를 좌우로 끌어 내가 설 곳을 정하세요. 구도를 고정하고 폰을 건네세요.","de":"Zieh die Markierung an deinen Platz. Fixiere den Ausschnitt und gib das Handy weiter."},
+  "Move away from the phone":{"ko":"폰에서 멀어지세요","de":"Vom Handy weg"},
+  "Move toward the phone":{"ko":"폰 쪽으로 다가오세요","de":"Zum Handy hin"},
+
+  "Film": {
+    "de": "Film",
+    "ko": "필름"
+  },
+  "Photo": {
+    "de": "Foto",
+    "ko": "사진"
+  },
+  "Pass": {
+    "de": "Übergabe",
+    "ko": "부탁"
+  },
+  "Story": {
+    "de": "Story",
+    "ko": "스토리"
+  },
+  "Shooting mode": {
+    "de": "Aufnahmemodus",
+    "ko": "촬영 모드"
+  },
+  "Pass the phone": {
+    "de": "Handy übergeben",
+    "ko": "촬영 부탁하기"
+  },
+  "Frame the background, then choose where you’ll stand. Hand the phone over and follow the arrows.": {
+    "de": "Wähle den Hintergrund und deine Position. Gib das Handy weiter und folge den Pfeilen.",
+    "ko": "배경을 맞추고 내가 설 위치를 고르세요. 폰을 건네면 화살표로 구도를 안내해요."
+  },
+  "Your position": {
+    "de": "Deine Position",
+    "ko": "내가 설 위치"
+  },
+  "Left": {
+    "de": "Links",
+    "ko": "왼쪽"
+  },
+  "Center": {
+    "de": "Mitte",
+    "ko": "가운데"
+  },
+  "Right": {
+    "de": "Rechts",
+    "ko": "오른쪽"
+  },
+  "Reference opacity": {
+    "de": "Deckkraft",
+    "ko": "기준 사진 농도"
+  },
+  "Lock this frame": {
+    "de": "Ausschnitt fixieren",
+    "ko": "이 구도 고정"
+  },
+  "End pass": {
+    "de": "Übergabe beenden",
+    "ko": "부탁 모드 종료"
+  },
+  "Adjust": {
+    "de": "Anpassen",
+    "ko": "다시 맞추기"
+  },
+  "Match the background": {
+    "de": "Hintergrund ausrichten",
+    "ko": "배경 맞추기"
+  },
+  "Line up the background with the faded reference. Keep the same zoom.": {
+    "de": "Richte das Bild an der Vorlage aus. Behalte den Zoom bei.",
+    "ko": "확대 배율은 그대로 두고 흐리게 보이는 배경에 맞춰 주세요."
+  },
+  "Match the faded edges by eye.": {
+    "de": "Bringe die Konturen zur Deckung.",
+    "ko": "겹쳐 보이는 윤곽을 맞춰 주세요."
+  },
+  "Pan right a little.": {
+    "de": "Leicht nach rechts schwenken.",
+    "ko": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  "Pan left a little.": {
+    "de": "Leicht nach links schwenken.",
+    "ko": "카메라를 왼쪽으로 살짝 돌리세요."
+  },
+  "Tilt down a little.": {
+    "de": "Leicht nach unten neigen.",
+    "ko": "카메라를 살짝 아래로 기울이세요."
+  },
+  "Tilt up a little.": {
+    "de": "Leicht nach oben neigen.",
+    "ko": "카메라를 살짝 위로 기울이세요."
+  },
+  "Stand at the marker.": {
+    "de": "Stell dich an die Markierung.",
+    "ko": "표시한 위치에 서세요."
+  },
+  "The background matches. Keep the phone still.": {
+    "de": "Der Hintergrund stimmt. Halte das Handy ruhig.",
+    "ko": "배경이 맞았어요. 폰을 그대로 유지하세요."
+  },
+  "Take a step away from the phone.": {
+    "de": "Geh einen Schritt vom Handy weg.",
+    "ko": "폰에서 한 걸음 멀어지세요."
+  },
+  "Take a step toward the phone.": {
+    "de": "Geh einen Schritt auf das Handy zu.",
+    "ko": "폰 쪽으로 한 걸음 다가오세요."
+  },
+  "Check the space above your head.": {
+    "de": "Prüfe den Platz über dem Kopf.",
+    "ko": "머리 위 여백을 확인하세요."
+  },
+  "The background matches. Adjust the frame if needed.": {
+    "de": "Der Hintergrund passt. Passe den Ausschnitt bei Bedarf an.",
+    "ko": "배경이 맞았어요. 필요하면 구도를 조절하세요."
+  },
+  "Frame changed. Lock a new background.": {
+    "de": "Ausschnitt geändert. Fixiere den Hintergrund erneut.",
+    "ko": "화면이 바뀌었어요. 배경을 다시 고정하세요."
+  },
+  "Three-shot story": {
+    "de": "Story in drei Bildern",
+    "ko": "세 컷 스토리"
+  },
+  "Pick a sequence. We’ll guide three shots and build a vertical print. Every photo stays separate.": {
+    "de": "Wähle eine Serie für drei angeleitete Aufnahmen und eine vertikale Collage. Alle Fotos bleiben einzeln erhalten.",
+    "ko": "테마를 고르면 세 컷을 차례로 안내하고 세로 사진 한 장으로 묶어 드려요. 각 사진도 따로 보관해요."
+  },
+  "Use suggested film": {
+    "de": "Empfohlenen Film verwenden",
+    "ko": "추천 필름 사용"
+  },
+  "End story and keep photos": {
+    "de": "Serie beenden und Fotos behalten",
+    "ko": "사진을 남기고 스토리 종료"
+  },
+  "A day away": {
+    "de": "Ein Tag unterwegs",
+    "ko": "여행의 하루"
+  },
+  "Place, movement, expression.": {
+    "de": "Ort, Bewegung, Ausdruck.",
+    "ko": "풍경, 움직임, 표정"
+  },
+  "Leave room for the view.": {
+    "de": "Lass Raum für die Aussicht.",
+    "ko": "풍경이 보이게 여백을 남겨요."
+  },
+  "Take a small step.": {
+    "de": "Mach einen kleinen Schritt.",
+    "ko": "한 발을 살짝 내디뎌요."
+  },
+  "Bring your hands together.": {
+    "de": "Führe die Hände zusammen.",
+    "ko": "두 손을 모아 보세요."
+  },
+  "Portrait study": {
+    "de": "Porträtstudie",
+    "ko": "세 가지 표정"
+  },
+  "Three sides of one person.": {
+    "de": "Drei Seiten einer Person.",
+    "ko": "한 사람의 서로 다른 모습"
+  },
+  "Let your arms fall naturally.": {
+    "de": "Lass die Arme locker hängen.",
+    "ko": "팔을 편하게 내리세요."
+  },
+  "Rest a hand on your hip.": {
+    "de": "Stütze eine Hand in die Hüfte.",
+    "ko": "한 손을 허리에 올려요."
+  },
+  "Wave beside your face.": {
+    "de": "Winke neben deinem Gesicht.",
+    "ko": "얼굴 옆에서 손을 흔들어요."
+  },
+  "City in silver": {
+    "de": "Stadt in Silber",
+    "ko": "흑백 도시"
+  },
+  "Strong shapes in black and white.": {
+    "de": "Klare Formen in Schwarz-Weiß.",
+    "ko": "흑백으로 담는 도시의 선"
+  },
+  "Frame the street beside you.": {
+    "de": "Lass die Straße neben dir sichtbar.",
+    "ko": "옆으로 거리가 보이게 서세요."
+  },
+  "Step into the light.": {
+    "de": "Tritt ins Licht.",
+    "ko": "빛이 드는 곳으로 나와요."
+  },
+  "Relax your shoulders.": {
+    "de": "Entspanne die Schultern.",
+    "ko": "어깨에 힘을 빼세요."
+  },
+  "Story print": {
+    "de": "Story-Collage",
+    "ko": "스토리 인화"
+  },
+  "Story preview": {
+    "de": "Story-Vorschau",
+    "ko": "스토리 미리보기"
+  },
+  "Print layout": {
+    "de": "Collagenlayout",
+    "ko": "인화 레이아웃"
+  },
+  "Paper": {
+    "de": "Papier",
+    "ko": "화이트"
+  },
+  "Ink": {
+    "de": "Tinte",
+    "ko": "블랙"
+  },
+  "Filmstrip": {
+    "de": "Filmstreifen",
+    "ko": "필름 스트립"
+  },
+  "Save print": {
+    "de": "Collage sichern",
+    "ko": "스토리 저장"
+  },
+  "Developing…": {
+    "de": "Entwicklung läuft…",
+    "ko": "인화 중…"
+  },
+  "Could not make a print. Your photos are safe.": {
+    "de": "Collage fehlgeschlagen. Die Bilder sind gesichert.",
+    "ko": "스토리를 만들지 못했어요. 각 사진은 그대로 보관돼요."
+  },
+  "All shots": {
+    "de": "Alle",
+    "ko": "전체"
+  },
+  "Picks": {
+    "de": "Auswahl",
+    "ko": "베스트"
+  },
+  "Stories": {
+    "de": "Storys",
+    "ko": "스토리"
+  },
+  "No matching shots yet.": {
+    "de": "Noch keine passenden Bilder.",
+    "ko": "아직 해당하는 사진이 없어요."
+  },
+  "Original": {
+    "de": "Original",
+    "ko": "원본"
+  },
+  "Framed": {
+    "de": "Ausschnitt",
+    "ko": "촬영 구도"
+  },
+  "Imported originals can contain location data.": {
+    "de": "Importierte Originale können Standortdaten enthalten.",
+    "ko": "가져온 원본에는 위치 정보가 포함될 수 있어요."
+  },
+  "Edit film": {
+    "de": "Film ändern",
+    "ko": "필름 편집"
+  },
+  "Use in camera": {
+    "de": "Für Kamera",
+    "ko": "이 필름으로 촬영"
+  },
+  "Export both": {
+    "de": "Beide exportieren",
+    "ko": "두 장 내보내기"
+  },
+  "Favorite": {
+    "de": "Favorit",
+    "ko": "즐겨찾기"
+  },
+  "Could not save your pick.": {
+    "de": "Favorit konnte nicht gespeichert werden.",
+    "ko": "즐겨찾기에 저장하지 못했어요."
+  },
+  "Delete this photo and its original?": {
+    "de": "Dieses Foto und sein Original löschen?",
+    "ko": "이 사진과 원본을 모두 삭제할까요?"
+  },
+  "Film preview": {
+    "de": "Filmvorschau",
+    "ko": "필름 미리보기"
+  },
+  "Strength": {
+    "de": "Stärke",
+    "ko": "강도"
+  },
+  "Original kept automatically.": {
+    "de": "Original wird mitgesichert.",
+    "ko": "원본도 함께 보관해요."
+  },
+  "Apply": {
+    "de": "Anwenden",
+    "ko": "적용"
+  },
+  "Edit failed. Your previous photo is safe.": {
+    "de": "Bearbeitung fehlgeschlagen. Das bisherige Foto bleibt erhalten.",
+    "ko": "편집을 저장하지 못했어요. 기존 사진은 그대로예요."
+  },
+  "Film failed. Your unfiltered photo was saved.": {
+    "de": "Film fehlgeschlagen. Dein Foto wurde ohne Film gespeichert.",
+    "ko": "필름 적용에 실패해 원본을 저장했어요."
+  },
+  "Could not open this photo.": {
+    "de": "Das Bild konnte nicht geöffnet werden.",
+    "ko": "사진을 열 수 없어요."
+  },
+  "Low light": {
+    "de": "Wenig Licht",
+    "ko": "어두운 장면"
+  },
+  "Strong contrast": {
+    "de": "Starker Kontrast",
+    "ko": "강한 명암"
+  },
+  "Person in frame": {
+    "de": "Porträt",
+    "ko": "인물 추천"
+  },
+  "Green tones": {
+    "de": "Grüntöne",
+    "ko": "초록빛 풍경"
+  },
+  "Warm tones": {
+    "de": "Warme Töne",
+    "ko": "따뜻한 빛"
+  },
+  "Daylight color": {
+    "de": "Tageslicht",
+    "ko": "자연광"
+  },
+  "No film color applied.": {
+    "de": "Farben wie aufgenommen.",
+    "ko": "촬영한 색감을 그대로 유지해요."
+  },
+  "Soft contrast. Quiet color. Natural portraits.": {
+    "de": "Sanfter Kontrast und dezente Farben für natürliche Porträts.",
+    "ko": "부드러운 대비와 차분한 색으로 자연스러운 인물 사진을 만들어요."
+  },
+  "Gentle highlights. Balanced skin tones.": {
+    "de": "Sanfte Lichter, ausgewogene Hauttöne.",
+    "ko": "부드러운 하이라이트와 균형 잡힌 피부 톤."
+  },
+  "Warm color with a little more depth.": {
+    "de": "Warme Farben mit mehr Tiefe.",
+    "ko": "따뜻한 색감에 깊이를 더해요."
+  },
+  "Rich primaries. Clean, deep color.": {
+    "de": "Kräftige Grundfarben, klare Tiefe.",
+    "ko": "선명한 원색과 깊고 맑은 색감."
+  },
+  "Warm daylight and golden highlights.": {
+    "de": "Warmes Tageslicht mit goldenen Lichtern.",
+    "ko": "따뜻한 햇빛과 금빛 하이라이트."
+  },
+  "Bright color and lively contrast.": {
+    "de": "Leuchtende Farben und lebendige Kontraste.",
+    "ko": "밝은 색과 생동감 있는 대비."
+  },
+  "Neutral slide color with crisp separation.": {
+    "de": "Neutrale Diafarben mit klaren Abstufungen.",
+    "ko": "균형 잡힌 슬라이드 색과 또렷한 계조."
+  },
+  "Cool shadows. Restrained color. Soft highlights.": {
+    "de": "Kühle Schatten, dezente Farben, weiche Lichter.",
+    "ko": "차가운 그림자와 절제된 색, 부드러운 빛."
+  },
+  "Gentle pastels and delicate greens.": {
+    "de": "Zarte Pastellfarben und feine Grüntöne.",
+    "ko": "은은한 파스텔과 섬세한 녹색."
+  },
+  "Strong color and deep landscape contrast.": {
+    "de": "Satte Farben und kräftiger Landschaftskontrast.",
+    "ko": "풍경에 어울리는 강렬한 색과 깊은 대비."
+  },
+  "Balanced slide color. Smooth tonal separation.": {
+    "de": "Ausgewogene Diafarben und weiche Tonabstufungen.",
+    "ko": "균형 잡힌 색과 부드러운 계조."
+  },
+  "Cool ambient color and warm light accents.": {
+    "de": "Kühle Umgebung und warme Lichtakzente.",
+    "ko": "차가운 주변 색에 따뜻한 조명을 더해요."
+  },
+  "Classic monochrome with open shadows.": {
+    "de": "Klassisches Schwarz-Weiß mit offenen Schatten.",
+    "ko": "그림자가 부드러운 클래식 흑백."
+  },
+  "Clean monochrome and precise tonal separation.": {
+    "de": "Klares Schwarz-Weiß und präzise Tontrennung.",
+    "ko": "깨끗한 흑백과 정교한 명암 표현."
+  },
+  "Deep monochrome with rich midtones.": {
+    "de": "Tiefes Schwarz-Weiß mit satten Mitteltönen.",
+    "ko": "깊은 흑백과 풍부한 중간 톤."
+  }
+,
 
   "Move the person": {
     "de": "Person bewegen",

@@ -1,3 +1,7 @@
+**FRAME Studio v14** · Übergabe fixiert Hintergrund und Position. Story führt durch drei Aufnahmen für eine 9:16-Collage. Die drei Kreise öffnen 15 Filmlooks. In der Galerie kannst du das Original vergleichen, beide Dateien exportieren oder eine Aufnahme nachstellen. Importierte Originale können Standortdaten enthalten.
+
+[FRAME Studio](https://oyoungsoo97-hub.github.io/frame-camera/?v=14) · [41 Apps · KO](docs/CAMERA-LANDSCAPE.ko.md) · [15 Films · KO](docs/FILM-RESEARCH.ko.md) · [QA](docs/reports/CAMERA-V14-QA.md)
+
 > **Update v13:** Ruhigere Hinweise, kontextuelle cm-Einrichtung, Posen nach Stimmung und Sichtbarkeit, größere lesbare Texte und Tastaturbedienung. Chromium/WebKit-Prüfungen sind vor der Web-Veröffentlichung erforderlich. [UI-Kriterien](docs/UI-QUALITY.ko.md) · [Prüfbericht](docs/reports/CAMERA-V13-QA.md). Virtuelle Tests sind keine Messungen an einem physischen iPhone.
 
 [Store-Vorbereitung 2.1: Unterlagen und geprüfte native Pakete](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)

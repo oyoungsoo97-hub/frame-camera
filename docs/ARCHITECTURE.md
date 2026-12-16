@@ -83,12 +83,16 @@ Quality-based auto capture additionally requires fresh quality/eye timestamps, o
 
 ## Persistence
 
-IndexedDB database `frame-camera`, schema 1, store `photos`, key `id`. Records include JPEG blob, timestamp, source mode, style, pose and optional burst/quality metadata. No face embeddings or identity profile are stored. Old single-frame records remain readable.
+IndexedDB database `frame-camera`, schema 1, store `photos`, key `id`. Records include a PNG (legacy JPEG), optional original file and crop, film ID/version/strength, approximate composition anchors for reframing, timestamp, source mode, style, pose and optional burst/quality metadata. No face embeddings or identity profile are stored. Old single-frame records remain readable.
 
 Language is stored as `frame-language`; framing preferences use `frame-settings`. Storage is origin/app-specific. Moving to a new web domain does not migrate an existing gallery.
 
 ## Native bridge
 
-The ES module imports Capacitor Core, Filesystem and Share. In browsers it takes no native action. In native builds, export writes the selected JPEG to `Directory.Cache/frame-share/` and opens the OS share sheet with that file URI. The gallery original remains in IndexedDB. Cache files may remain until the OS or app data cleanup removes them.
+The ES module imports Capacitor Core, Filesystem and Share. In browsers it takes no native action. In native builds, export writes the selected file or pair to `Directory.Cache/frame-share/` and opens the OS share sheet with the file URIs. The gallery original remains in IndexedDB. Cache files may remain until the OS or app data cleanup removes them.
 
 Permissions: Android CAMERA and INTERNET; iOS camera usage description and photo-add description for explicit saving. The app requests no microphone stream. Android automatic backup is disabled. See the privacy document for OS backup boundaries.
+
+## Studio v14
+
+`shoot.js` orchestrates Pass and Story. `director.js` matches background patches and chooses film suggestions. `darkroom.js` owns the film sheet. `film-preview.js` samples the float cube from `film-engine.js`. Full exports use the direct per-pixel transform through `film-process.js` and `film-worker.js`. `prints.js` makes independent prints and paired ZIPs. IndexedDB retains schema 1 and uses an ArrayBuffer fallback in WebKit stores that reject Blobs. No reference overlay enters the exported frame.
