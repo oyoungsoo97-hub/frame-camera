@@ -153,3 +153,9 @@ body[data-view=gallery] .topbar{background:none}
 .modeRail button{flex:0 1 auto;max-width:40vw}
 .shooting[data-frame=full] .modeRail{width:max-content;max-width:calc(100vw - 16px)}
 @media(orientation:landscape) and (max-height:600px){.shooting .modeRail button{font-size:min(.8125rem,16px);min-width:44px;max-width:98px;padding-inline:4px;overflow-wrap:anywhere}}
+
+/* The head already chose a locale. No untranslated buttons before binding. */
+html[data-boot]{background:#050505}
+html[data-boot] body{visibility:hidden}
+html[data-boot] #video,html[data-boot] .camera-wordmark{visibility:visible}
+html[data-boot] .viewfinder{--preview-height:min(calc(100vh - 250px),133.333vw);--preview-width:min(100vw,calc(75vh - 187.5px))}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Studio v15 · 2026-12-16
+
+- Start one permission request and prepare the pose worker in parallel at document start. Bundle camera controls, appearance and translations in the first response.
+- Capture the frame on tap while the gallery opens. Reuse cached public resources and continue guiding composition without waiting for pose detection.
+- Choose the locale before requesting permission. Follow native device preferences and keep explicit language overrides. Localize help and privacy navigation.
+- Rebuild the generated `dist/index.html` with `npm run build` after editing `scripts/camera.html`, `scripts/launch.js` or the UI modules and styles in `dist/`.
+
 ## Studio v14 · 2026-12-16
 
 - Added Pass background registration, subject anchors and saved-frame reuse.

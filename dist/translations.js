@@ -1,5 +1,6 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Cancel":{"de":"Abbrechen","ko":"취소"},
   "Match this shot":{"ko":"이 구도 다시 찍기","de":"Bild nachstellen"},
   "Drag the marker to your spot. Lock the view and hand over the phone.":{"ko":"표시를 좌우로 끌어 내가 설 곳을 정하세요. 구도를 고정하고 폰을 건네세요.","de":"Zieh die Markierung an deinen Platz. Fixiere den Ausschnitt und gib das Handy weiter."},
   "Move away from the phone":{"ko":"폰에서 멀어지세요","de":"Vom Handy weg"},
@@ -656,7 +657,6 @@ export const messages = {
   "Your camera is waiting.": {"de": "Deine Kamera wartet.", "ko": "카메라를 켤 준비가 됐어요."},
   "Your camera is paused.": {"de": "Deine Kamera ist pausiert.", "ko": "카메라가 일시 정지됐어요."},
   "Your camera is paused. Tap Enable camera to resume.": {"de": "Die Kamera ist pausiert. Tippe auf Kamera aktivieren.", "ko": "카메라가 멈췄어요. 카메라 켜기를 눌러 다시 시작하세요."},
-  "Camera": {"de": "Kamera", "ko": "카메라"},
   "✦ Auto coach": {"de": "✦ Auto-Coach", "ko": "✦ 자동 코치"},
   "Manual frame": {"de": "Manueller Bildaufbau", "ko": "수동 구도"},
   "Refresh composition": {"de": "Bildaufbau neu bestimmen", "ko": "구도 다시 분석"},

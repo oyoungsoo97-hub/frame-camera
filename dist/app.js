@@ -1,20 +1,20 @@
-import {darkroom,develop} from './darkroom.js?v=14';
-import {filmById} from './film-engine.js?v=14';
-import {encodePNG} from './film-process.js?v=14';
-import {photoFile,archive} from './prints.js?v=14';
-import {shootModes} from './shoot.js?v=14';
-import {loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=14';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=14';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=14';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=14';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=14';
-import {requestCamera,playCamera,withDeadline} from './camera-session.js?v=14';
-import {createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance} from './metric-guide.js?v=14';
-import {qualityStats,eyeState,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=14';
-import {settleComposition,recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=14';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=14';
-import {SessionDiagnostics} from './diagnostics.js?v=14';
-import {PoseRunner} from './pose-runner.js?v=14';
+import {darkroom,develop} from './darkroom.js?v=15';
+import {filmById} from './film-engine.js?v=15';
+import {encodePNG} from './film-process.js?v=15';
+import {photoFile,archive} from './prints.js?v=15';
+import {shootModes} from './shoot.js?v=15';
+import {loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=15';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=15';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=15';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=15';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=15';
+import {withDeadline} from './camera-session.js?v=15';
+import {createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance} from './metric-guide.js?v=15';
+import {qualityStats,eyeState,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=15';
+import {settleComposition,recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=15';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=15';
+import {SessionDiagnostics} from './diagnostics.js?v=15';
+import {beginCamera} from './startup.js?v=15';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -67,7 +67,7 @@ function savePrefs(){if(shoot.active())return;try{localStorage.setItem('frame-se
 function showView(name){if(name!=='studio')setFocus(false);state.view=name;document.body.dataset.view=name;room.refresh();['studio','poses','gallery'].forEach(v=>$('#'+v+'View').hidden=v!==name);$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('#pageLabel').textContent={studio:'Studio',poses:'Pose library',gallery:'Gallery'}[name];if(state.stream)state.stream.getVideoTracks().forEach(t=>t.enabled=name==='studio');state.readySince=0;if(name==='gallery')renderGallery();window.scrollTo({top:0,behavior:'instant'});if(name==='studio'){setFocus(true);requestAnimationFrame(updateAnalysis);}}
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(state.toastTimeout);state.toastTimeout=setTimeout(()=>$('#toast').hidden=true,3800);}
 function setStatus(message){$('#statusMessage').textContent=message;}
-function cameraNotice(message,error=false){$('#cameraStatus').textContent=message;$('#cameraStatus').classList.toggle('error',error);if(state.mode==='idle'){$('#gateDetail').textContent=message||'Allow camera access to see your live guide.';$('#gateTitle').textContent=error?'Your camera is waiting.':state.cameraStarting?'Opening your camera…':'Your camera is paused.';}}
+function cameraNotice(message,error=false){$('#cameraStatus').textContent=message;$('#cameraStatus').classList.toggle('error',error);if(state.mode==='idle'){$('#gateStart').textContent=state.cameraStarting?'Cancel':'Enable camera';$('#gateDetail').textContent=message||'Allow camera access to see your live guide.';$('#gateTitle').textContent=error?'Your camera is waiting.':state.cameraStarting?'Opening your camera…':'Your camera is paused.';}}
 function cameraButton(label,busy=false){$('#cameraBtn span').textContent=label;$('#cameraBtn').disabled=false;$('#cameraBtn').setAttribute('aria-busy',String(busy));}
 function setEngine(text,error=false){$('#engineLabel').textContent=text;$('#engineLabel').classList.toggle('engine-error',error);}
 function calibrationContext(){
@@ -107,6 +107,7 @@ function calibrate(event){
 function setSource(mode){
   if(mode!==state.mode&&shoot.active())shoot.end();
   if(mode!=='upload')state.importedFile=null;
+  if(mode==='demo'){sample.src='assets/demo-portrait.jpg';sample.alt='Example portrait of a person standing on a seaside promenade';}
   if(mode==='idle'){
     for(const id of ['passDialog','storyDialog'])if($('#'+id).open)$('#'+id).close();
     if($('#filmDialog').open&&!$('#photoDialog').open)$('#filmDialog').close();
@@ -125,6 +126,7 @@ async function ensureModel(mode='IMAGE'){
     })().then(m=>{state.model=m;state.modelMode='IMAGE';return m;}).catch(e=>{state.modelPromise=null;state.model=null;throw e;});
   }
   const model=await state.modelPromise;
+  primeVision();
   if(state.modelMode!==mode){await model.setOptions({runningMode:mode});state.modelMode=mode;state.lastVideoTime=-1;}
   return model;
 }
@@ -222,39 +224,51 @@ function renderResult(raw){
   } else state.readySince=0;
 }
 function speak(text){if(!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(translateText(text));u.lang=getLocale();u.rate=.98;const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(getLanguage()));if(v)u.voice=v;speechSynthesis.speak(u);}catch{}}
-async function startCamera(){
+async function startCamera(initial=null){
   setFocus(true);
   if(state.cameraStarting){stopCamera();cameraNotice('Camera setup cancelled. You can start again whenever you are ready.');return;}
   if(state.busy){cameraNotice('Finish taking this photo before switching cameras.');return;}
   if(!isNative&&!window.isSecureContext){cameraNotice('Open the HTTPS link to enable your camera.',true);return;}
   if(!navigator.mediaDevices?.getUserMedia){cameraNotice('Camera access is unavailable here. Open this link directly in Safari on your iPhone.',true);return;}
-  diagnostics?.reset();
-  const epoch=++state.epoch,controller=new AbortController();state.cameraAbort=controller;state.cameraStarting=true;
-  cameraButton('Allow camera · Cancel',true);cameraNotice('Choose Allow in the camera permission prompt. Tap the button again to cancel.');setStatus('');
+  const epoch=++state.epoch,session=initial??beginCamera(state.facing,state.requestedDeviceId);
+  diagnostics?.reset(session.timing.requested);
+  state.cameraAbort=session.controller;state.runner=session.runner;state.cameraStarting=true;
+  // The system owns permission UI. Keep the finder clear on a normal launch,
+  // but offer cancel, demo and retry if a prompt is left unanswered.
+  if(state.mode==='idle')$('#cameraGate').hidden=true;
+  const prompt=setTimeout(()=>{
+    if(epoch!==state.epoch||state.mode!=='idle')return;
+    cameraNotice(state.stream?'Connecting your camera preview…':'Choose Allow in the camera permission prompt. Tap the button again to cancel.');
+    $('#cameraGate').hidden=false;
+  },450);
+  cameraButton('Allow camera · Cancel',true);setStatus('');
   let stream;
   try{
-    stream=await requestCamera(navigator.mediaDevices,state.facing,{signal:controller.signal,deviceId:state.requestedDeviceId,highResolution:true});diagnostics?.permissionGranted();
+    stream=await session.take();diagnostics?.permissionGranted(session.timing.granted);
     if(epoch!==state.epoch){stream.getTracks().forEach(t=>t.stop());return;}
     state.stream=stream;sample.hidden=true;cameraButton('Connecting · Cancel',true);cameraNotice('Connecting your camera preview…');
-    try{await playCamera(video,stream,{signal:controller.signal});}catch(error){if(error.name==='NotAllowedError')throw new DOMException('Video playback needs another tap','CameraPlaybackBlocked');throw error;}
+    try{await session.play(video,stream);}catch(error){if(error.name==='NotAllowedError')throw new DOMException('Video playback needs another tap','CameraPlaybackBlocked');throw error;}
     if(epoch!==state.epoch){stream.getTracks().forEach(t=>t.stop());return;}
     const track=stream.getVideoTracks()[0],actualFacing=track?.getSettings().facingMode;
     if(state.requestedDeviceId&&track?.getSettings().deviceId&&track.getSettings().deviceId!==state.requestedDeviceId)throw new DOMException('Selected camera unavailable','OverconstrainedError');
     if(actualFacing==='user'||actualFacing==='environment')state.facing=actualFacing;
     state.mirror=actualFacing==='user'||(!actualFacing&&state.facing==='user');video.classList.toggle('mirror',state.mirror);state.cameraBaseZoom=Number.isFinite(track.getSettings().zoom)?track.getSettings().zoom:1;state.softwareZoom=1;syncPreviewZoom();
-    state.raw=null;state.readySince=0;state.autoLatched=false;setSource('camera');setFocus(true);state.quality=null;state.lastQuality=0;state.lastScene=0;cameraButton('Stop camera');cameraNotice('Your camera is on. You can take photos while the pose coach loads.');setEngine('Loading pose coach…');state.previewAt=performance.now();diagnostics?.previewReady();state.lastPoseSeen=0;finder.dataset.trackingFrame='0';delete finder.dataset.firstPoseMs;delete finder.dataset.trackingMode;state.composition=null;refreshScene();updateAnalysis();
+    state.raw=null;state.readySince=0;state.autoLatched=false;setSource('camera');setFocus(true);state.quality=null;state.lastQuality=0;state.lastScene=0;cameraButton('Stop camera');cameraNotice('');setEngine('Loading pose coach…');state.previewAt=performance.now();diagnostics?.previewReady();state.lastPoseSeen=0;finder.dataset.trackingFrame='0';delete finder.dataset.firstPoseMs;delete finder.dataset.trackingMode;state.composition=null;refreshScene();updateAnalysis();
     track?.addEventListener('ended',()=>{if(state.stream===stream){stopCamera();cameraNotice('The camera disconnected. Tap Start camera to reconnect.',true);}});
-    // Do not keep the camera button locked while the model downloads or initializes.
-    requestAnimationFrame(()=>startLiveTracking(epoch));
+    // Light, composition and shutter work even if pose assets are offline.
+    startLoop();
+    startLiveTracking(epoch,session);
     refreshCameras(epoch);return true;
   }catch(error){
+    session.cancel();
     if(stream)stream.getTracks().forEach(track=>track.stop());
     if(epoch!==state.epoch)return;
-    state.stream=null;video.pause();video.srcObject=null;video.hidden=true;sample.hidden=true;setSource('idle');
+    state.runner=null;state.cameraStarting=false;state.stream=null;video.pause();video.srcObject=null;video.hidden=true;sample.hidden=true;setSource('idle');
     if(error.name==='NotFoundError'||error.name==='OverconstrainedError')state.requestedDeviceId=null;
     const messages={NotAllowedError:isNative?'Camera access is blocked. Allow FRAME to use the camera in your device settings, then try again.':'Camera access is blocked. In Safari, open the page menu, then Website Settings, and allow Camera access. Then try again.',NotFoundError:'No camera was found. Import a photo to try the guide.',NotReadableError:'Close other apps using the camera, then try again.',CameraPermissionTimeout:'The permission request timed out. Check camera access in Safari, then try again.',CameraPlaybackTimeout:'Camera access was granted, but the preview took too long to start. Try again.',CameraPlaybackBlocked:'Video playback was blocked. Tap Start camera again.',AbortError:'Camera setup cancelled. You can start again whenever you are ready.'};
     cameraNotice(messages[error.name]||'Could not start the camera. Please try again. ('+error.name+')',true);
   }finally{
+    clearTimeout(prompt);
     if(epoch===state.epoch){state.cameraStarting=false;state.cameraAbort=null;cameraButton(state.mode==='camera'?'Stop camera':'Start camera');renderLensControls();}
   }
 }
@@ -266,23 +280,31 @@ function stopCamera(returnToDemo=true,preserveLensTransition=false){
   state.epoch++;state.cameraAbort?.abort();state.cameraAbort=null;state.cameraStarting=false;
   if(state.stream){const stream=state.stream;state.stream=null;stream.getTracks().forEach(t=>t.stop());}
   video.pause();video.srcObject=null;video.hidden=true;sample.hidden=false;cancelAnimationFrame(state.loop);state.raw=null;state.readySince=0;state.autoLatched=false;state.lastVideoTime=-1;state.busy=false;cameraButton('Start camera');cameraNotice('');
-  if(returnToDemo){sample.src='assets/demo-portrait.jpg';if(state.imageUrl){URL.revokeObjectURL(state.imageUrl);state.imageUrl=null;}setSource('idle');setEngine('Ready when you are');$('#movementHud').hidden=true;cameraNotice('Your camera is paused. Tap Enable camera to resume.');}
+  if(returnToDemo){sample.removeAttribute('src');if(state.imageUrl){URL.revokeObjectURL(state.imageUrl);state.imageUrl=null;}setSource('idle');setEngine('Ready when you are');$('#movementHud').hidden=true;cameraNotice('Your camera is paused. Tap Enable camera to resume.');}
   renderLensControls();
 }
-async function startLiveTracking(epoch){
+async function startLiveTracking(epoch,session){
+  const prepared=await session.ready;
   if(epoch!==state.epoch||state.mode!=='camera'||!state.stream)return;
-  const runner=new PoseRunner();state.runner=runner;
-  try{await runner.init();}
-  catch(error){runner.close();if(epoch!==state.epoch)return;state.runner=null;try{await ensureModel('VIDEO');}catch(e){if(epoch===state.epoch)modelError(e);return;}}
-  if(epoch!==state.epoch||state.mode!=='camera'){runner.close();return;}
-  state.tracking=true;finder.dataset.trackingMode=state.runner?'worker':'main';setEngine('Live pose tracking');cameraNotice('');startLoop();
+  if(!prepared){
+    state.runner=null;
+    try{await ensureModel('VIDEO');}catch(e){if(epoch===state.epoch)modelError(e);return;}
+  }
+  if(epoch!==state.epoch||state.mode!=='camera')return;
+  primeVision();
+  state.tracking=true;finder.dataset.trackingMode=state.runner?'worker':'main';setEngine('Live pose tracking');
 }
 function startLoop(){
   cancelAnimationFrame(state.loop);state.lastVideoTime=-1;state.lastInference=0;
   const epoch=state.epoch;
   const tick=async now=>{
     if(epoch!==state.epoch||state.mode!=='camera'||!state.stream)return;
-    if(!state.lensBusy&&!document.hidden&&state.view==='studio'&&video.readyState>=2&&video.currentTime!==state.lastVideoTime&&now-state.lastInference>state.inferenceInterval&&state.tracking){
+    const live=!state.lensBusy&&!document.hidden&&state.view==='studio'&&video.readyState>=2;
+    if(live&&!state.busy){
+      if(now-state.lastScene>400){state.lastScene=now;refreshScene();if(!state.tracking)updateAnalysis();}
+      if(now-state.lastQuality>800){state.lastQuality=now;refreshQuality();}
+    }
+    if(live&&state.tracking&&video.currentTime!==state.lastVideoTime&&(!state.lastInference||now-state.lastInference>state.inferenceInterval)){
       state.lastVideoTime=video.currentTime;state.lastInference=now;
       try{
         const started=performance.now();
@@ -294,14 +316,12 @@ function startLoop(){
         finder.dataset.inferenceMs=String(Math.round(performance.now()-started));finder.dataset.trackingFrame=String(Number(finder.dataset.trackingFrame||0)+1);
         if(state.raw&&!state.lastPoseSeen){state.lastPoseSeen=now;finder.dataset.firstPoseMs=String(Math.round(now-state.previewAt));}
         const renderStart=performance.now();updateAnalysis();diagnostics?.record({inferenceMs,renderMs:performance.now()-renderStart,detected:!!state.result?.detected,cue:cueIntent(state.cueMemory?.current??state.result??{})});
-        if(!state.busy&&now-state.lastScene>400){state.lastScene=now;refreshScene();}
-        if(!state.busy&&now-state.lastQuality>800){state.lastQuality=now;refreshQuality();}
-        if(state.raw&&state.bestShot&&state.faceStatus==='idle'&&now-state.previewAt>2500)ensureFaceModel();
+        if(state.raw&&state.bestShot&&state.faceStatus==='idle')ensureFaceModel();
       }catch(e){
         if(diagnostics)diagnostics.errors++;
         if(epoch!==state.epoch)return;
-        if(state.runner){state.runner.close();state.runner=null;finder.dataset.trackingMode='main';try{await ensureModel('VIDEO');}catch(error){modelError(error);return;}}
-        else{modelError(e);return;}
+        if(state.runner){state.runner.close();state.runner=null;finder.dataset.trackingMode='main';try{await ensureModel('VIDEO');}catch(error){if(epoch!==state.epoch)return;state.tracking=false;modelError(error);}}
+        else{state.tracking=false;modelError(e);}
       }
     }
     if(epoch===state.epoch)state.loop=requestAnimationFrame(tick);
@@ -326,7 +346,7 @@ async function capture(useTimer=true){
   if(state.lensBusy||state.cameraStarting)return;
   if(state.busy||state.view!=='studio'||state.mode==='idle'||state.cameraStarting)return;state.busy=true;const epoch=state.epoch;$('#shutter').disabled=true;
   try{
-    await storageReady;
+    // Freeze the first frame in the tap task, even during IndexedDB recovery.
     if(epoch!==state.epoch||document.hidden)return;
     if(useTimer&&state.timer){for(let i=state.timer;i>0;i--){if(epoch!==state.epoch||document.hidden)return;$('#countdown').hidden=false;$('#countdown').textContent=i;await new Promise(r=>setTimeout(r,1000));}}$('#countdown').hidden=true;
     const count=state.mode==='camera'&&state.bestShot?3:1,frames=[],burstId=count>1?(crypto.randomUUID?.()??Date.now().toString()):null;let previous=null;
@@ -334,6 +354,7 @@ async function capture(useTimer=true){
       if(epoch!==state.epoch||document.hidden)return;
       $('#burstStatus').hidden=count===1;$('#burstStatus').textContent=`Best of 3 · ${i+1} / ${count}`;
       const c=frameCanvas(),q=inspectQuality(c,previous,true);previous=q.gray;
+      if(!i){$('#flash').classList.remove('fire');void $('#flash').offsetWidth;$('#flash').classList.add('fire');}
       const source=state.mode==='upload'&&state.importedFile?{
         originalBlob:state.importedFile,
         crop:cropRect(sample.naturalWidth,sample.naturalHeight,finder.clientWidth,finder.clientHeight,state.softwareZoom)
@@ -347,7 +368,6 @@ async function capture(useTimer=true){
     }
     if(epoch!==state.epoch||document.hidden)return;
     const winner=chooseBest(frames);frames.forEach((p,i)=>p.bestPick=count>1&&i===winner);
-    $('#flash').classList.remove('fire');void $('#flash').offsetWidth;$('#flash').classList.add('fire');
     for(let i=0;i<frames.length;i++){
       if(look.id!=='original'){
         $('#burstStatus').hidden=false;
@@ -372,10 +392,11 @@ async function capture(useTimer=true){
 async function openDatabase(){
   try{const loaded=await loadPhotoDatabase(globalThis.indexedDB);state.db=loaded.db;state.photos=loaded.photos;}
   catch{state.db=null;setStatus('This browser cannot keep your photos between visits. Download them after shooting.');}
-  updateCount();
+  updateCount();if(state.view==='gallery')renderGallery();
 }
 function persistPhoto(photo){return writePhoto(state.db,{...photo,persisted:true}).catch(()=>false);}
 async function storeFrame(photo){
+  await storageReady;
   photo.persisted=await persistPhoto(photo);
   state.photos.unshift(photo);updateCount();
 }
@@ -776,6 +797,28 @@ function fitPreview(){
 }
 window.addEventListener('resize',fitPreview);window.visualViewport?.addEventListener('resize',fitPreview);
 initLocalization();
-syncCalibrationUi();setFocus(true);fitPreview();startCamera();
-window.addEventListener('frame-languagechange',()=>{renderLensControls();state.lastSpoken='';if('speechSynthesis'in window)speechSynthesis.cancel();});
-if(!isNative&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=14',{updateViaCache:'none'}).catch(()=>{});
+syncCalibrationUi();setFocus(true);fitPreview();
+document.documentElement.removeAttribute('data-boot');
+function firstLaunch(){
+  if(document.hidden)return;
+  document.removeEventListener('visibilitychange',firstLaunch);
+  if(!state.epoch&&state.mode==='idle')startCamera(window.frameTakeLaunch?.());
+}
+if(document.hidden)document.addEventListener('visibilitychange',firstLaunch);else firstLaunch();
+window.addEventListener('frame-languagechange',()=>{renderLensControls();if(state.view==='gallery')renderGallery();state.lastSpoken='';if('speechSynthesis'in window)speechSynthesis.cancel();});
+let primed=false;
+async function primeVision(){
+  if(primed||isNative||!navigator.serviceWorker)return;
+  primed=true;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    const {FilesetResolver}=await import('./vendor/vision_bundle.mjs');
+    registration.active?.postMessage({type:'prime-vision',simd:await FilesetResolver.isSimdSupported()});
+  }catch{primed=false;}
+}
+if(!isNative&&'serviceWorker'in navigator){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(primed){primed=false;primeVision();}
+  });
+  navigator.serviceWorker.register('./sw.js?v=15',{updateViaCache:'none'}).catch(()=>{});
+}

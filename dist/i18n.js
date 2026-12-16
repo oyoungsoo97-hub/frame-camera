@@ -1,17 +1,7 @@
-import {messages} from './translations.js?v=14';
-export const supportedLanguages=['de','en','ko'];
-export function resolveLanguage(saved,languages=['en']) {
-  if(supportedLanguages.includes(saved))return saved;
-  for(const value of languages){const code=String(value).toLowerCase().split(/[-_]/)[0];if(supportedLanguages.includes(code))return code;}
-  return 'en';
-}
-export function languagePreference(savedMode,savedLanguage,languages=['en']){
- const mode=savedMode==='manual'&&supportedLanguages.includes(savedLanguage)?'manual':'auto';
- return {mode,language:resolveLanguage(mode==='manual'?savedLanguage:null,languages)};
-}
-const deviceLanguages=()=>globalThis.navigator?.languages?.length?globalThis.navigator.languages:[globalThis.navigator?.language??'en'];
-let language='en',languageMode='auto';
-try{const preference=languagePreference(globalThis.localStorage?.getItem('frame-language-mode'),globalThis.localStorage?.getItem('frame-language'),deviceLanguages());language=preference.language;languageMode=preference.mode;}catch{language=resolveLanguage(null,deviceLanguages());}
+import {messages} from './translations.js?v=15';
+import {supportedLanguages,resolveLanguage,initialLanguage,deviceLanguages} from './locale.js?v=15';
+export {supportedLanguages,resolveLanguage,languagePreference} from './locale.js?v=15';
+let {language,mode:languageMode}=initialLanguage();
 export const getLanguageMode=()=>languageMode;
 export const getLanguage=()=>language;
 export const getLocale=()=>({de:'de-DE',en:'en-US',ko:'ko-KR'}[language]);
@@ -59,6 +49,8 @@ export function setLanguage(next){
   try{globalThis.localStorage?.setItem('frame-language-mode',languageMode);if(languageMode==='manual')globalThis.localStorage?.setItem('frame-language',language);else globalThis.localStorage?.removeItem('frame-language');}catch{}
   if(typeof document!=='undefined'){
     document.documentElement.lang=language;
+    document.title=translateText('FRAME — Your camera coach');
+    document.querySelectorAll('.support-links a').forEach(link=>link.hash=language);
     document.querySelectorAll('.language-picker').forEach(select=>select.value=languageMode==='auto'?'auto':language);
     refresh();window.dispatchEvent(new CustomEvent('frame-languagechange',{detail:{language,mode:languageMode}}));
   }
@@ -88,6 +80,8 @@ export function initLocalization(){
   document.querySelectorAll('.language-picker').forEach(select=>select.addEventListener('change',()=>setLanguage(select.value)));
   observer=new MutationObserver(records=>{observer.disconnect();const roots=new Set();for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>roots.add(n));else roots.add(r.target);}for(const n of roots)translateNode(n);observe();});
   setLanguage(languageMode==='auto'?'auto':language);observe();
-  const followDevice=()=>{if(languageMode==='auto')setLanguage('auto');};
+  const followDevice=()=>{
+    if(languageMode==='auto'&&language!==resolveLanguage(null,deviceLanguages()))setLanguage('auto');
+  };
   window.addEventListener('languagechange',followDevice);window.addEventListener('pageshow',followDevice);document.addEventListener('visibilitychange',()=>{if(!document.hidden)followDevice();});
 }

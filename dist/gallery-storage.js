@@ -1,5 +1,5 @@
-// Resolve only after the existing gallery has loaded. Callers must await this
-// before adding a new photo, so a late initial read cannot overwrite a capture.
+// Resolve only after the existing gallery has loaded. Captures can run immediately.
+// Wait only before inserting a saved photo, so a late initial read cannot overwrite a capture.
 export function loadPhotoDatabase(indexedDB,timeoutMs=8000){
   return new Promise((resolve,reject)=>{
     let db,settled=false;

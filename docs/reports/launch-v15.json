@@ -1,0 +1,134 @@
+{
+  "v14": {
+    "simulated": true,
+    "addedDelayMsPerRequest": 80,
+    "rows": [
+      {
+        "name": "chromium",
+        "trial": 1,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 419,
+        "previewMs": 458,
+        "bodyOverlayMs": 1069,
+        "requestsBeforeCamera": 26
+      },
+      {
+        "name": "chromium",
+        "trial": 2,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 378,
+        "previewMs": 402,
+        "bodyOverlayMs": 1013,
+        "requestsBeforeCamera": 26
+      },
+      {
+        "name": "chromium",
+        "trial": 3,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 387,
+        "previewMs": 415,
+        "bodyOverlayMs": 1066,
+        "requestsBeforeCamera": 26
+      },
+      {
+        "name": "webkit",
+        "trial": 1,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 443,
+        "previewMs": 676,
+        "bodyOverlayMs": 1406,
+        "requestsBeforeCamera": 27
+      },
+      {
+        "name": "webkit",
+        "trial": 2,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 394,
+        "previewMs": 522,
+        "bodyOverlayMs": 1215,
+        "requestsBeforeCamera": 27
+      },
+      {
+        "name": "webkit",
+        "trial": 3,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 378,
+        "previewMs": 506,
+        "bodyOverlayMs": 1166,
+        "requestsBeforeCamera": 27
+      }
+    ]
+  },
+  "v15": {
+    "simulated": true,
+    "addedDelayMsPerRequest": 80,
+    "rows": [
+      {
+        "name": "chromium",
+        "trial": 1,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 91,
+        "previewMs": 201,
+        "bodyOverlayMs": 611,
+        "requestsBeforeCamera": 0
+      },
+      {
+        "name": "chromium",
+        "trial": 2,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 89,
+        "previewMs": 201,
+        "bodyOverlayMs": 609,
+        "requestsBeforeCamera": 0
+      },
+      {
+        "name": "chromium",
+        "trial": 3,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 89,
+        "previewMs": 201,
+        "bodyOverlayMs": 612,
+        "requestsBeforeCamera": 0
+      },
+      {
+        "name": "webkit",
+        "trial": 1,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 90,
+        "previewMs": 299,
+        "bodyOverlayMs": 651,
+        "requestsBeforeCamera": 0
+      },
+      {
+        "name": "webkit",
+        "trial": 2,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 87,
+        "previewMs": 297,
+        "bodyOverlayMs": 660,
+        "requestsBeforeCamera": 0
+      },
+      {
+        "name": "webkit",
+        "trial": 3,
+        "language": "ko",
+        "requests": 1,
+        "requestMs": 87,
+        "previewMs": 295,
+        "bodyOverlayMs": 655,
+        "requestsBeforeCamera": 0
+      }
+    ]
+  }
+}

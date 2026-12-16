@@ -6,3 +6,5 @@ import {mkdir,copyFile,readdir} from 'node:fs/promises';
 const root=new URL('..',import.meta.url);
 await mkdir(new URL('dist/licenses/',root),{recursive:true});
 for(const name of await readdir(new URL('licenses/',root)))await copyFile(new URL('licenses/'+name,root),new URL('dist/licenses/'+name,root));
+
+await import('./build-camera.mjs');

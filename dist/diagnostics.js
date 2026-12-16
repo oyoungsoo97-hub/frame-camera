@@ -2,8 +2,8 @@
 const percentile=(values,p)=>{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.min(sorted.length-1,Math.floor(sorted.length*p))];};
 export class SessionDiagnostics {
   constructor(clock=()=>performance.now()){this.clock=clock;this.reset();}
-  reset(){this.started=this.clock();this.granted=null;this.preview=null;this.firstPose=null;this.buckets=[];this.frames=0;this.lastCue=null;this.cueChanges=0;this.errors=0;}
-  permissionGranted(){this.granted=this.clock();}
+  reset(at=this.clock()){this.started=at;this.granted=null;this.preview=null;this.firstPose=null;this.buckets=[];this.frames=0;this.lastCue=null;this.cueChanges=0;this.errors=0;}
+  permissionGranted(at=this.clock()){this.granted=at;}
   previewReady(){this.preview=this.clock();}
   record({inferenceMs,renderMs,detected,cue}){
     const now=this.clock();if(detected&&this.firstPose===null)this.firstPose=now;

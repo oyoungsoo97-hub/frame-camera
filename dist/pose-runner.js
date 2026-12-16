@@ -3,13 +3,19 @@ export class PoseRunner {
   constructor(){this.worker=null;this.pending=null;this.sequence=0;this.closed=false;}
   async init(){
     if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined'||typeof OffscreenCanvas==='undefined')throw Error('Worker vision unavailable');
-    this.worker=new Worker(new URL('./pose-worker.js?v=14',import.meta.url));
+    this.worker=new Worker(new URL('./pose-worker.js?v=15',location.href));
     await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(Error('Worker initialization timed out')),12000);
-      this.worker.onerror=()=>{clearTimeout(timer);reject(Error('Worker vision unavailable'));this.fail();};
+      const finish=error=>{
+        clearTimeout(timer);
+        this.cancelInit=null;
+        if(error)reject(error);else resolve();
+      };
+      this.cancelInit=()=>finish(Error('Vision session ended'));
+      const timer=setTimeout(()=>finish(Error('Worker initialization timed out')),12000);
+      this.worker.onerror=()=>{finish(Error('Worker vision unavailable'));this.fail();};
       this.worker.onmessage=({data})=>{
-        if(data.type==='ready'){clearTimeout(timer);resolve();}
-        if(data.type==='error'){clearTimeout(timer);reject(Error(data.message));this.fail();}
+        if(data.type==='ready'){finish();}
+        if(data.type==='error'){finish(Error(data.message));this.fail();}
         if(data.type==='result'&&this.pending?.id===data.id){const p=this.pending;this.pending=null;clearTimeout(p.timer);p.resolve(data);}
       };
       this.worker.postMessage({type:'init'});
@@ -34,5 +40,5 @@ export class PoseRunner {
     }catch(error){bitmap?.close();this.pending=null;throw error;}
   }
   fail(){if(this.pending){clearTimeout(this.pending.timer);this.pending.reject(Error('Vision frame unavailable'));this.pending=null;}}
-  close(){this.closed=true;this.fail();this.worker?.terminate();this.worker=null;}
+  close(){this.closed=true;this.cancelInit?.();this.fail();this.worker?.terminate();this.worker=null;}
 }
