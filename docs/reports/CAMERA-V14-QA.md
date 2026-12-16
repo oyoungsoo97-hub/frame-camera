@@ -26,3 +26,9 @@
 ### Reproduce
 
 Run `npm ci`, `npm run build`, `npm test`, `npm run check`, then install the pinned engines with `npx playwright install chromium webkit` and run `npm run test:browser -- all`. For offline QA serve `dist` on a cacheable localhost origin, then run `FRAME_TEST_URL="http://127.0.0.1:4182/?v=14" node scripts/qa/offline-smoke.mjs` with that origin. The CI fixture sends no-store headers and is intentionally unsuitable for offline verification.
+
+### Cross-platform follow-up
+
+The first Linux validation found horizontal overflow in the header with large text and a WebKit timeout during the delayed lens test. The mode rail and camera grid now respect the viewport width. The 320px / 200% test additionally checks all three mode buttons, Film and Import. The lens test observes the late track reaching its ended state and asserts the exact number of restart requests. Stale callbacks cannot create a new tracking runner after camera shutdown.
+
+For an additional simulated motion check run `node scripts/qa/handoff-motion.mjs` against the same local server. On both engines horizontal and vertical offsets prompted the correct direction, a blank frame switched to visual alignment, and restoring the reference switched to subject guidance. The test then took a monochrome three-frame burst with the source preserved.

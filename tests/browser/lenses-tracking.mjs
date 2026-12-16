@@ -15,18 +15,19 @@ await context.addInitScript(()=>{
  navigator.mediaDevices.getUserMedia=async c=>{
   const id=c.video.deviceId?.exact??(c.video.facingMode?.ideal==='user'?'front':'wide');window.__requests.push(c);
   if(id===window.__rejectDevice)throw new DOMException('Unavailable fixture','NotReadableError');
-  if(id===window.__delayDevice)await new Promise(r=>window.__releaseCamera=r);
+  const delayed=id===window.__delayDevice;
+  if(delayed)await new Promise(r=>{window.__releaseCamera=r;});
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d'),img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();ctx.drawImage(img,0,0,768,1024);const timer=setInterval(()=>ctx.drawImage(img,0,0,768,1024),100);
   window.__fixtureCanvas=canvas;const stream=canvas.captureStream(10),track=stream.getVideoTracks()[0];let zoom=1;
   track.getSettings=()=>({deviceId:id,facingMode:id==='front'?'user':'environment',width:768,height:1024,...(!window.__noCapabilities?{zoom}:{})});
   track.getCapabilities=()=>window.__noCapabilities?{}:{zoom:{min:window.__halfZoom?.5:1,max:4,step:.5}};
   track.applyConstraints=async c=>{if(!window.__ignoreZoom)zoom=c.advanced[0].zoom;};
-  const stop=track.stop.bind(track);track.stop=()=>{clearInterval(timer);stop();};
+  const stop=track.stop.bind(track);track.stop=()=>{clearInterval(timer);stop();if(delayed)window.__lateStopped=track.readyState;};
   window.__streams.push(stream);return stream;
  };
 });
 const page=await context.newPage();await metricFixture(page,{enabled:false});page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
-const active=async id=>page.waitForFunction(id=>document.querySelector('#video').srcObject?.getVideoTracks()[0].getSettings().deviceId===id&&document.body.dataset.cameraMode==='camera'&&!document.querySelector('#lensBtn').disabled,id);
+const active=async id=>page.waitForFunction(id=>document.querySelector('#video').srcObject?.getVideoTracks()[0].getSettings().deviceId===id&&document.body.dataset.cameraMode==='camera'&&!document.querySelector('#lensBtn').disabled,id,{polling:100,timeout:60000});
 const settings=async tab=>{await page.locator('#optionsBtn').click();await page.locator(`[data-settings-tab="${tab}"]`).click();};
 const close=async()=>{if(await page.locator('#controlsDialog').isVisible())await page.locator('#controlsDialog .close-dialog').click();};
 const openLens=async()=>{if(!await page.locator('#controlsDialog').isVisible())await page.locator('#optionsBtn').click();await page.locator('[data-settings-tab="camera"]').click();await page.locator('#lensBtn').click();};
@@ -49,7 +50,22 @@ await scenario('Pose coaching off keeps live body tracking; body display off kee
 });
 await scenario('Legacy settings migrate to body tracking ON without enabling the target outline',async()=>{await page.evaluate(()=>localStorage.setItem('frame-settings',JSON.stringify({cameraFirstVersion:2,detailedGuide:false,grid:false})));await page.reload();await active('wide');await settings('coach');expect(await page.locator('#guideBtn').getAttribute('aria-pressed')==='true','Legacy migration kept tracking off');expect(await page.locator('#poseGuideBtn').getAttribute('aria-pressed')==='false','Legacy migration enabled ghost');await close();});
 await scenario('Pausing a pending lens request prevents late streams or recovery from restarting camera',async()=>{
- await page.evaluate(()=>window.__delayDevice='tele');await lens('tele');await page.waitForFunction(()=>!!window.__releaseCamera);await settings('app');await page.locator('#pauseCameraBtn').click();await page.evaluate(()=>window.__releaseCamera());await page.waitForTimeout(1000);expect(await page.locator('body').getAttribute('data-camera-mode')==='idle','Camera restarted after pause');expect(await page.evaluate(()=>window.__streams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),'Late stream leaked');await page.evaluate(()=>window.__delayDevice=null);await page.locator('#gateStart').click();await active('tele');
+ // Wait for the delayed stream itself to stop. Rendering can be suspended while the camera is paused.
+ await active('wide');
+ await page.evaluate(()=>{window.__delayDevice='tele';window.__releaseCamera=null;window.__lateStopped=null;});
+ await lens('tele');
+ await page.waitForFunction(()=>typeof window.__releaseCamera==='function',null,{polling:50,timeout:15000});
+ await settings('app');
+ await page.locator('#pauseCameraBtn').click();
+ const requestCount=await page.evaluate(()=>{window.__delayDevice=null;window.__releaseCamera();return window.__requests.length;});
+ await page.waitForFunction(()=>window.__lateStopped==='ended',null,{polling:50,timeout:15000});
+ expect(await page.locator('body').getAttribute('data-camera-mode')==='idle','Camera restarted after pause');
+ expect(await page.evaluate(()=>window.__streams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),'Late stream leaked');
+ expect(await page.evaluate(()=>window.__requests.length)===requestCount,'Unexpected recovery request after pause');
+ await page.locator('#gateStart').click();
+ await active('tele');
+ expect(await page.evaluate(()=>window.__requests.length)===requestCount+1,'Expected one deliberate restart');
+
 });
 await scenario('Available lens buttons fit compact and landscape screens in all three languages',async()=>{
  for(const lang of ['de','ko','en']){await settings('app');await page.locator('#controlsDialog .language-picker').selectOption(lang);await close();for(const size of [{width:320,height:568},{width:852,height:393},{width:393,height:852}]){await page.setViewportSize(size);await page.waitForTimeout(120);const box=await page.locator('#lensQuick').boundingBox();expect(box&&box.x>=0&&box.y>=0&&box.x+box.width<=size.width+1&&box.y+box.height<=size.height+1,'Lens control outside viewport');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Lens controls overflow');}}await page.screenshot({path:out+'/lenses-live-final.png'});

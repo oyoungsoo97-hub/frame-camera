@@ -270,6 +270,7 @@ function stopCamera(returnToDemo=true,preserveLensTransition=false){
   renderLensControls();
 }
 async function startLiveTracking(epoch){
+  if(epoch!==state.epoch||state.mode!=='camera'||!state.stream)return;
   const runner=new PoseRunner();state.runner=runner;
   try{await runner.init();}
   catch(error){runner.close();if(epoch!==state.epoch)return;state.runner=null;try{await ensureModel('VIDEO');}catch(e){if(epoch===state.epoch)modelError(e);return;}}

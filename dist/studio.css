@@ -1,6 +1,6 @@
 /* FRAME Studio • one thumb rail, one instruction, no permanent editing panels */
-.shooting .camera-panel{background:#050506;grid-template-rows:56px var(--preview-height,60vh) minmax(194px,1fr)}
-.shooting .focus-toolbar{grid-template-columns:104px 1fr 104px;padding-inline:16px}
+.shooting .camera-panel{background:#050506;grid-template-columns:minmax(0,1fr);grid-template-rows:56px var(--preview-height,60vh) minmax(194px,1fr)}
+.shooting .focus-toolbar{grid-template-columns:104px minmax(0,1fr) 104px;padding-inline:16px}
 .shooting .camera-wordmark{grid-row:1;font-size:23px;font-weight:720;letter-spacing:-1.35px}
 .shooting .focus-toolbar #ratioBtn{justify-self:start;min-width:50px;border-radius:20px;font-variant-numeric:tabular-nums}
 .shooting .focus-toolbar #filmBtn{display:grid;place-items:center;grid-column:3;grid-row:1;justify-self:start;background:none;color:white;width:44px;height:44px;padding:10px;border:0;border-radius:50%}
@@ -31,8 +31,8 @@ body:is([data-shoot=pass],[data-shoot=story]) #previewMode{display:none}
 .shooting .shutter{position:relative;padding:4px;border:3px solid #fff;width:78px;height:78px}
 .shooting .shutter.ready{box-shadow:0 0 0 4px #3157ed}
 .shooting .shutter:disabled{opacity:.55}
-.modeRail{z-index:20;margin:0 0 22px;display:flex;justify-content:center;align-items:center;gap:4px;border-radius:32px}
-.modeRail button{font:600 .8125rem/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;min-width:72px;min-height:44px;border-radius:22px;color:#b5b6be;padding:6px 10px;position:relative}
+.modeRail{min-width:0;max-width:100%;z-index:20;margin:0 0 22px;display:flex;justify-content:center;align-items:center;gap:4px;border-radius:32px}
+.modeRail button{font:600 min(.8125rem,5.75vw)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;min-width:72px;min-height:44px;border-radius:22px;color:#b5b6be;padding:6px 10px;position:relative}
 .modeRail [aria-pressed=true]{color:white}
 .modeRail [aria-pressed=true]:after{content:'';position:absolute;border-radius:3px;bottom:5px;width:16px;height:3px;left:calc(50% - 8px);background:#6389ff}
 .shooting[data-frame=full] .camera-actions{height:84px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0}
@@ -108,8 +108,8 @@ canvas.sequenceIcon{display:block;width:70px;height:87px;flex:none;border-radius
 @media(min-width:640px) and (min-height:650px){dialog.studioSheet,#photoDialog{margin:auto;border-radius:28px}}
 @media(max-height:700px){#proofFilm{max-height:26vh}#filmStrip canvas{height:78px;width:64px}#filmStrip button{width:66px}.studioSheet header{margin-bottom:6px}}
 @media(orientation:landscape) and (max-height:600px){
- .shooting .camera-panel{grid-template-rows:48px minmax(0,1fr);grid-template-columns:1fr 100px}
- .shooting .focus-toolbar{grid-template-columns:104px 1fr 104px}
+ .shooting .camera-panel{grid-template-rows:48px minmax(0,1fr);grid-template-columns:minmax(0,1fr) 100px}
+ .shooting .focus-toolbar{grid-template-columns:104px minmax(0,1fr) 104px}
  .shooting .modeRail,.shooting[data-frame=full] .modeRail{position:absolute;grid-area:auto;inset:50% auto auto max(8px,env(safe-area-inset-left));transform:translateY(-50%);margin:0;flex-direction:column;background:#11141bdc}
  .shooting .lens-bar,.shooting[data-frame=full] .lens-bar{grid-area:auto;margin:0;bottom:6px;height:48px}
  .shooting .camera-actions,.shooting[data-frame=full] .camera-actions{position:absolute;grid-area:auto;inset:52px 8px 4px auto;transform:none;width:84px;height:auto;gap:11px;margin:0}
@@ -118,7 +118,7 @@ canvas.sequenceIcon{display:block;width:70px;height:87px;flex:none;border-radius
  #proofFilm{max-height:48vh}
 }
 @media(prefers-contrast:more),(prefers-reduced-transparency:reduce){.shooting .finder-tip,#shootStatus{background:#0a0b10}}
-@media(max-width:360px){.shooting .focus-toolbar{grid-template-columns:94px 1fr 94px;padding-inline:10px}.studioSheet,#photoDialog{padding-inline:14px}.modeRail button{min-width:64px}}
+@media(max-width:360px){.shooting .focus-toolbar{grid-template-columns:94px minmax(0,1fr) 94px;padding-inline:10px}.studioSheet,#photoDialog{padding-inline:14px}.modeRail button{min-width:56px;padding-inline:5px;overflow-wrap:anywhere}}
 
 
 #passImage{cursor:ew-resize;touch-action:none}
@@ -147,3 +147,9 @@ body[data-view=gallery] .topbar{background:none}
 #galleryFilter [aria-pressed=true]{background:#454651;color:#fff}
 #galleryGrid .gallery-item-info{background:linear-gradient(transparent,#000b 45%,#000e)}
 @media(max-width:740px){body[data-view=gallery] .topbar{height:calc(58px + env(safe-area-inset-top))}body[data-view=gallery] .language-control{top:calc(11px + env(safe-area-inset-top))}}
+
+.shooting .focus-toolbar,.shooting .camera-wordmark{min-width:0}
+.shooting .focus-toolbar{width:100%;max-width:100vw}
+.modeRail button{flex:0 1 auto;max-width:40vw}
+.shooting[data-frame=full] .modeRail{width:max-content;max-width:calc(100vw - 16px)}
+@media(orientation:landscape) and (max-height:600px){.shooting .modeRail button{font-size:min(.8125rem,16px);min-width:44px;max-width:98px;padding-inline:4px;overflow-wrap:anywhere}}
