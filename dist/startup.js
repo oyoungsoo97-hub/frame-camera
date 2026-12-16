@@ -31,8 +31,12 @@ export function beginCamera(facing='environment',deviceId=null){
     preview(video){
       // A long download can outlast permission and the first video frame.
       // Both consumers use the same stream and playback operation.
+      // A stream may already be granted during parsing. WebKit can pause
+      // animation frames until load, so resolve layout synchronously here.
       request.then(stream=>{
         if(!unclaimed||controller.signal.aborted||document.hidden)return;
+        video.hidden=false;
+        if(!video.getClientRects().length)return;
         playing=playCamera(video,stream,{signal:controller.signal});
         playing.catch(()=>{});
       },()=>{});

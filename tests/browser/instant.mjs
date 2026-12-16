@@ -19,10 +19,16 @@ async function device(mode){
       ++window.__calls;
       window.__launch={lang:document.documentElement.lang,beforeUI:!document.querySelector('#shutter'),audio:constraints.audio};
       if(mode==='permission')await new Promise(r=>window.__release=r);
-      const canvas=document.createElement('canvas');canvas.width=360;canvas.height=480;
-      const paint=()=>{const ctx=canvas.getContext('2d');ctx.fillStyle=window.__color||'#ec1510';ctx.fillRect(0,0,360,480);};
-      paint();window.__paint=setInterval(paint,50);
-      return window.__stream=canvas.captureStream(20);
+      // Use the same decoded video fixture as the studio suite. The changing
+      // corner lets us distinguish the exact frame even after PNG export.
+      const canvas=document.createElement('canvas');canvas.width=480;canvas.height=640;
+      const image=new Image();image.src=new URL('assets/demo-portrait.jpg',location.href);await image.decode();
+      const paint=()=>{
+        const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,480,640);
+        ctx.fillStyle=window.__color||'#ec1510';ctx.fillRect(0,0,96,96);
+      };
+      paint();window.__paint=setInterval(paint,100);
+      return window.__stream=canvas.captureStream(10);
     };
     if(mode==='waiting'){
       window.OffscreenCanvas??=class{};
@@ -34,7 +40,7 @@ async function device(mode){
       const draw=CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage=function(...args){
         draw.apply(this,args);
-        if(args[0]?.id==='video'&&this.canvas.width===360&&window.__checkTap){
+        if(args[0]?.id==='video'&&this.canvas.width===480&&window.__checkTap){
           window.__tapPixel=[...this.getImageData(10,10,1,1).data];
           window.__checkTap=false;
         }
@@ -49,7 +55,16 @@ async function device(mode){
 try{
   {
     const {ctx,page}=await device('waiting');
-    await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');
+    try{
+      await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera',null,{polling:100});
+    }catch(error){
+      console.log('Fixture startup',errors,await page.evaluate(()=>({
+        calls:window.__calls,request:window.__launch,workerStarts:window.__workerStarts,
+        mode:document.body.dataset.cameraMode,video:document.querySelector('#video')?.readyState,
+        prompt:document.querySelector('#gateDetail')?.textContent
+      })));
+      throw error;
+    }
     assert.deepEqual(await page.evaluate(()=>window.__launch),{lang:'ko',beforeUI:true,audio:false});
     assert.equal(await page.locator('#photoMode').textContent(),'사진');
     assert.equal(await page.evaluate(()=>window.__calls),1);
@@ -97,7 +112,7 @@ try{
     assert.equal(await page.locator('#gateStart').textContent(),'취소');
     await page.locator('#gateStart').click();
     await page.evaluate(()=>window.__release());
-    await page.waitForFunction(()=>window.__stream?.getTracks()[0].readyState==='ended');
+    await page.waitForFunction(()=>window.__stream?.getTracks()[0].readyState==='ended',null,{polling:100});
     assert.equal(await page.evaluate(()=>window.__calls),1);
     assert.equal(await page.locator('#gateStart').textContent(),'카메라 켜기');
     pass('Cancelling a pending permission request releases its late stream');
