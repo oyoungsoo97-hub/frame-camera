@@ -41,7 +41,39 @@ export function smoothLandmarks(previous, current, alpha=.45) {
 }
 const percent = value => Math.max(1,Math.round(Math.abs(value)*100));
 const approximatePercent = value => Math.max(5,Math.round(Math.abs(value)*100/5)*5);
-function poseFit(p, id, full) {
+// Wrist and ear must be on the same anatomical side (including mirrored selfies).
+// Compare screen distances in units of torso height, not normalized x/y alone.
+export function waveTarget(p,aspect=.75){
+  const valid=i=>inside(p?.[i])&&(p[i].visibility??1)>.65;
+  if(![0,11,12,23,24].every(valid)||!(aspect>0))return null;
+  const torso=(p[23].y+p[24].y-p[11].y-p[12].y)/2;
+  if(torso<.08)return null;
+  const targets=[];
+  for(const [i,e,s,a] of [[15,13,11,7],[16,14,12,8]]){
+    if(!valid(i)||!valid(e))continue;
+    const wrist=p[i],elbow=p[e],shoulder=p[s],side=Math.sign(shoulder.x-p[0].x);
+    const ear=valid(a)&&p[a].y<shoulder.y&&Math.abs(p[a].y-p[0].y)<.28*torso&&
+      (p[a].x-p[0].x)*side>0?p[a]:null;
+    const x=ear?ear.x+side*.12*torso/aspect:shoulder.x;
+    const y=(ear?.y??p[0].y)+(ear ? .12 : 0)*torso;
+    const gap=Math.hypot((wrist.x-x)*aspect,wrist.y-y)/torso;
+    const ux=(shoulder.x-elbow.x)*aspect,uy=shoulder.y-elbow.y;
+    const vx=(wrist.x-elbow.x)*aspect,vy=wrist.y-elbow.y;
+    const cosine=(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy));
+    const bent=cosine>-.94&&cosine<.999&&elbow.y>wrist.y+.05*torso;
+    const beside=(wrist.x-p[0].x)*side*aspect>.055*torso&&wrist.y<shoulder.y-.12*torso;
+    const value=Math.min(bent&&beside?1:.6,clamp(1-gap*1.65));
+    targets.push({i,x,y,gap,value,bent,beside});
+  }
+  return targets.sort((a,b)=>b.value-a.value||a.gap-b.gap)[0]??null;
+}
+function poseFit(p, id, full, aspect) {
+  if(id==='wave'){
+    const target=waveTarget(p,aspect);
+    const good=!!target&&target.value>=.72;
+    return {good,value:target?Math.round(target.value*100):null,text:!target?'Keep your arms and torso in view.':
+      !target.bent&&target.gap<.17?'Bend your elbow slightly.':'Hold one hand beside your ear.'};
+  }
   const ids = id==='step' ? [23,24,27,28] : [11,12,13,14,15,16,23,24];
   if (!ids.every(i=>reliable(p[i]))) return {value:null,good:false,text:'Keep your arms and torso in view.'};
   if (id==='step' && (!full || !inside(p[27]) || !inside(p[28]))) return {value:null,good:false,text:'Choose a full-body frame that includes your feet.'};
@@ -57,7 +89,6 @@ function poseFit(p, id, full) {
     }); value=Math.max(...scores);
   }
   if (id==='step') value=clamp(Math.hypot(p[27].x-p[28].x,p[27].y-p[28].y)/(torso*.55));
-  if (id==='wave') value=clamp((shoulderY-Math.min(p[15].y,p[16].y)+torso*.2)/(torso*.5));
   if (id==='hands') value=clamp(1-Math.hypot(p[15].x-p[16].x,p[15].y-p[16].y)/(torso*.65))*clamp(1-Math.abs((p[15].y+p[16].y)/2-hipY)/torso);
   if (id==='sit'||id==='chin') {
     if(![25,26].every(i=>inside(p[i])))return {value:null,good:false,text:'Keep both knees visible to check the seated pose.'};
@@ -67,7 +98,7 @@ function poseFit(p, id, full) {
   }
   return {value:Math.round(value*100),good:value>=.72,text:value>=.72?'Looks good. Hold that pose.':poses.find(v=>v.id===id).tip};
 }
-export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true}={}) {
+export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true,frameAspect=.75}={}) {
   const s={...styles[styleId]};if(Number.isFinite(targetX))s.x=clamp(targetX,.25,.75);
   if (!p || ![0,11,12,23,24].every(i=>inside(p[i]))) return {detected:false,ready:false,score:null,instruction:'Step into the frame.',detail:'Keep one person visible from face to hips to begin.',kind:'find',metrics:[],adjustments:null};
   const center=(p[11].x+p[12].x+p[23].x+p[24].x)/4;
@@ -81,7 +112,7 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{po
   const height=extent-head;
   const position=clamp(1-Math.abs(center-s.x)/.30);
   const spacing=s.full && !feetVisible ? .20 : clamp(1-Math.abs(height-s.height)/.4 - (head<.04?.4:0) - (extent>.98?.4:0));
-  const fit=poseCoaching?poseFit(p,poseId,s.full):{good:true,value:null};
+  const fit=poseCoaching?poseFit(p,poseId,s.full,frameAspect):{good:true,value:null};
   const score=Math.round((poseCoaching?position*.4+spacing*.35+(fit.value??0)/100*.25:position*.55+spacing*.45)*100);
   const metrics=[{label:'Position',value:Math.round(position*100),good:position>.78},{label:'Framing',value:Math.round(spacing*100),good:spacing>.72}];
   if(poseCoaching)metrics.push({label:'Pose',value:fit.value,good:fit.good});

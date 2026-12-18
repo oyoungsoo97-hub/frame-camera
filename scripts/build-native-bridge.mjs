@@ -8,3 +8,5 @@ await mkdir(new URL('dist/licenses/',root),{recursive:true});
 for(const name of await readdir(new URL('licenses/',root)))await copyFile(new URL('licenses/'+name,root),new URL('dist/licenses/'+name,root));
 
 await import('./build-camera.mjs');
+const {seal}=await import('./bundle-integrity.mjs');
+await seal();

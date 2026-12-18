@@ -34,3 +34,10 @@ test('permission denial remains distinguishable from a video playback failure',a
 test('specific lens requests use an exact device ID instead of ambiguous facing preference',async()=>{
  let requested;const stream={getTracks:()=>[]};await requestCamera({getUserMedia:o=>{requested=o;return Promise.resolve(stream);}},'environment',{deviceId:'tele'});assert.deepEqual(requested,{audio:false,video:{deviceId:{exact:'tele'}}});
 });
+test('live high resolution remains a soft 4:3 preference with audio disabled',async()=>{
+ let options;
+ await requestCamera({getUserMedia:o=>{options=o;return Promise.resolve({});}},'environment',{highResolution:true});
+ const {width,height}=options.video;
+ assert.ok([1920,2560].includes(width.ideal));assert.equal(width.ideal/height.ideal,4/3);
+ assert.deepEqual(Object.keys(width),['ideal']);assert.equal(options.audio,false);
+});
