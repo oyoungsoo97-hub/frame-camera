@@ -1,0 +1,32 @@
+{
+  "version": "2.2.0",
+  "build": 20200,
+  "shell": 16,
+  "baseline": "b67add1034c1e14decf32ee35ce4f68dea732b97",
+  "assetsPerPlatform": 60,
+  "unitPass": 138,
+  "headlessPass": {
+    "chromium: camera-first": 15,
+    "chromium: lenses-tracking": 14,
+    "chromium: auto-language": 7,
+    "chromium: instant": 5,
+    "chromium: quality-accessibility": 11,
+    "chromium: studio": 11,
+    "chromium: recovery": 8,
+    "webkit: camera-first": 15,
+    "webkit: lenses-tracking": 14,
+    "webkit: auto-language": 7,
+    "webkit: instant": 5,
+    "webkit: quality-accessibility": 11,
+    "webkit: studio": 11,
+    "webkit: recovery": 8
+  },
+  "webBuild": "verified",
+  "nativeAssets": "verified",
+  "nativeCompilation": false,
+  "realDevice": false,
+  "signed": false,
+  "submitted": false,
+  "deployed": false,
+  "submissionExit": 2
+}

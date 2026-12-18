@@ -1,0 +1,35 @@
+{
+  "browser": "WebKit",
+  "simulatedDeviceLocales": true,
+  "results": [
+    {
+      "name": "Device language ko-KR automatically selects ko",
+      "passed": true
+    },
+    {
+      "name": "Device language de-DE automatically selects de",
+      "passed": true
+    },
+    {
+      "name": "Device language en-GB automatically selects en",
+      "passed": true
+    },
+    {
+      "name": "Device language ja-JP automatically selects en",
+      "passed": true
+    },
+    {
+      "name": "Old stored English does not prevent automatic Korean on upgrade",
+      "passed": true
+    },
+    {
+      "name": "Manual selection persists, returning to auto follows current device language",
+      "passed": true
+    },
+    {
+      "name": "Device language changes update auto mode while manual mode remains explicit",
+      "passed": true
+    }
+  ],
+  "errors": []
+}

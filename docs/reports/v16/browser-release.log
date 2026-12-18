@@ -1,0 +1,174 @@
+Running chromium: camera-first
+PASS First screen is camera; denied permission has an actionable retry
+PASS Explicit demo runs the real model and defaults to an uncluttered frame
+PASS Uncertain-foot fixture rejects centimeter calibration with actionable guidance
+PASS Body tracking, pose coaching and target outline are independent; grid is opt-in
+PASS German and English settings and gallery remain accessible
+PASS Every format fits small phones, landscape and tablets without overflow
+PASS Import from settings returns directly to the photo preview
+PASS Camera auto-starts without a Start tap
+PERF: simulated video, desktop only {
+  captureZoom: '1',
+  softwareZoom: '1',
+  trackingFrame: '6',
+  trackingMode: 'worker',
+  inferenceMs: '23',
+  firstPoseMs: '91'
+}
+PASS Actual pose inference and automatic composition run continuously
+PASS Person leaving switches to scenery and removes person measurements
+PASS All four photo formats export the visible crop, without UI overlays
+PASS Ideal-landmark calibration accepts height-only, rejects invented depth, and clears without stopping tracking
+PASS Cue details expand and three languages switch live
+PASS Pause releases every track and camera resumes repeatedly
+PASS Worker-unavailable fallback still runs the actual pose model
+Running chromium: lenses-tracking
+PASS Only exposed lenses appear; actual current input is selected
+PASS Lens switch requests exact device, releases old stream, restarts tracking and clears calibration
+PASS Camera zoom applies a track constraint and separates zoom from optical lenses
+PASS Ignored zoom does not falsely select a new zoom value
+PASS Unavailable lens restores previous camera without leaving a blank locked screen
+PASS Front and rear switching preserves real facing metadata and mirrored preview
+PASS Pose coaching off keeps live body tracking; body display off keeps inference active
+PASS Legacy settings migrate to body tracking ON without enabling the target outline
+PASS Pausing a pending lens request prevents late streams or recovery from restarting camera
+PASS Available lens buttons fit compact and landscape screens in all three languages
+PASS Unsupported capabilities show honest availability, without invented optical or zoom buttons
+PASS 2× and 4× digital zoom crop preview, landmarks and the saved photo consistently
+PASS 0.5× uses an exposed camera zoom range and never fabricates a wider software image
+PASS All three languages localize the new lens and coach controls
+Running chromium: auto-language
+PASS Device language ko-KR automatically selects ko
+PASS Device language de-DE automatically selects de
+PASS Device language en-GB automatically selects en
+PASS Device language ja-JP automatically selects en
+PASS Old stored English does not prevent automatic Korean on upgrade
+PASS Manual selection persists, returning to auto follows current device language
+PASS Device language changes update auto mode while manual mode remains explicit
+Running chromium: instant
+PASS Single early request in the native phone locale, no connection or loading overlay
+PASS Zoom labels, film, ratio and settings respond while the detector is pending
+PASS First shutter freezes the tap frame during gallery delay and preserves export on failure
+PASS Cancelling a pending permission request releases its late stream
+PASS Help and privacy open in the device language and support explicit deep links
+Running chromium: quality-accessibility
+PASS Permission recovery has no automated AA violations
+PASS Camera cue has semantic expansion, readable text and polite announcements
+PASS Keyboard sheets trap focus and restore the trigger after Escape
+PASS All three settings panes pass automated AA checks
+PASS Calibration validates inline and accepts a known ideal height-only fixture
+PASS Mood suggestions remain separate from default body tracking
+PASS 200% text and three languages remain usable at 320px width
+PASS Expanded guidance keeps its cm shortcut inside every photo format at 200% text
+PASS Core controls have 44px targets and reduced motion removes transitions
+PASS Glass cue contrast remains readable over a pure-white camera image
+PASS Photo format sheet and empty gallery pass automated AA checks
+Running chromium: studio
+PASS Korean pass setup, reference, accessible sheet and clean exit
+PASS 15 film previews, original comparison, cancel and accessible film sheet
+PREVIEW gpu
+PASS Captured original and film are saved atomically, each can be shared or both together
+PASS Non-cumulative re-edit A → B → A, favorite and pair survive reload
+PASS Saved framing and film reopen as a position-adjustable reference
+PASS Guided story advances three times, switches print layouts and preserves all three originals
+PASS Imported JPEG SHA-256 unchanged, full 1704 × 2272 export and correct share types
+PASS Simulated live camera opens with chosen film and keeps three original/film pairs with one best pick
+PASS Mode, zoom, film and shutter controls work at compact, landscape and portrait sizes
+PASS Quota failure warns visibly and both files remain exportable
+PASS CPU preview and worker-free export reproduce the same monochrome file
+Running chromium: recovery
+PASS Migrate 53 v1 WebKit-style records without binary getAll, paginate 24/24/5, filter and reopen an old favorite
+PASS Delete removes image, metadata and preview together
+PASS Page hide during the first PNG encoding stops a burst but keeps one durable image through reload
+PASS Guided portrait requests calibration and an outline without enabling automatic shutter
+PASS Opt-in mock 960×1280 still replaces the same 480×640 checkpoint and retains its source
+PASS Guided wave rejects a distant wrist, shows hold progress and triggers exactly one opted-in shot after 800 ms
+PASS PNG import with no film shares distinct framed and byte-identical original files
+PASS Quota error while saving a film edit keeps the previously committed import intact through reload
+Running webkit: camera-first
+PASS First screen is camera; denied permission has an actionable retry
+PASS Explicit demo runs the real model and defaults to an uncluttered frame
+PASS Uncertain-foot fixture rejects centimeter calibration with actionable guidance
+PASS Body tracking, pose coaching and target outline are independent; grid is opt-in
+PASS German and English settings and gallery remain accessible
+PASS Every format fits small phones, landscape and tablets without overflow
+PASS Import from settings returns directly to the photo preview
+PASS Camera auto-starts without a Start tap
+PERF: simulated video, desktop only {
+  captureZoom: '1',
+  softwareZoom: '1',
+  trackingFrame: '15',
+  trackingMode: 'worker',
+  inferenceMs: '25',
+  firstPoseMs: '54'
+}
+PASS Actual pose inference and automatic composition run continuously
+PASS Person leaving switches to scenery and removes person measurements
+PASS All four photo formats export the visible crop, without UI overlays
+PASS Ideal-landmark calibration accepts height-only, rejects invented depth, and clears without stopping tracking
+PASS Cue details expand and three languages switch live
+PASS Pause releases every track and camera resumes repeatedly
+PASS Worker-unavailable fallback still runs the actual pose model
+Running webkit: lenses-tracking
+PASS Only exposed lenses appear; actual current input is selected
+PASS Lens switch requests exact device, releases old stream, restarts tracking and clears calibration
+PASS Camera zoom applies a track constraint and separates zoom from optical lenses
+PASS Ignored zoom does not falsely select a new zoom value
+PASS Unavailable lens restores previous camera without leaving a blank locked screen
+PASS Front and rear switching preserves real facing metadata and mirrored preview
+PASS Pose coaching off keeps live body tracking; body display off keeps inference active
+PASS Legacy settings migrate to body tracking ON without enabling the target outline
+PASS Pausing a pending lens request prevents late streams or recovery from restarting camera
+PASS Available lens buttons fit compact and landscape screens in all three languages
+PASS Unsupported capabilities show honest availability, without invented optical or zoom buttons
+PASS 2× and 4× digital zoom crop preview, landmarks and the saved photo consistently
+PASS 0.5× uses an exposed camera zoom range and never fabricates a wider software image
+PASS All three languages localize the new lens and coach controls
+Running webkit: auto-language
+PASS Device language ko-KR automatically selects ko
+PASS Device language de-DE automatically selects de
+PASS Device language en-GB automatically selects en
+PASS Device language ja-JP automatically selects en
+PASS Old stored English does not prevent automatic Korean on upgrade
+PASS Manual selection persists, returning to auto follows current device language
+PASS Device language changes update auto mode while manual mode remains explicit
+Running webkit: instant
+PASS Single early request in the native phone locale, no connection or loading overlay
+PASS Zoom labels, film, ratio and settings respond while the detector is pending
+PASS First shutter freezes the tap frame during gallery delay and preserves export on failure
+PASS Cancelling a pending permission request releases its late stream
+PASS Help and privacy open in the device language and support explicit deep links
+Running webkit: quality-accessibility
+PASS Permission recovery has no automated AA violations
+PASS Camera cue has semantic expansion, readable text and polite announcements
+PASS Keyboard sheets trap focus and restore the trigger after Escape
+PASS All three settings panes pass automated AA checks
+PASS Calibration validates inline and accepts a known ideal height-only fixture
+PASS Mood suggestions remain separate from default body tracking
+PASS 200% text and three languages remain usable at 320px width
+PASS Expanded guidance keeps its cm shortcut inside every photo format at 200% text
+PASS Core controls have 44px targets and reduced motion removes transitions
+PASS Glass cue contrast remains readable over a pure-white camera image
+PASS Photo format sheet and empty gallery pass automated AA checks
+Running webkit: studio
+PASS Korean pass setup, reference, accessible sheet and clean exit
+PASS 15 film previews, original comparison, cancel and accessible film sheet
+PREVIEW gpu
+PASS Captured original and film are saved atomically, each can be shared or both together
+PASS Non-cumulative re-edit A → B → A, favorite and pair survive reload
+PASS Saved framing and film reopen as a position-adjustable reference
+PASS Guided story advances three times, switches print layouts and preserves all three originals
+PASS Imported JPEG SHA-256 unchanged, full 1704 × 2272 export and correct share types
+PASS Simulated live camera opens with chosen film and keeps three original/film pairs with one best pick
+PASS Mode, zoom, film and shutter controls work at compact, landscape and portrait sizes
+PASS Quota failure warns visibly and both files remain exportable
+PASS CPU preview and worker-free export reproduce the same monochrome file
+Running webkit: recovery
+PASS Migrate 53 v1 WebKit-style records without binary getAll, paginate 24/24/5, filter and reopen an old favorite
+PASS Delete removes image, metadata and preview together
+PASS Page hide during the first PNG encoding stops a burst but keeps one durable image through reload
+PASS Guided portrait requests calibration and an outline without enabling automatic shutter
+PASS Opt-in mock 960×1280 still replaces the same 480×640 checkpoint and retains its source
+PASS Guided wave rejects a distant wrist, shows hold progress and triggers exactly one opted-in shot after 800 ms
+PASS PNG import with no film shares distinct framed and byte-identical original files
+PASS Quota error while saving a film edit keeps the previously committed import intact through reload

@@ -36,9 +36,9 @@ Native export → temporary cache file → OS share sheet
 
 ## Camera lifecycle
 
-The Start button requests `getUserMedia` in its user-activation task, before model initialization. Permission waiting is bounded at 25 seconds; video playback is bounded at 12 seconds. The video is made visible, muted and inline before attaching/playing the stream. Cancellation invalidates the session epoch and stops streams arriving late.
+The launch script requests video immediately. The retry button also calls `getUserMedia` directly. Permission waiting is bounded at 25 seconds; video playback is bounded at 12 seconds. The video is made visible, muted and inline before attaching/playing the stream. Cancellation invalidates the session epoch and stops streams arriving late.
 
-Pose loading occurs after the camera preview is available. Failed tracking leaves a manual outline/capture path. Inactive app views disable the video track. A hidden document stops the camera. Capture checks the session epoch and page visibility between frames, so a cancelled session does not continue a stale capture.
+Pose setup overlaps permission and gallery initialization. Failed tracking leaves a manual outline/capture path. Inactive app views disable the video track. A hidden document stops the camera. Capture checks the session epoch and page visibility between frames, so a cancelled session does not continue a stale capture.
 
 Hardware and WebView behavior still need device testing. The native shell does not replace the camera pipeline with AVFoundation or CameraX.
 
@@ -46,7 +46,7 @@ Hardware and WebView behavior still need device testing. The native shell does n
 
 The viewfinder uses a center crop (`object-fit: cover`). Landmark projection applies the same crop and front-camera mirror before the guide is evaluated. Arrows therefore describe the displayed image direction. Do not use raw camera coordinates for overlay positions.
 
-Travel, full body and portrait have different target height, top and horizontal center. Seated framing uses visible knees as its lower boundary. Composition recommendations can override the horizontal target, but only after the user applies a suggestion. Targets do not jump automatically as the background changes.
+Travel, full body and portrait have different target height, top and horizontal center. Seated framing uses visible knees as its lower boundary. Composition recommendations can override the horizontal target, but when automatic framing is enabled or a suggestion is applied. Targets do not jump automatically as the background changes.
 
 ## Confidence and pose scoring
 
@@ -77,15 +77,23 @@ Brightness notices use measured average luminance and a face-region comparison. 
 
 The live quality sample uses a small grayscale image for frame change. Sharpness is Laplacian variance, preferably from the face ROI. Face detection estimates eyeBlinkLeft/right blendshapes. Small/unclear faces remain unknown. Eye and sharpness estimates are kept consistent between lower-frequency face checks.
 
-Manual Best of 3 captures three actual image frames approximately 300 ms apart and stores all of them. The ranking favors open eyes, then detail and low frame change; it does not claim an objectively best photograph. Quality metadata is stored with each frame.
+Best of 3 requests up to three video frames. Encoding and persistence finish before each 300 ms pause. Each successful write is a checkpoint. Stopping the camera prevents later exposures. The ranking favors open eyes, then detail and low frame change; it does not claim an objectively best photograph. Quality metadata is stored with each frame.
 
-Quality-based auto capture additionally requires fresh quality/eye timestamps, open eyes, movement below threshold, sufficient sharpness and pose alignment held for two seconds. Unknown eyes block this mode; manual capture remains available. Disabling Best of 3 permits pose-only automatic capture.
+Quality-based auto capture additionally requires fresh quality/eye timestamps, open eyes, movement below threshold, sufficient sharpness and pose alignment held for 2 seconds by default or 0.8 seconds by explicit selection. Unknown eyes block this mode; manual capture remains available. Disabling Best of 3 permits pose-only automatic capture.
 
 ## Persistence
 
-IndexedDB database `frame-camera`, schema 1, store `photos`, key `id`. Records include a PNG (legacy JPEG), optional original file and crop, film ID/version/strength, approximate composition anchors for reframing, timestamp, source mode, style, pose and optional burst/quality metadata. No face embeddings or identity profile are stored. Old single-frame records remain readable.
+IndexedDB database `frame-camera`, schema 2, store `photos`, key `id`. Records include a PNG (legacy JPEG), optional original file and crop, film ID/version/strength, approximate composition anchors for reframing, timestamp, source mode, style, pose and optional burst/quality metadata. No face embeddings or identity profile are stored. Old single-frame records remain readable.
 
 Language is stored as `frame-language`; framing preferences use `frame-settings`. Storage is origin/app-specific. Moving to a new web domain does not migrate an existing gallery.
+
+The version 1 upgrade populates a lightweight catalog with a cursor and leaves photo bytes in place. The initial query reads metadata only. The gallery renders 24 records per page and loads thumbnails on demand. Old records use at most two concurrent preview decodes per page. Opening a photo fetches its own burst. Story prints fetch the three selected records. A transaction covers the record, metadata and preview. Browser storage can still be evicted. Older builds requesting version 1 cannot reopen an upgraded database.
+
+## Still capture and guidance
+
+Manual single shots may opt into ImageCapture. The already sampled video frame remains the fallback if a second exposure fails or times out. A larger still needs matching orientation and aspect within 1.5% and at most 16 MP. This path preserves the returned file and a cropped PNG. Review shows actual pixel dimensions. Neither this feature nor digital crop guarantees higher optical detail.
+
+The wave target uses wrist, ear or a shoulder-side fallback, and elbow geometry. A rolling three-sample median stabilizes eligible lateral and depth estimates. The display rounds depth to 10 cm increments. The shutter uses fresh unfiltered readiness, resets on gaps, and latches after one shot.
 
 ## Native bridge
 

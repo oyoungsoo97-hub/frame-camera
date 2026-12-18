@@ -9,7 +9,7 @@
 | Native preview unavailable | Verify camera manifest/Info.plist, WebView/OS version and a real device. A simulator may not supply a camera. |
 | Loading model fails | Check all `vendor/` files, MIME handling for WASM, network and device memory; manual capture remains available. |
 | Eye check unavailable | Show a clear, sufficiently large face. Use the manual shutter; unknown eyes intentionally block quality-based auto capture. |
-| Auto never captures | Hold alignment for two seconds. Check eyes, light and steadiness. Turn off Best of 3 if pose-only auto is intended. |
+| Auto never captures | Maintain alignment for the selected 2 s or 0.8 s delay. Check eyes, light and steadiness. Turn off Best of 3 if pose-only auto is intended. |
 | Distances seem wrong | Re-enter measured height/distance while fully visible and upright; keep lens, zoom and posture fixed. |
 | No cm/m while seated | Expected: standing-height calibration is not valid for seated geometry. |
 | Arrows seem reversed | They follow the displayed screen, including selfie mirroring, not the subject's anatomical left/right. |
@@ -25,3 +25,7 @@
 | Changes don't appear | Bump web query/cache versions together, reload, and sync native assets before rebuilding. |
 
 When reporting a bug, include platform, OS/browser version, commit/version, language, reproduction steps and visible error. Do not attach private camera images unless you deliberately want to share them. A generated/synthetic fixture is often sufficient.
+
+## v16 gallery
+
+If a version 1 tab is still open, close it before reopening v16. If a session-only warning is visible, export those images before closing anything. Avoid clearing site storage to troubleshoot. Rollbacks to v15 cannot open version 2 storage. A failed film update keeps the checkpoint when it has already committed.

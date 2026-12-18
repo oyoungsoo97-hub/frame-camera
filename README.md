@@ -1,36 +1,46 @@
-**[FRAME v15](https://oyoungsoo97-hub.github.io/frame-camera/?v=15)** · FRAME startet die Kamera in der Gerätesprache. Der Auslöser nimmt das Bild auch beim Einlesen der Galerie sofort auf. Über Einstellungen → App → Sprache → Automatisch folgst du wieder der Gerätesprache. [QA](docs/reports/CAMERA-V15-QA.md)
+# FRAME Camera
 
-**FRAME Studio v14** · Übergabe fixiert Hintergrund und Position. Story führt durch drei Aufnahmen für eine 9:16-Collage. Die drei Kreise öffnen 15 Filmlooks. In der Galerie kannst du das Original vergleichen, beide Dateien exportieren oder eine Aufnahme nachstellen. Importierte Originale können Standortdaten enthalten.
+[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
-[FRAME Studio](https://oyoungsoo97-hub.github.io/frame-camera/?v=15) · [41 Apps · KO](docs/CAMERA-LANDSCAPE.ko.md) · [15 Films · KO](docs/FILM-RESEARCH.ko.md) · [QA](docs/reports/CAMERA-V14-QA.md)
+FRAME hilft dir, eine Person zu fotografieren. Die Kamera zeigt, **wer sich wohin bewegen soll und wie weit**. Sobald Bildausschnitt und Pose passen, kannst du selbst auslösen oder die Aufnahmeautomatik nutzen.
 
-> **Update v13:** Ruhigere Hinweise, kontextuelle cm-Einrichtung, Posen nach Stimmung und Sichtbarkeit, größere lesbare Texte und Tastaturbedienung. Chromium/WebKit-Prüfungen sind vor der Web-Veröffentlichung erforderlich. [UI-Kriterien](docs/UI-QUALITY.ko.md) · [Prüfbericht](docs/reports/CAMERA-V13-QA.md). Virtuelle Tests sind keine Messungen an einem physischen iPhone.
+**v16 · 2.2.0 (20200) · Testversion**
+[Änderungen](docs/RELEASE-v2.2.0.md) · [Prüfprotokolle](docs/reports/v16/) · [Store-Vorbereitung](store/README.md)
 
-[Store-Vorbereitung 2.1: Unterlagen und geprüfte native Pakete](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
+<p align="center">
+  <img src="docs/reports/v16/camera-de.png" width="30%" alt="FRAME · Bewegungsrichtung">
+  <img src="docs/reports/v16/settings-coach.png" width="30%" alt="FRAME · Coach-Einstellungen">
+  <img src="docs/reports/v16/settings-camera.png" width="30%" alt="FRAME · Kameraeinstellungen">
+</p>
 
-> **Update v12:** Direkt über dem Auslöser stehen 0,5× · 1× · 2× · 4×. Unterstützter Kamerazoom wird bevorzugt; nötigenfalls wird 2×/4× als Digitalzoom auf Vorschau, Körperkoordinaten und Foto angewandt. 0,5× bleibt ohne passende Kamerafunktion deaktiviert. Körper-Tracking und Posen-Coach bleiben getrennt. [Prüfung](docs/reports/CAMERA-V12-QA.md). Die Sprache folgt standardmäßig dem Gerät (DE/EN/KO; sonst Englisch).
+*Bewegungshinweis und Einstellungen in einem simulierten Kameratest. Die Tests auf echten Geräten und die Signierung stehen noch aus.*
 
-> **Kamera-Design v10:** FRAME öffnet direkt die Kamera. Ein Hinweis führt durch die Aufnahme; weitere Funktionen liegen unter Kamera / Coach / App. Bildformat 3:4, 9:16, 1:1 oder Voll, mit identischem Vorschau- und Fotoausschnitt. [Design-Recherche (Koreanisch)](docs/DESIGN-RESEARCH.ko.md) · [Technische Recherche](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Prüfung](docs/TESTING.md). Vorhandene 2.1-Release-Pakete und QA-Berichte dokumentieren ältere Builds.
+## Ein Porträt mit Anleitung aufnehmen
 
-# FRAME — Kamera-Coach
+1. Wähle **Einstellungen → Coach → Porträt mit Anleitung**. FRAME zeigt die Ganzkörperkontur und die Zielpose mit einer Hand neben dem Ohr. Körpererkennung und Posenempfehlung sind getrennt steuerbar.
+2. Sobald Kopf und Füße sichtbar sind, gib die Körpergröße ein. Sie dient zur Schätzung seitlicher Schritte. Mit dem aktuellen Kameraabstand kann FRAME auch die Bewegung nach vorne oder hinten schätzen. Fehlen verlässliche Angaben, folge den Pfeilen.
+3. Die Richtung der Person bezieht sich auf das Kamerabild. Bei einem Kamerahinweis bewegt sich die fotografierende Person. Wenn der Bildausschnitt stimmt, achte auf die Hinweise zu Handgelenk und Ellenbogen.
+4. Aktiviere bei Bedarf unter **Einstellungen → Kamera** die automatische Aufnahme. Die Haltedauer beträgt standardmäßig 2 Sekunden, optional 0,8 Sekunden. Der Ring um den Auslöser zeigt den Fortschritt. „Beste aus 3“ prüft zusätzlich offene Augen und Bildruhe.
 
-**[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)**
+## Änderungen in v16
 
-FRAME hilft einer Person, Position, Bildausschnitt und Pose beim Fotografieren anzupassen. Die Analyse läuft auf dem Gerät. Die Oberfläche und die Sprachanleitung unterstützen **Deutsch, Englisch und Koreanisch**.
+| Funktion | Verhalten |
+|---|---|
+| Serienaufnahme | Jedes Foto wird vor der nächsten Aufnahme gespeichert. Schlägt die Filmbearbeitung fehl, bleibt die gespeicherte Fassung erhalten. Bei einem Hinweis zur temporären Speicherung sofort exportieren. |
+| Originale | Vergleiche 15 Filmlooks mit dem Original. Auch bei PNG-Importen ohne Filter erhalten Ausschnitt und Original eigene Dateinamen. |
+| Höhere Auflösung | Bei manuellen Einzelaufnahmen verwendet FRAME ein größeres Foto, sofern das Gerät es unterstützt. Andernfalls bleibt das Videobild vom Auslösezeitpunkt erhalten. Die Ansicht zeigt die Pixelmaße und den digitalen Zoom. |
+| Galerie | Pro Seite werden 24 Vorschaubilder angezeigt. Die volle Auflösung wird bei Bedarf geladen. |
+| Übergabe und Story | Lege den Hintergrund vor der Übergabe fest oder kombiniere drei Aufnahmen zu einem Bild im Format 9:16. |
 
-- [Web-App](https://oyoungsoo97-hub.github.io/frame-camera/)
-- [Native Builds und Downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
-- [Vollständige Bau- und Release-Anleitung](docs/BUILD-AND-RELEASE.md)
+> **Vor dem Update** wichtige Fotos exportieren. v16 aktualisiert die lokale Galerie auf Datenbankschema 2. Die ältere v15 kann diese Datenbank nicht öffnen. Verschiedene Webadressen und native Apps besitzen getrennte Galerien.
 
-> Version 2.1.0 in Store-Vorbereitung / Beta. [Teststatus und offene Freigabeschritte](store/README.md). Die veröffentlichten v2.0.0-Dateien bleiben historische Builds. Web, iOS und Android teilen dieselbe Kameralogik. iOS und Android sind echte native Capacitor-Projekte mit lokal gebündelter Web-Oberfläche. Es wird keine entfernte Website in der App geladen. Ein iOS-Simulator-Build ist keine auf einem iPhone installierbare IPA; für das iPhone ist Apple-Signierung erforderlich.
+## Prüfstand
 
-## Vorschau
+138 Logiktests und je 71 Szenarien in Chromium und WebKit liefen lokal erfolgreich. Für beide Plattformprojekte wurden die Prüfsummen von 60 Webdateien bestätigt. Echte Kameras, Teilen, Wärmeentwicklung und signierte Pakete sind noch zu prüfen.
 
-| Deutsch | English | 한국어 |
-|---|---|---|
-| ![Deutsche Demo](docs/screenshots/v13-de.png) | ![English demo](docs/screenshots/v13-en.png) | ![한국어 데모](docs/screenshots/v13-ko.png) |
+[Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Die Bilder zeigen den aktuellen Kamera-Bildschirm mit synthetischem Testvideo. Es sind keine Aufnahmen einer physischen Handykamera.
+Zur Prüfung dieses Entwicklungsstands siehe „Lokal entwickeln“. Die veröffentlichte Version kann davon abweichen.
 
 ## Was enthalten ist
 
@@ -43,30 +53,6 @@ Die Bilder zeigen den aktuellen Kamera-Bildschirm mit synthetischem Testvideo. E
 | Android-Testdatei | GitHub-Actions-Artefakt `FRAME-Android-debug` | Debug-APK nach erfolgreichem Build |
 
 Der erfolgreiche Status eines Builds ist in GitHub Actions sichtbar. Eine vorhandene Workflow-Datei allein belegt keinen erfolgreichen Build. Store-Veröffentlichungen, ein signiertes iOS-IPA und ein signiertes Android-Release-AAB sind nicht automatisch eingerichtet.
-
-## Funktionen
-
-- Vollbildkamera mit Auslöser, Bildaufbau-Hilfe und Optionsblatt.
-- Richtungspfeile direkt im Kamerabild; Zielkontur und Gelenke optional unter Coach.
-- Kalibrierte **cm/m-Schätzwerte** für seitliche Bewegungen und Kameraabstand.
-- Reise, Café, Ganzkörper und Sitzend: sieben Posen mit Hand- und Blicktipps.
-- Bildaufbau-Vorschläge anhand von Helligkeit, Hintergrundkanten und möglichem Horizont.
-- **Beste aus 3**: drei Fotos speichern und einen Kandidaten nach Augenstatus, Schärfe und Bildänderung markieren.
-- Automatische Aufnahme nach zwei Sekunden passender Ausrichtung; mit „Beste aus 3“ zusätzlich frische Augen- und Stabilitätsprüfung.
-- Vorder-/Rückkamera, Raster, 3:4-/9:16-/1:1-/Voll-Ausschnitt, 3-/5-Sekunden-Timer, Fotoimport.
-- Lokale Galerie und Export. Native Apps verwenden den Teilen-Dialog des Betriebssystems.
-- Automatische Sprachwahl nach Gerätesprache, manuelle Auswahl und gespeicherte Präferenz.
-
-## Schnell ausprobieren
-
-1. Öffne die [Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) in Safari oder Chrome.
-2. Wähle unter **Einstellungen → App → Sprache** Deutsch, English oder 한국어.
-3. Beim Öffnen wird Kamerazugriff angefragt. Erlaube ihn oder wähle auf dem Kamerabildschirm die ausdrücklich gekennzeichnete Demo.
-4. Wähle Situation und Pose, folge der Kontur und dem Pfeil.
-5. Unter **cm / m einrichten** gibst du Körpergröße und aktuellen Kameraabstand ein. Kalibriere aufrecht, mit Kopf und beiden Füßen im Bild.
-6. Fotografiere; die Galerie zeigt alle Kandidaten. Exportiere wichtige Fotos.
-
-Im Web: Safari → Teilen → Zum Home-Bildschirm. Für die native iOS-App: Projekt in Xcode öffnen, eigenes Team auswählen und auf dem gekoppelten iPhone starten.
 
 ## Lokal entwickeln
 

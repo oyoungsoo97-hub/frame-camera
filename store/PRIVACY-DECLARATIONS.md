@@ -1,6 +1,6 @@
 # Privacy declarations — review draft
 
-Version 2.1.0; review against the exact signed binary before submission. These are evidence-based proposed answers, not completed store forms or a legal sign-off. Public support email and publisher contact details remain pending.
+Version 2.2.0; review against the exact signed binary before submission. These are evidence-based proposed answers, not completed store forms or a legal sign-off. Public support email and publisher contact details remain pending.
 
 ## Observed implementation
 
@@ -8,7 +8,7 @@ Version 2.1.0; review against the exact signed binary before submission. These a
 |---|---|---|
 | Camera/imported photo | Local body/face landmarks, framing, eye state, sharpness | No automatic upload |
 | Landmarks, height/distance | Session memory for guidance; no identity matching | No |
-| Captured JPEG, date, pose/quality | Local IndexedDB gallery | Only on user-chosen export/share |
+| Framed PNG, optional camera still or imported original, legacy JPEG, thumbnail, date, pose/quality | Local IndexedDB gallery | Only on user-chosen export/share |
 | Language/settings | Local preferences | No |
 | Temporary share copy | Native cache, handed to OS share destination | User-initiated |
 | Optional spoken guidance | Guidance text passed to OS/browser speech service; no photo | Voice service may use the network; review under platform-service definitions |

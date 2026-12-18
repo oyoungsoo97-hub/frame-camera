@@ -12,7 +12,7 @@ The app does not upload frames or photos, send images to an AI API, recognize id
 |---|---|---|
 | Live frames and landmarks | App memory | Current camera session |
 | Calibration | App memory | Until invalidated, stopped or reloaded |
-| Photos and burst metadata | IndexedDB `frame-camera` | Until deleted or app/browser storage is removed |
+| Photos, preserved originals, thumbnails and burst metadata | IndexedDB `frame-camera` | Until deleted or app/browser storage is removed |
 | Language | Local storage `frame-language` | Until changed or storage cleared |
 | Frame/pose preferences | Local storage `frame-settings` | Until changed or storage cleared |
 | Web code and loaded models | Service-worker/browser cache | Until cache cleanup or version replacement |
@@ -48,3 +48,5 @@ The public repository contains app source, libraries, models and an AI-generated
 Review Apple privacy labels, the privacy manifest, Google Play Data safety and all added SDKs against actual behavior. No app-store submission or claim of store approval is included in this project.
 
 The gallery keeps an unfiltered frame with each developed image. Exporting an imported original or a pair includes the source metadata. Deleting a pair deletes both files from this gallery. A separate story print survives deletion of a shot. An imported file may be kept once per saved framing.
+
+An optional manual still can include camera metadata in the original file. Frame exports use separate names for the original and the cropped result. Native shares use a per-request cache subdirectory. Deleting a gallery photo cannot retract prior exports.

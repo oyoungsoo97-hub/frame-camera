@@ -2,7 +2,7 @@
 
 ## Automated suite
 
-Run `npm test` (Node built-in test runner; no extra test framework). The current suite has 96 checks:
+Run `npm test` (Node built-in test runner; no extra test framework). The v16 run passed [138 checks](reports/v16/unit.log). The suite covers camera behavior, localization and storage.
 
 - Camera permission is requested immediately; timeout, denial, cancel and late-stream cleanup.
 - Video visibility/mute/inline ordering and bounded playback startup.
@@ -13,11 +13,15 @@ Run `npm test` (Node built-in test runner; no extra test framework). The current
 - Sharpness, frame change, eye uncertainty, burst ranking and fresh auto-capture gates.
 - Locale preference/fallback, complete catalog entries, metric directions/amounts, composed guidance and native permission resources.
 - Safari 15-compatible translation parsing.
+- Burst checkpoint timing, paired PNG filenames, high-resolution fallback and short-hold timing.
 - Initial gallery load ordering, blocked/late database opening, timeouts, committed writes and storage quota/abort failures.
 
 `npm run check` verifies HTML asset references, required models/runtime files, pinned native runtimes and bundled native asset configuration. `npm run build` reproduces the native bridge.
 
+
 ## Browser scenarios
+
+[Local v16 browser records](reports/v16/) cover 71 cases per engine. Run `node scripts/run-browser-tests.mjs all` with preinstalled Chromium and WebKit. To run just the [recovery scenarios](../tests/browser/recovery.mjs), set `FRAME_ONLY_SUITE=recovery`.
 
 1. Start with a fresh page. Camera access is requested immediately. Denial stays in the camera view with retry and an explicit demo option.
 2. Switch de → en → ko → de; verify labels, guidance, dialogs, poses and persistence after reload.
@@ -30,11 +34,17 @@ Earlier versions were verified with synthetic video for camera start, framing di
 
 ## Native build checks
 
-GitHub Actions produces an Android debug APK and iOS simulator app only after successful compilation. Inspect the run linked from the README. An artifact proves a package was built, not that camera access works on a physical phone.
+GitHub Actions produces an Android debug APK and iOS simulator app only after successful compilation. Inspect the [native workflow runs](https://github.com/oyoungsoo97-hub/frame-camera/actions/workflows/native.yml) for the exact commit. An artifact proves a package was built, not that camera access works on a physical phone.
 
 The development Mac used for initial v2 preparation has command-line tools but no full Xcode, Android SDK or JDK. Native compilation is therefore delegated to the committed CI workflows unless the local environment is subsequently installed.
 
 ## Real-device release checklist
+
+- [ ] Back up an existing gallery, migrate a disposable copy and verify exact original exports.
+- [ ] Interrupt a burst during encoding, reopen the app and check each committed frame.
+- [ ] Compare actual pixel dimensions on manual high-resolution stills, fallback images and zoom crops.
+- [ ] Mark known lateral and depth offsets. Repeat under several lighting conditions and note suppressed estimates.
+- [ ] Check the 0.8 s and 2 s shutter holds, loss of tracking and double-trigger prevention.
 
 - [ ] iPhone: first permission, deny/retry via Settings, rear and front camera.
 - [ ] Android: first permission, denial, permission restoration, front/rear switch.
@@ -74,7 +84,7 @@ FRAME_WEBKIT=1 FRAME_TEST_OUTPUT=/tmp/frame-webkit node tests/browser/camera-fir
 
 `FRAME_TEST_URL` overrides the served origin. `PLAYWRIGHT_MODULE` optionally points to an existing Playwright ESM entry, and `CHROME_PATH` optionally selects an installed Chrome executable. Install Playwright's Chromium/WebKit runtimes beforehand. Output JSON and screenshots are written to `FRAME_TEST_OUTPUT`; fixtures are never included in `dist/`.
 
-Coverage includes camera-first permission denial, explicitly labeled demo, default-on body tracking, independent pose coaching and optional target outline, calibration with height only, clearing calibration without stopping tracking, de/en/ko switching, four capture aspect ratios, 320×568 / 852×393 / 768×1024 / 393×852 layouts, person-to-scenery transition, three stop/resume cycles, and fallback when Workers are unavailable. Chrome verifies actual Worker inference; WebKit verifies whichever supported path runs. MediaPipe's bundled loader requires a classic Worker because it uses `importScripts`; its ES module wrapper is dynamically imported inside that worker.
+The suite covers camera behavior, localization and storage. camera-first permission denial, explicitly labeled demo, default-on body tracking, independent pose coaching and optional target outline, calibration with height only, clearing calibration without stopping tracking, de/en/ko switching, four capture aspect ratios, 320×568 / 852×393 / 768×1024 / 393×852 layouts, person-to-scenery transition, three stop/resume cycles, and fallback when Workers are unavailable. Chrome verifies actual Worker inference; WebKit verifies whichever supported path runs. MediaPipe's bundled loader requires a classic Worker because it uses `importScripts`; its ES module wrapper is dynamically imported inside that worker.
 
 These tests do not certify every iOS/Android phone, signed store packages, sensor depth, physical-camera image quality, or phone thermal performance. Current build results must be checked for the exact commit; previous store QA reports are historical evidence.
 

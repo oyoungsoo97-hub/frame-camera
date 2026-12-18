@@ -1,26 +1,46 @@
-**[FRAME v15](https://oyoungsoo97-hub.github.io/frame-camera/?v=15)** · FRAME opens the camera in the device language. The shutter captures the moment you tap, even while the gallery opens. Choose Settings → App → Language → Automatic to clear a manual choice. [QA](docs/reports/CAMERA-V15-QA.md)
+# FRAME Camera
 
-**FRAME Studio v14** · Pass locks your background and subject position. Story guides three shots into a 9:16 print. The three circles open 15 film looks. Compare, edit, export both versions or match a saved shot from the gallery. Imported originals may contain location metadata.
+[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
-[FRAME Studio](https://oyoungsoo97-hub.github.io/frame-camera/?v=15) · [41 Apps · KO](docs/CAMERA-LANDSCAPE.ko.md) · [15 Films · KO](docs/FILM-RESEARCH.ko.md) · [QA](docs/reports/CAMERA-V14-QA.md)
+FRAME guides one person into a photograph. See **who should move, which way and roughly how far**, then follow the hand and posture cues. Press the shutter yourself or enable a timed hands-free capture.
 
-> **Update v13:** Steadier guidance, contextual cm setup, mood-aware poses, readable text and keyboard-accessible sheets. Chromium/WebKit checks are required before web publication. [UI criteria](docs/UI-QUALITY.ko.md) · [QA report](docs/reports/CAMERA-V13-QA.md). Virtual tests are not physical iPhone measurements.
+**v16 · 2.2.0 (20200) · Release candidate**
+[Changes and limits](docs/RELEASE-v2.2.0.md) · [Test evidence](docs/reports/v16/) · [Store readiness](store/README.md)
 
-[2.1 store preparation: documents and native QA packages](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
+<p align="center">
+  <img src="docs/reports/v16/camera-en.png" width="30%" alt="FRAME · Live direction cue">
+  <img src="docs/reports/v16/settings-coach.png" width="30%" alt="FRAME · Coach settings">
+  <img src="docs/reports/v16/settings-camera.png" width="30%" alt="FRAME · Camera settings">
+</p>
 
-> **v12 update:** 0.5× · 1× · 2× · 4× zoom buttons sit above the shutter. Supported camera zoom is preferred; 2×/4× can use a digital crop shared by preview, body coordinates and saved photos. 0.5× is disabled when the camera does not expose it. Body tracking remains separate from pose coaching. [Verification](docs/reports/CAMERA-V12-QA.md). Language follows the device by default (DE/EN/KO; English fallback).
+*Live guidance, Coach and Camera settings in a simulated browser session. Physical-device testing and release signing are pending.*
 
-> **2.1.0 store preparation:** [Release gates, owner requirements and test plan](store/README.md). Native camera tests on physical devices and production signing remain pending. The v2.0.0 release is historical.
+## Try a guided portrait
 
-> **Camera-first design update (v10):** the camera opens immediately, with one priority cue and grouped Camera / Coach / App settings. Choose 3:4, 9:16, 1:1 or Full; preview and export match. [Design research (Korean)](docs/DESIGN-RESEARCH.ko.md) · [Technical research](docs/RESEARCH-CAMERA-FIRST.ko.md) · [Verification](docs/TESTING.md). Existing 2.1 release packages and QA reports describe older builds.
+1. Choose **Settings → Coach → Guided portrait**. FRAME selects full-body framing and the hand-by-ear pose. Body tracking and pose suggestions have separate controls.
+2. With the whole person visible, enter their height to estimate sideways movement. Add the current camera distance for forward and backward estimates. Follow the arrows when there is too little information for a number.
+3. An instruction to move the person refers to screen direction. An instruction to move the camera is for the photographer. Once aligned, follow the wrist and elbow cues.
+4. For hands-free shots, enable **Settings → Camera → Auto capture**. Choose the default 2 s hold or 0.8 s. The shutter ring shows progress. Best of 3 also checks open eyes and a steady image.
 
-# FRAME — Your camera coach
+## What changes in v16
 
-**[Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)**
+| Feature | Behavior |
+|---|---|
+| Interrupted bursts | Each frame is saved before the next exposure. A failed film update keeps a committed checkpoint. Export immediately if a session-only warning appears. |
+| Originals | Compare 15 film looks or return to the original. Even unfiltered PNG imports use distinct original and framed filenames. |
+| Higher resolution | Compatible manual single shots use a larger still when available. The tap-time video frame remains the fallback. Review shows actual dimensions and digital zoom. |
+| Gallery | Browse 24 thumbnails per page. Full files load when opened. |
+| Pass and Story | Lock a background before handing the phone over or combine three shots in a 9:16 print. |
 
-FRAME coaches one person through framing, positioning and posing. Camera analysis runs on the device. The interface, guidance, errors, accessibility labels and speech support **German, English and Korean**.
+> **Before upgrading**, export important photos. This build upgrades the local gallery to schema 2. Version 15 cannot reopen that database. Different website origins and native apps have separate galleries.
 
-[Open the web app](https://oyoungsoo97-hub.github.io/frame-camera/) · [Native build downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
+## Verification
+
+138 logic tests and 71 scenarios per headless browser passed locally. Each platform project matched the 60 sealed web files. Real cameras, sharing, thermal behavior and signed packages still need verification.
+
+[Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
+
+Use the development instructions below to try this branch. Published builds can differ from this candidate.
 
 ## Included formats
 
@@ -32,19 +52,6 @@ FRAME coaches one person through framing, positioning and posing. Camera analysi
 | CI artifacts | Android debug APK and iOS simulator `.app.zip` | Available when the corresponding GitHub Actions job succeeds |
 
 These are native projects with a bundled local web interface, not remote-site wrappers. The simulator app cannot be installed on an iPhone. A signed IPA/TestFlight release requires Apple signing; an Android store release requires your own release key. No store submission or signing credential is included.
-
-## Features
-
-Optional live skeleton and target outline; movement arrows; calibrated centimeter/meter estimates; travel/café/full-body/seated pose packs; background/light/horizon suggestions; three-frame capture with best candidate selection; alignment-based automatic capture; open-eye and steadiness gates; timer, crop, grid, front/rear camera; local gallery; web downloads and native sharing.
-
-## Use it
-
-1. Open the web URL directly in Safari or Chrome. On iPhone you can add it to the Home Screen from Safari's Share menu.
-2. Choose your language in **Settings → App → Language**.
-3. The camera requests access on opening. Allow access or choose the explicit demo on the camera screen.
-4. Follow the automatic coach. Optional body outlines and manual pose choices are under **Settings → Coach**.
-5. For cm/m, open **Settings → Coach → Movement in cm**. Height enables sideways estimates; add a measured current distance for forward/back estimates. Stand upright with the full body visible and phone level, then calibrate.
-6. Capture. Best of 3 keeps all three frames; tap thumbnails to compare. Export photos you want to keep.
 
 ## Development
 
@@ -87,4 +94,4 @@ Build success is not a hardware test. Real iPhone/Android camera, performance, b
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Version 2.1.0, store preparation / beta. The demo photo is AI-generated. Project code has no additional open-source license grant; bundled third-party materials retain their licenses.
+Version 2.2.0, store preparation / beta. The demo photo is AI-generated. Project code has no additional open-source license grant; bundled third-party materials retain their licenses.

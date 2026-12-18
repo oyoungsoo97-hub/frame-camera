@@ -1,3 +1,5 @@
+> Historical build evidence. For v16 see the [current verification record](reports/v16/).
+
 # Verification record — 2026-11-19
 
 ## Build and deployment evidence
