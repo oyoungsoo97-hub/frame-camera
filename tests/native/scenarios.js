@@ -9,11 +9,13 @@ window.__frameQARun = async function(name, platform) {
     if(await predicate()) { console.info('FRAME_QA predicate resolved after delayed timer',message,Date.now()-start);return; }
     throw Error(message+'; engine='+$('#engineLabel')?.textContent+'; status='+$('#statusMessage')?.textContent);
   };
+  // setFocus schedules fitPreview and a further analysis on animation frames.
+  const afterLayout=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
   const visibleFinder = () => {
     const frame=$('#viewfinder').getBoundingClientRect();
     const picture=$('#sampleImage').getBoundingClientRect();
     assert(frame.width>=80&&frame.height>=100,'Photo frame collapsed: '+JSON.stringify({width:frame.width,height:frame.height}));
-    assert(frame.top>=0&&frame.bottom<=innerHeight+1,'Photo frame exceeds viewport');
+    assert(frame.top>=0&&frame.bottom<=innerHeight+1,'Photo frame exceeds viewport: '+JSON.stringify({top:frame.top,bottom:frame.bottom,innerHeight,scrollY}));
     assert(picture.width>=80&&picture.height>=100,'Photo image has no visible area');
     return {width:frame.width,height:frame.height};
   };
@@ -40,10 +42,18 @@ window.__frameQARun = async function(name, platform) {
     return 'de/en/ko labels and stored preference';
   }
   await language('en');
-  if(['modelAndCalibration','capture','storageFailure','layout'].includes(name)||name.startsWith('screenshot_')){click('#gateDemo');await wait(()=>$('#engineLabel').textContent==='Demo pose tracking','Explicit demo did not initialize');}
+  if(['modelAndCalibration','capture','storageFailure','layout'].includes(name)||name.startsWith('screenshot_')){
+    // iOS tests share the same app window. Do not start a capture in a hidden
+    // studio or let an old review window satisfy a new capture assertion.
+    assert(!$('#photoDialog').open,'A previous photo review was left open');
+    click('[data-view="studio"]');await afterLayout();
+    click('#gateDemo');
+    await wait(()=>$('#engineLabel').textContent==='Demo pose tracking'&&$('#skeleton line')&&
+      !$('#statusMessage').textContent.trim(),'Explicit demo did not finish pose detection');
+    await afterLayout();
+  }
   if(name==='modelAndCalibration') {
-    click('#sampleAnalyzeBtn');
-    await wait(()=>$('#engineLabel').textContent==='Demo pose tracking','Real pose model did not run');
+    await wait(()=>$('#photoMode').textContent==='Auto guide'&&$('#skeleton line'),'Missing detected person or default guide');
     assert($('#skeleton line')&&$('#photoMode').textContent==='Auto guide','Missing detected person or default guide');
     assert($('#movementGuide .aimMarks circle')||!$('#movementHud').hidden,'Missing framing guidance for known demo');
     click('#metricSetupBtn');$('#heightCm').value='170';$('#distanceM').value='3';
@@ -81,6 +91,7 @@ window.__frameQARun = async function(name, platform) {
     try {
       for(const auto of [false,true]) {
         if(($('#autoBtn').getAttribute('aria-checked')==='true')!==auto)click('#autoBtn');
+        await wait(()=>!$('#shutter').disabled&&!$('#photoDialog').open,'Camera not ready for quota test');
         click('#shutter');await wait(()=>$('#photoDialog').open,'Failed-storage photo preview missing; auto='+auto);
         await wait(()=>$('#capturedPreview').naturalWidth>0,'Unsaved photo cannot be exported');
         assert(!$('#photoStorageWarning').hidden,'Storage failure warning is hidden');
@@ -96,13 +107,20 @@ window.__frameQARun = async function(name, platform) {
     assert(expected>0,'Capture setup missing');
     await wait(()=>Number($('#galleryCount').textContent)===expected,'Photo did not survive native WebView reload',10000);
     click('#mobileGallery');await wait(()=>$('#galleryGrid button'),'Gallery empty');
-    click('#galleryGrid button');click('#deletePhotoBtn');
-    await wait(()=>Number($('#galleryCount').textContent)===expected-1,'Delete did not update gallery');
+    // Gallery opens an IndexedDB record asynchronously. Delete only after the
+    // exact review is visible and the stored image has decoded.
+    click('#galleryGrid button');
+    await wait(()=>$('#photoDialog').open&&$('#capturedPreview').complete&&$('#capturedPreview').naturalWidth>0,
+      'Saved image did not open after reload');
+    assert(!$('#deletePhotoBtn').disabled,'Delete unavailable in review');
+    click('#deletePhotoBtn');
+    await wait(()=>!$('#photoDialog').open&&Number($('#galleryCount').textContent)===expected-1,
+      'Delete did not close review and update gallery');
     localStorage.removeItem('frame-qa-capture-count');
     return 'IndexedDB persistence across reload and deletion';
   }
   if(name==='layout') {
-    click('[data-view="studio"]');click('#focusBtn');
+    click('[data-view="studio"]');click('#focusBtn');await afterLayout();
     const finder=visibleFinder();
     const r=$('#shutter').getBoundingClientRect();
     assert(r.width>=44&&r.height>=44,'Shutter touch target too small');
