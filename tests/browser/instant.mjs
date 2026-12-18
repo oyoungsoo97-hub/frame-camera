@@ -49,6 +49,16 @@ async function device(mode){
   },mode);
   const page=await ctx.newPage();page.setDefaultTimeout(15000);
   page.on('pageerror',e=>errors.push(e.message));
+  if(mode==='eye-wait'){
+    // Keep the eye model download pending while the real pose model is running.
+    let releaseEyes;
+    const held=new Promise(resolve=>releaseEyes=resolve);
+    page.releaseEyes=releaseEyes;
+    await ctx.route('**/vendor/face_landmarker.task',async route=>{
+      page.eyesRequested=true;await held;
+      await route.continue().catch(()=>{});
+    });
+  }
   await page.goto(base);
   return {ctx,page};
 }
@@ -79,7 +89,7 @@ try{
     await page.locator('#bestShotBtn').click();await page.locator('#controlsDialog .close-dialog').click();
     await page.evaluate(()=>{window.frameDeviceLanguages=['de-CH'];window.dispatchEvent(new Event('languagechange'));});
     assert.equal(await page.locator('html').getAttribute('lang'),'de');
-    assert.equal(await page.locator('[data-capture-zoom="0.5"]').textContent(),'0,5×');
+    assert.equal(await page.locator('#lensQuick button[data-capture-zoom="0.5"]').textContent(),'0,5×');
     assert(await page.evaluate(()=>window.__workerStarts>0));
     assert.equal(await page.locator('#viewfinder').getAttribute('data-tracking-frame'),'0');
     pass('Zoom labels, film, ratio and settings respond while the detector is pending');
@@ -105,6 +115,41 @@ try{
     assert(red>180,'Saved a later frame during the disk stall');
     pass('First shutter freezes the tap frame during gallery delay and preserves export on failure');
     await ctx.close();
+  }
+  {
+    const {ctx,page}=await device('permission');
+    await page.locator('#gateStart').waitFor();
+    assert(await page.locator('#shutter').isDisabled());
+    await page.locator('#lensQuick button[data-capture-zoom="2"]').click();
+    assert.equal(await page.locator('#lensQuick button[data-capture-zoom="2"]').getAttribute('aria-pressed'),'true');
+    await page.locator('#ratioBtn').click();await page.locator('[data-ratio=square]').click();
+    await page.locator('#filmBtn').click();await page.locator('#filmDialog').waitFor();
+    assert.equal(await page.locator('[data-film]').count(),16);
+    await page.locator('#filmDialog .close-dialog').click();
+    await page.evaluate(()=>window.__release());
+    await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera'&&document.querySelector('#viewfinder').dataset.captureZoom==='2');
+    assert.equal(await page.locator('#ratioBtn').textContent(),'1:1');
+    assert.equal(await page.evaluate(()=>window.__calls),1);
+    assert(await page.locator('#shutter').isEnabled());
+    pass('Ratio, zoom and films are available while permission is pending and carry into the first preview');
+    await ctx.close();
+  }
+  {
+    const {ctx,page}=await device('eye-wait');
+    try{
+      await page.waitForFunction(()=>document.querySelectorAll('#skeleton line').length>0,null,{timeout:60000});
+      for(let i=0;i<100&&!page.eyesRequested;i++)await page.waitForTimeout(50);
+      assert(page.eyesRequested,'Face detector did not start');
+      const frame=await page.locator('#viewfinder').getAttribute('data-tracking-frame');
+      await page.locator('#lensQuick button[data-capture-zoom="2"]').click();
+      await page.waitForFunction(f=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>Number(f),frame);
+      await page.locator('#optionsBtn').click();await page.locator('#controlsDialog .close-dialog').click();
+      await page.locator('#shutter').click();
+      await page.locator('#photoDialog').waitFor();
+      await page.waitForFunction(()=>document.querySelector('#capturedPreview').naturalWidth>0);
+      assert.equal(await page.evaluate(()=>window.__calls),1);
+      pass('Pose advances, zoom and controls respond and a burst saves before the first eye check is ready');
+    }finally{page.releaseEyes();await ctx.close();}
   }
   {
     const {ctx,page}=await device('permission');

@@ -39,3 +39,37 @@ test('one HTML transfer includes launch, local language, styles and controls',as
  assert.match(html,/function updateAnalysis\(\)\{/);
  assert.match(html,/frameDeviceLanguages/);
 });
+
+test('pose and face sessions own separate worker jobs and discard late bitmaps',async t=>{
+ const {VisionRunner,frameSize}=await import('../dist/pose-runner.js');
+ assert.deepEqual(frameSize(1920,2560),{resizeWidth:640,resizeHeight:853});
+ assert.deepEqual(frameSize(320,480),{resizeWidth:320,resizeHeight:480});
+ const put=(key,value)=>{
+   const old=Object.getOwnPropertyDescriptor(globalThis,key);
+   Object.defineProperty(globalThis,key,{configurable:true,value});
+   t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+ };
+ const kinds=[];let release,disposed=0;
+ put('location',{href:'https://example.test/frame-camera/'});
+ put('OffscreenCanvas',class{});
+ put('createImageBitmap',async source=>{
+   if(source.stalled)return new Promise(r=>release=r);
+   return {close(){}};
+ });
+ put('Worker',class{
+   postMessage(data){
+     if(data.type==='init'){
+       kinds.push(data.kind);this.onmessage({data:{type:'ready',simd:true}});
+     }else this.onmessage({data:{type:'result',id:data.id,landmarks:[1]}});
+   }
+   terminate(){}
+ });
+ const pose=await new VisionRunner().init(),face=await new VisionRunner('face').init();
+ assert.deepEqual(kinds,['pose','face']);
+ const pending=face.detect({stalled:true},10);
+ await assert.rejects(face.detect({},12),/unavailable/);
+ assert.deepEqual((await pose.detect({videoHeight:640,videoWidth:480},15)).landmarks,[1]);
+ const rejected=assert.rejects(pending,/unavailable/);face.close();await rejected;
+ release({close(){disposed++;}});await new Promise(r=>setTimeout(r,0));
+ assert.equal(disposed,1);assert.equal(pose.closed,false);pose.close();
+});

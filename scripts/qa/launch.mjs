@@ -10,6 +10,14 @@ for(const [name,engine] of Object.entries({chromium,webkit})){
   for(let trial=1;trial<=3;trial++){
    const context=await browser.newContext({serviceWorkers:'block',locale:'ko-KR',viewport:{width:393,height:852}});
    await context.addInitScript(()=>{
+    // Measure beyond the first outline. Eye inference starts after that point.
+    window.__maxGap=0;
+    let previous;
+    function pulse(now){
+      if(previous!=null)window.__maxGap=Math.max(window.__maxGap,now-previous);
+      previous=now;requestAnimationFrame(pulse);
+    }
+    requestAnimationFrame(pulse);
     window.__media=navigator.mediaDevices;window.__requests=0;
     navigator.mediaDevices.getUserMedia=async()=>{
       ++window.__requests;window.__requested=performance.now();
@@ -27,7 +35,10 @@ for(const [name,engine] of Object.entries({chromium,webkit})){
    await page.route('**/*',async r=>{await new Promise(resolve=>setTimeout(resolve,80));await r.continue().catch(()=>{});});
    await page.goto(process.env.FRAME_TEST_URL||'http://127.0.0.1:4182/');
    await page.waitForFunction(()=>window.__guide,null,{timeout:45000});
+   await page.waitForTimeout(5000);
    const row={name,trial,...await page.evaluate(()=>({
+     maxAnimationFrameGapMs:Math.round(window.__maxGap),
+     eyeMode:document.querySelector('#viewfinder')?.dataset.eyeMode??null,
      language:document.documentElement.lang,requests:window.__requests,
      requestMs:Math.round(window.__requested),previewMs:Math.round(window.__preview),bodyOverlayMs:Math.round(window.__guide),
      requestsBeforeCamera:performance.getEntriesByType('resource').filter(entry=>entry.startTime<window.__requested).length

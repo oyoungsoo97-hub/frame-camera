@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v17 · Camera startup
+
+- Isolate blink detection from the viewfinder and pose worker. Use CPU inference on browsers without worker support and scale only the analysis copy.
+- Allow film, 1×/2×/4× zoom and ratio selection during permission. Never queue a photo while there is no camera frame. The first usable preview unlocks capture.
+- Keep the first PNG checkpoint independent of eye analysis. Reject stale session results and bound optional burst scoring. Gallery schema 2 is unchanged.
+- [Launch measurements](docs/reports/launch-v17.json) cover one eight-second simulated session per case. Longest gap between animation callbacks on the test host fell from 3,383 to 33 ms in Chromium and from 154 to 37 ms in WebKit. Cold camera and network latency depend on the device. Physical iPhone testing is still pending.
+
 ## 2.2.0 · v16 · release candidate
 
 [Version notes](docs/RELEASE-v2.2.0.md) · [Local test results](docs/reports/v16/) · [한국어 검증 기록](docs/reports/CAMERA-V16-QA.md)

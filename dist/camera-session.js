@@ -35,5 +35,23 @@ export function playCamera(video,stream,options={}) {
   video.setAttribute('webkit-playsinline','');
   video.setAttribute('muted','');
   video.srcObject=stream;
-  return withDeadline(video.play(),{timeoutMs:12000,...options,timeoutName:'CameraPlaybackTimeout'});
+  // A playing video can deliver its first frame before the play() promise
+  // settles. Accept either signal. Never treat metadata alone as a usable frame.
+  let onPlaying,callback;
+  const frame=new Promise(resolve=>{
+    onPlaying=()=>{
+      if(video.srcObject===stream&&!video.paused&&video.readyState>=2&&video.videoWidth&&video.videoHeight)resolve();
+    };
+    video.addEventListener?.('playing',onPlaying);
+    callback=video.requestVideoFrameCallback?.(onPlaying);
+  });
+  const clean=()=>{
+    video.removeEventListener?.('playing',onPlaying);
+    if(callback!=null)video.cancelVideoFrameCallback?.(callback);
+  };
+  try{
+    return withDeadline(Promise.race([video.play(),frame]),{
+      timeoutMs:12000,...options,timeoutName:'CameraPlaybackTimeout'
+    }).finally(clean);
+  }catch(error){clean();throw error;}
 }

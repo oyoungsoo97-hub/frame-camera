@@ -1,8 +1,8 @@
-import {films,filmById,previewPixels,FILM_VERSION} from './film-engine.js?v=16';
-import {renderFilm,photoBase,encodePNG} from './film-process.js?v=16';
-import {previewController} from './film-preview.js?v=16';
-import {suggestFilm} from './director.js?v=16';
-import {cropRect} from './coach.js?v=16';
+import {films,filmById,previewPixels,FILM_VERSION} from './film-engine.js?v=17';
+import {renderFilm,photoBase,encodePNG} from './film-process.js?v=17';
+import {previewController} from './film-preview.js?v=17';
+import {suggestFilm} from './director.js?v=17';
+import {cropRect} from './coach.js?v=17';
 
 const $=q=>document.querySelector(q);
 const original={id:'original',strength:1};
@@ -85,13 +85,25 @@ export function darkroom({state,finder,video,sample,frameCanvas,openDialog,saveE
   }
   async function open(photo){
     if(saving||state.busy||dialog.open)return;
-    if(!photo&&state.mode==='idle'){toast('Start the camera or try the demo.');return;}
+    if(!photo&&state.mode==='idle'&&!state.cameraStarting){toast('Start the camera or try the demo.');return;}
     const run=++generation;
     editing=photo;comparing=false;draft=photo?setting(photo.filmId,photo.filmStrength):{...selected};
     const note=$('#filmNote');
     note.textContent='Original kept automatically.';
     try{
-      const image=photo?await photoBase(photo,720):frameCanvas(720);
+      // A film can be picked before permission. Label the local example and
+      // keep it out of the viewfinder, camera session and saved photographs.
+      let image;
+      if(!photo&&state.mode==='idle'){
+        const demo=new Image();demo.src=new URL('./assets/demo-portrait.jpg',location.href);
+        await demo.decode();
+        if(state.mode==='idle'){
+          image=document.createElement('canvas');image.width=540;image.height=720;
+          image.getContext('2d').drawImage(demo,0,0,540,720);
+          note.textContent='Demo preview';
+        }
+      }
+      image??=photo?await photoBase(photo,720):frameCanvas(720);
       if(run!==generation||photo&&!$('#photoDialog').open)return;
       base=image;
       const thumb=document.createElement('canvas');

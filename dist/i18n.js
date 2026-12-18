@@ -1,6 +1,6 @@
-import {messages} from './translations.js?v=16';
-import {supportedLanguages,resolveLanguage,initialLanguage,deviceLanguages} from './locale.js?v=16';
-export {supportedLanguages,resolveLanguage,languagePreference} from './locale.js?v=16';
+import {messages} from './translations.js?v=17';
+import {supportedLanguages,resolveLanguage,initialLanguage,deviceLanguages} from './locale.js?v=17';
+export {supportedLanguages,resolveLanguage,languagePreference} from './locale.js?v=17';
 let {language,mode:languageMode}=initialLanguage();
 export const getLanguageMode=()=>languageMode;
 export const getLanguage=()=>language;
@@ -63,7 +63,7 @@ const sources=new WeakMap();let observer=null;
 const attributes=['aria-label','alt','title','placeholder'];
 function translateNode(node){
   if(node.nodeType===3){
-    if(!node.parentElement||node.parentElement.closest('script,style,svg,[data-no-translate]'))return;
+    if(!node.nodeValue.trim()||!node.parentElement||node.parentElement.closest('script,style,svg,[data-no-translate]'))return;
     const previous=sources.get(node),source=previous&&node.nodeValue===previous.rendered?previous.source:node.nodeValue;
     const rendered=translateText(source);sources.set(node,{source,rendered});if(node.nodeValue!==rendered)node.nodeValue=rendered;
   }else if(node.nodeType===1){

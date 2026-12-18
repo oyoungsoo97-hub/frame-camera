@@ -1,0 +1,91 @@
+{
+  "simulated": true,
+  "physicalDevice": false,
+  "sessionSeconds": 8,
+  "viewport": [
+    393,
+    852
+  ],
+  "canvas": [
+    1440,
+    1920
+  ],
+  "fps": 15,
+  "locale": "ko-KR",
+  "runsPerCase": 1,
+  "serviceWorker": "blocked",
+  "rows": [
+    {
+      "shell": 16,
+      "engine": "webkit",
+      "workersDisabled": false,
+      "pose": "worker",
+      "eyes": "main",
+      "cameraModeMs": 261,
+      "previewToPoseMs": 38,
+      "maxAnimationFrameGapMs": 154,
+      "maxTimerGapMs": 169,
+      "observedOpenEyes": true
+    },
+    {
+      "shell": 16,
+      "engine": "chromium",
+      "workersDisabled": false,
+      "pose": "worker",
+      "eyes": "main",
+      "cameraModeMs": 121,
+      "previewToPoseMs": 116,
+      "maxAnimationFrameGapMs": 3383,
+      "maxTimerGapMs": 3392,
+      "observedOpenEyes": true
+    },
+    {
+      "shell": 17,
+      "engine": "webkit",
+      "workersDisabled": false,
+      "pose": "worker",
+      "eyes": "worker",
+      "cameraModeMs": 260,
+      "previewToPoseMs": 37,
+      "maxAnimationFrameGapMs": 37,
+      "maxTimerGapMs": 89,
+      "observedOpenEyes": true
+    },
+    {
+      "shell": 17,
+      "engine": "chromium",
+      "workersDisabled": false,
+      "pose": "worker",
+      "eyes": "worker",
+      "cameraModeMs": 68,
+      "previewToPoseMs": 93,
+      "maxAnimationFrameGapMs": 33,
+      "maxTimerGapMs": 52,
+      "observedOpenEyes": true
+    },
+    {
+      "shell": 17,
+      "engine": "webkit",
+      "workersDisabled": true,
+      "pose": "main",
+      "eyes": "cpu",
+      "cameraModeMs": 258,
+      "previewToPoseMs": 160,
+      "maxAnimationFrameGapMs": 105,
+      "maxTimerGapMs": 129,
+      "observedOpenEyes": true
+    },
+    {
+      "shell": 17,
+      "engine": "chromium",
+      "workersDisabled": true,
+      "pose": "main",
+      "eyes": "cpu",
+      "cameraModeMs": 76,
+      "previewToPoseMs": 64,
+      "maxAnimationFrameGapMs": 133,
+      "maxTimerGapMs": 141,
+      "observedOpenEyes": true
+    }
+  ]
+}

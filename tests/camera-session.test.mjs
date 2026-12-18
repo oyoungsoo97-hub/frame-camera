@@ -41,3 +41,26 @@ test('live high resolution remains a soft 4:3 preference with audio disabled',as
  assert.ok([1920,2560].includes(width.ideal));assert.equal(width.ideal/height.ideal,4/3);
  assert.deepEqual(Object.keys(width),['ideal']);assert.equal(options.audio,false);
 });
+test('a visible playable frame unlocks the shutter even if play() stays pending',async()=>{
+  const stream={},video=new EventTarget();
+  let callback,cancelled;
+  Object.assign(video,{setAttribute(){},paused:false,videoWidth:0,videoHeight:0,readyState:1,
+    play(){return new Promise(()=>{});},
+    requestVideoFrameCallback(fn){callback=fn;return 7;},
+    cancelVideoFrameCallback(id){cancelled=id;}});
+  let ready=false;
+  const start=playCamera(video,stream,{timeoutMs:250}).then(()=>ready=true);
+  video.dispatchEvent(new Event('playing'));
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(ready,false);
+  Object.assign(video,{videoWidth:640,videoHeight:480,readyState:2});
+  callback();await start;
+  assert.equal(ready,true);assert.equal(cancelled,7);
+});
+test('late video events from another stream cannot complete a cancelled launch',async()=>{
+  const video=new EventTarget(),ctrl=new AbortController();
+  Object.assign(video,{setAttribute(){},paused:false,videoWidth:640,videoHeight:480,readyState:3,play(){return new Promise(()=>{});}});
+  const playback=playCamera(video,{},{signal:ctrl.signal});
+  video.srcObject={};video.dispatchEvent(new Event('playing'));ctrl.abort();
+  await assert.rejects(playback,{name:'AbortError'});
+});

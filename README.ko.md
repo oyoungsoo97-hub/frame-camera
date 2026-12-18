@@ -4,7 +4,10 @@
 
 한 사람을 찍을 때 **누가 어느 쪽으로 움직여야 할지** 카메라 화면에서 알려 줍니다. 구도와 자세가 맞으면 직접 셔터를 누르거나 선택한 시간 동안 자세를 유지해 자동 촬영할 수 있습니다.
 
-**v16 · 2.2.0 (20200) · 검증 후보**
+**[FRAME v17 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=17)** · 네이티브 2.2.0 (20200) 검증 후보
+
+첫 눈 감지와 포즈 분석을 분리했습니다. 카메라 권한을 기다리는 동안 줌·비율·필름을 선택할 수 있고 첫 영상부터 촬영할 수 있습니다. [시작 성능 측정](docs/reports/launch-v17.json)
+
 [변경 사항](docs/RELEASE-v2.2.0.md) · [한국어 검증 보고서](docs/reports/CAMERA-V16-QA.md) · [전체 테스트 기록](docs/reports/v16/) · [스토어 준비](store/README.md)
 
 <p align="center">
@@ -37,11 +40,11 @@
 
 ## 무엇을 확인했나요?
 
-로직 테스트 138건과 헤드리스 Chromium·WebKit 각 71건이 통과했습니다. 웹 파일 60개의 해시가 양쪽 플랫폼 프로젝트와 일치했습니다. 실제 아이폰과 안드로이드의 카메라, 발열, 사진 공유는 추가 검증이 필요합니다.
+v16에서는 로직 테스트 138건과 헤드리스 Chromium·WebKit 각 71건이 통과했습니다. 웹 파일 60개의 해시가 양쪽 플랫폼 프로젝트와 일치했습니다. 실제 아이폰과 안드로이드의 카메라, 발열, 사진 공유는 추가 검증이 필요합니다.
 
 [촬영 방식 조사](docs/CAMERA-LANDSCAPE.ko.md) · [필름 색감 연구](docs/FILM-RESEARCH.ko.md) · [이전 버전](CHANGELOG.md) · [기존 공개 웹앱](https://oyoungsoo97-hub.github.io/frame-camera/) · [이전 2.1 빌드](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-이 브랜치의 v16을 실행하려면 아래 개발 절차를 따르세요. 공개 웹앱과 이전 설치 파일에는 별도의 버전이 적용됩니다.
+v16에서 v17로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
 
 ## 제공하는 형식
 

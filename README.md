@@ -4,7 +4,10 @@
 
 FRAME hilft dir, eine Person zu fotografieren. Die Kamera zeigt, **wer sich wohin bewegen soll und wie weit**. Sobald Bildausschnitt und Pose passen, kannst du selbst auslösen oder die Aufnahmeautomatik nutzen.
 
-**v16 · 2.2.0 (20200) · Testversion**
+**[FRAME Web v17 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=17)** · Native Testversion 2.2.0 (20200)
+
+Augenerkennung und Posenerkennung laufen getrennt. Zoom, Bildformat und Film lassen sich schon vor der Kamerafreigabe wählen. Sobald die Vorschau läuft, kannst du auslösen. [Messwerte zum Start](docs/reports/launch-v17.json)
+
 [Änderungen](docs/RELEASE-v2.2.0.md) · [Prüfprotokolle](docs/reports/v16/) · [Store-Vorbereitung](store/README.md)
 
 <p align="center">
@@ -36,11 +39,11 @@ FRAME hilft dir, eine Person zu fotografieren. Die Kamera zeigt, **wer sich wohi
 
 ## Prüfstand
 
-138 Logiktests und je 71 Szenarien in Chromium und WebKit liefen lokal erfolgreich. Für beide Plattformprojekte wurden die Prüfsummen von 60 Webdateien bestätigt. Echte Kameras, Teilen, Wärmeentwicklung und signierte Pakete sind noch zu prüfen.
+Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal erfolgreich ausgeführt. Für beide Plattformprojekte wurden die Prüfsummen von 60 Webdateien bestätigt. Echte Kameras, Teilen, Wärmeentwicklung und signierte Pakete sind noch zu prüfen.
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Zur Prüfung dieses Entwicklungsstands siehe „Lokal entwickeln“. Die veröffentlichte Version kann davon abweichen.
+Web v17 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

@@ -1,23 +1,41 @@
 // Classic Worker: the bundled MediaPipe WASM loader uses importScripts.
-let model;
+// Use separate workers so a cold face detector cannot stall live pose inference.
+let model,face=false;
 self.onmessage=async({data})=>{
   if(data.type==='init'){
     try{
+      face=data.kind==='face';
+      const asset=face?'face_landmarker.task':'pose_landmarker_lite.task';
       const [api,modelAssetBuffer]=await Promise.all([
         import('./vendor/vision_bundle.mjs'),
-        fetch('./vendor/pose_landmarker_lite.task').then(response=>{
-          if(!response.ok)throw Error('Pose asset unavailable');
+        fetch('./vendor/'+asset).then(response=>{
+          if(!response.ok)throw Error('Vision asset unavailable');
           return response.arrayBuffer();
         }).then(bytes=>new Uint8Array(bytes))
       ]);
       const vision=await api.FilesetResolver.forVisionTasks(new URL('./vendor/wasm',self.location.href).href);
-      model=await api.PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
-      self.postMessage({type:'ready'});
+      const baseOptions={modelAssetBuffer,delegate:'CPU'};
+      model=face
+        ?await api.FaceLandmarker.createFromOptions(vision,{baseOptions,runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true})
+        :await api.PoseLandmarker.createFromOptions(vision,{baseOptions,runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+      self.postMessage({type:'ready',simd:await api.FilesetResolver.isSimdSupported()});
     }catch(error){self.postMessage({type:'error',message:String(error.message)});}
   }else if(data.type==='frame'){
     const start=performance.now();
-    try{const r=model.detectForVideo(data.bitmap,data.at);self.postMessage({type:'result',id:data.id,landmarks:r.landmarks[0]??null,elapsed:performance.now()-start});}
-    catch(error){self.postMessage({type:'error',message:String(error.message)});}
+    try{
+      if(face){
+        const {faceLandmarks,faceBlendshapes}=model.detect(data.bitmap);
+        // Only the bounding box and two blink scores are needed by the app.
+        const points=faceLandmarks?.[0],categories=faceBlendshapes?.[0]?.categories;
+        const xs=points?.map(p=>p.x),ys=points?.map(p=>p.y);
+        const box=points?.length?[[{x:Math.min(...xs),y:Math.min(...ys)},{x:Math.max(...xs),y:Math.max(...ys)}]]:[];
+        const eyes=categories?.filter(c=>c.categoryName==='eyeBlinkLeft'||c.categoryName==='eyeBlinkRight')??[];
+        self.postMessage({type:'result',id:data.id,faceLandmarks:box,faceBlendshapes:[{categories:eyes}]});
+      }else{
+        const r=model.detectForVideo(data.bitmap,data.at);
+        self.postMessage({type:'result',id:data.id,landmarks:r.landmarks[0]??null,elapsed:performance.now()-start});
+      }
+    }catch(error){self.postMessage({type:'error',message:String(error.message)});}
     finally{data.bitmap.close();}
   }
 };
