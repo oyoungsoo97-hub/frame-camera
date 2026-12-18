@@ -1,5 +1,5 @@
-import {analyzePose,styles} from './coach.js?v=17';
-import {metricConfidence} from './quality-engine.js?v=17';
+import {analyzePose,styles} from './coach.js?v=18';
+import {metricConfidence} from './quality-engine.js?v=18';
 
 // A user-supplied scale, not a depth sensor. Units follow a pinhole approximation
 // with an upright subject, unchanged camera intrinsics and a near-level phone.

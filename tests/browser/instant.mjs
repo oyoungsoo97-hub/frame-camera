@@ -1,4 +1,5 @@
 // No real device or camera. Hold permission, vision and storage independently.
+import {createRequire} from 'node:module';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {writeFile,mkdir} from 'node:fs/promises';
@@ -30,7 +31,7 @@ async function device(mode){
       paint();window.__paint=setInterval(paint,100);
       return window.__stream=canvas.captureStream(10);
     };
-    if(mode==='waiting'){
+    if(mode==='waiting'||mode==='guide'){
       window.OffscreenCanvas??=class{};
       window.createImageBitmap??=()=>null;
       window.__workerStarts=0;
@@ -59,6 +60,24 @@ async function device(mode){
       await route.continue().catch(()=>{});
     });
   }
+  if(mode==='guide'){
+    // Replace only the pose observations in the local test document. The camera,
+    // rendering, crop, translation, shutter and dialogs use production code.
+    await page.route('**/*',async route=>{
+      if(!route.request().isNavigationRequest())return route.continue();
+      const response=await route.fetch(),html=await response.text();
+      const hook='function updateAnalysis(){';
+      assert.ok(html.includes(hook));
+      await route.fulfill({response,body:html.replace(hook,hook+`
+        if(state.mode==='camera'){
+          const x=window.__guideX??.68;
+          state.raw=Array.from({length:33},()=>({x,y:.45,visibility:0}));
+          for(const [i,xx,yy] of [[0,x,.36],[11,x-.14,.56],[12,x+.14,.56]])
+            state.raw[i]={x:xx,y:yy,visibility:1};
+          state.lastDetectionAt=performance.now();
+        }`)});
+    });
+  }
   await page.goto(base);
   return {ctx,page};
 }
@@ -76,7 +95,7 @@ try{
       throw error;
     }
     assert.deepEqual(await page.evaluate(()=>window.__launch),{lang:'ko',beforeUI:true,audio:false});
-    assert.equal(await page.locator('#photoMode').textContent(),'사진');
+    assert.equal(await page.locator('#photoMode').textContent(),'자동 가이드');
     assert.equal(await page.evaluate(()=>window.__calls),1);
     assert.equal(await page.locator('#cameraGate').isVisible(),false);
     assert.equal(await page.locator('#cameraStatus').isVisible(),false);
@@ -172,6 +191,47 @@ try{
       assert.equal(await page.locator('article:visible').count(),1);
     }
     pass('Help and privacy open in the device language and support explicit deep links');
+    await ctx.close();
+  }
+  {
+    const {ctx,page}=await device('guide');
+    const el=s=>page.locator(s);
+    const step=async kind=>page.waitForFunction(k=>document.querySelector('#viewfinder')?.dataset.guideStep===k,kind);
+    await step('pan');
+    assert.equal(await el('#photoMode').textContent(),'자동 가이드');
+    assert.equal(await el('#tipIcon').textContent(),'→');
+    assert.ok((await el('#tipTitle').innerText()).includes('오른쪽'));
+    await el('#movementGuide .aimMarks').waitFor({state:'attached'});
+    const rings=await el('#movementGuide .aimMarks circle').evaluateAll(nodes=>nodes.map(c=>c.getBoundingClientRect()));
+    assert.ok(rings[0].x<rings[1].x);
+    assert.ok(Math.abs(rings[0].width-rings[0].height)<1);
+    pass('Auto guide starts with a camera pan and a circular destination on a close portrait');
+    await el('#photoMode').click();await el('#quickGuideDialog').waitFor();
+    assert.equal(await el('#quickAuto').getAttribute('aria-checked'),'false');
+    assert.equal(await el('[data-guide-role=camera]').getAttribute('aria-pressed'),'true');
+    await page.addScriptTag({path:createRequire(import.meta.url).resolve('axe-core/axe.min.js')});
+    const issues=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]));
+    assert.deepEqual(issues,[]);
+    await el('[data-guide-role=person]').click();await el('#quickGuideDone').click();
+    await step('position');
+    assert.equal(await el('#movementGuide .aimMarks').count(),0);
+    assert.equal(await el('#tipIcon').textContent(),'←');
+    assert.equal(await el('#photoMode').evaluate(n=>document.activeElement===n),true);
+    pass('Accessible quick controls switch the actor and return focus without enabling automatic release');
+    await page.evaluate(()=>{window.frameDeviceLanguages=['de-DE'];window.dispatchEvent(new Event('languagechange'));});
+    await el('#photoMode').click();
+    assert.equal(await el('#quickGuideTitle').textContent(),'Auto-Guide');
+    await el('[data-guide-role=camera]').click();await el('#quickAuto').click();
+    assert.equal(await el('#quickAuto').getAttribute('aria-checked'),'true');
+    await el('#quickGuideDone').click();await step('pan');
+    await page.evaluate(()=>window.__guideX=.5);await step('portrait');
+    await page.waitForTimeout(2150);
+    assert.equal(await el('#photoDialog').isVisible(),false);
+    assert.equal(await el('#shutter').isEnabled(),true);
+    assert.ok((await el('#tipTitle').innerText()).includes('auslösen'));
+    await el('#photoMode').click();await el('#quickAuto').click();
+    await el('#quickScale').click();await el('#scaleDialog').waitFor();
+    pass('German guide updates live, incomplete pose never auto-fires and cm setup is one tap from the guide');
     await ctx.close();
   }
   assert.deepEqual(errors,[]);

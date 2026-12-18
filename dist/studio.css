@@ -169,3 +169,36 @@ html[data-boot] .viewfinder{--preview-height:min(calc(100vh - 250px),133.333vw);
 #guidedPortrait{max-width:40%;overflow-wrap:anywhere}
 #galleryPages button{margin:0;padding:8px;min-width:80px}
 #holdTime{min-width:76px}
+
+/* Auto guide. One cue on the photo. Secondary controls stay in the mode sheet. */
+.shooting .modeRail #photoMode{min-width:0;max-width:48vw;letter-spacing:0;overflow-wrap:anywhere}
+.modeRail #photoMode[aria-pressed=true]{background:rgba(49,87,237,.25);color:#e1e9ff}
+.modeRail #photoMode[aria-pressed=true]:after{background:#83a6ff}
+.aimMarks,#sceneGuide{filter:drop-shadow(0 1px 2px #0009)}
+.shooting .finder-tip.matched{border-color:#a9c2ffb3;background:rgba(8,18,40,.87)}
+.shooting .finder-tip.matched #tipIcon{background:#fff;color:#1941cc;font-weight:750}
+.guideChoice,.guideOptions{background:#202127;border-radius:20px;margin:12px 0;padding:16px}
+.guideChoice strong{display:block;font-size:.95rem;line-height:1.35;letter-spacing:-.01em}
+.guideChoice .switcher{margin:14px 0 12px;background:#111217;border-radius:16px}
+.guideChoice .switcher button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-width:0;min-height:48px;color:#d9dce6;text-align:center;padding:6px}
+.guideChoice .switcher svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.guideChoice .switcher [aria-pressed=true]{color:white;background:#2c50dc}
+.studioSheet #guideRoleHint,.guideOptions small{display:block;color:#cad0df;font-size:.8125rem;line-height:1.45;margin:0;text-wrap:pretty;word-break:normal}
+:lang(ko) #quickGuideDialog :is(p,small,strong,button){word-break:keep-all;overflow-wrap:anywhere}
+.guideOptions{padding:0 16px}
+.guideOptions button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:none;border:0;padding:12px 0;min-height:58px;font-weight:550}
+.guideOptions button+button{border-top:1px solid #ffffff20}
+.guideOptions small{font-weight:400;margin-top:3px}
+.guideOptions #quickScale span+span{font-size:1.5rem;color:#c1ceff}
+.guideOptions i{flex:none;width:48px;height:28px;border-radius:16px;background:#636774;display:flex;align-items:center;padding:3px}
+.guideOptions i:before{content:'';width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+.guideOptions [aria-checked=true] i{background:#3157ed;justify-content:flex-end}
+#quickGuideDialog .mainAction{margin-top:4px}
+#quickGuideDialog #quickReset{color:#c3d2ff;background:#172040;border-radius:16px}
+@media(max-width:360px){.shooting .modeRail button{padding-inline:6px;min-width:44px}}
+@media(orientation:landscape) and (max-height:600px){.shooting .modeRail #photoMode{max-width:96px}}
+@media(orientation:portrait){
+  .shooting:not([data-frame=full]) .finder-tip.inSky[aria-expanded=false]{top:10px;bottom:auto}
+  .shooting:not([data-frame=full]) .modeRail{margin-bottom:30px}
+  .shooting:not([data-frame=full]) .camera-actions{margin-top:108px}
+}

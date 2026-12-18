@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v18 · Auto guide
+
+- Start with one camera cue and show the pan target in viewfinder coordinates. Switch who moves, set scale or opt into voice and automatic release from the central shooting control.
+- Adapt to the visible crop. Hold the selected third through motion, support manual close portraits and recognize natural pocket poses. Keep the original tracking and manual controls.
+- Verify the path from pan to manual review with the real bundled model on simulated input. [Evidence and limits](docs/reports/AUTO-GUIDE-V18.ko.md).
+- Refresh the three store drafts and validate UTF-8 keyword byte lengths. The native version and gallery schema are unchanged.
+
 ## Web v17 · Camera startup
 
 - Isolate blink detection from the viewfinder and pose worker. Use CPU inference on browsers without worker support and scale only the analysis copy.

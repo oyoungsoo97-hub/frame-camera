@@ -1,0 +1,104 @@
+// The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
+import {clamp,relaxedPocket} from './coach.js?v=18';
+import {personVisible,recommendPose} from './live-coach.js?v=18';
+import {canAutoShoot} from './photo-analysis.js?v=18';
+
+const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
+  (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
+const visible=(p,ids)=>ids.every(i=>seen(p,i));
+
+// Prefer a usable composition to asking a portrait subject to show their feet.
+// Lock on the first observation. A missing ankle must not switch modes mid-step.
+export function planFrame(last,p,scene,now){
+  if(!personVisible(p)){
+    if(last&&now-last.seenAt<850)return {...last,pending:null};
+    return null;
+  }
+  const body=visible(p,[23,24]),feet=body&&visible(p,[27,28]);
+  const crop=!body?'close':feet?'standing':'waist';
+  const keep=last&&now-last.seenAt<850;
+  if(keep){
+    if(last.crop===crop)return {...last,seenAt:now,pending:null};
+    const pending=last.pending?.crop===crop?last.pending:{crop,since:now};
+    if(now-pending.since<650)return {...last,seenAt:now,pending};
+  }
+  // A tilt changes the position of the shoes, but not the subject's scale.
+  const head=p[0].y-.8*Math.abs((p[11].y+p[12].y)/2-p[0].y);
+  const height=feet?Math.max(p[27].y,p[28].y)-head:0;
+  const style=feet?(height>.73?'full':'travel'):'portrait';
+  const targetX=crop==='close'||!scene?.meaningful||!Number.isFinite(scene.targetX)
+    ? .5 : clamp(scene.targetX,1/3,2/3);
+  return {style,crop,targetX,seenAt:now,pending:null};
+}
+
+// A relaxed stance that already works should not prompt a new pose just
+// because ankles became visible. Explicit moods and poses keep their own rules.
+export function automaticPose(p,style,options){
+  if(options.mood==='natural'&&!options.lightIssue&&style!=='seated'&&visible(p,[11,12,13,14,15,16,23,24])){
+    const shoulder=(p[11].y+p[12].y)/2,hip=(p[23].y+p[24].y)/2;
+    if(relaxedPocket(p,options.aspect)||(hip-shoulder>.08&&Math.min(p[15].y,p[16].y)>shoulder+.75*(hip-shoulder)))
+      return {id:'relax',reason:'A relaxed pose leaves attention on you and the background.'};
+  }
+  return recommendPose(p,style,options);
+}
+
+// In the default camera, unobservable hands must neither block a well-framed
+// manual photo nor count as a pose match for hands-free capture.
+export function visiblePoseCue(cue,p,pose){
+  if(!['pose','ready'].includes(cue?.kind)||pose==='step'||visible(p,[13,14,15,16]))return cue;
+  return {...cue,ready:false,kind:'framed',score:null,arrow:'✓',joint:null,
+    instruction:'Framing looks good. Tap the shutter.',detail:'Show both arms for pose guidance or take this photo now.',
+    metrics:cue.metrics.filter(m=>m.label!=='Pose')};
+}
+
+// Portrait framing needs only face and shoulder observations. No inferred hips,
+// centimeter estimates or automatic releases on an incomplete body observation.
+export function closePortrait(p){
+  if(!personVisible(p)||!visible(p,[0,11,12])||visible(p,[23,24]))return null;
+  const x=p[0].x,y=p[0].y,shoulderY=(p[11].y+p[12].y)/2;
+  const span=shoulderY-y,width=Math.abs(p[11].x-p[12].x);
+  if(span<.06||width<.1)return null;
+  const dx=.5-x,dy=.36-y;
+  const cue={detected:true,portraitOnly:true,ready:false,metrics:[],adjustments:null,
+    center:x,bodyCenter:shoulderY,metric:null,detail:'Keep the face and both shoulders visible.'};
+  if(y-.85*span<.025||width>.88)return {...cue,kind:'distance',arrow:'−',instruction:'Move the camera back slowly.'};
+  if(Math.abs(dx)>.055)return {...cue,kind:'position',arrow:dx>0?'→':'←',
+    instruction:dx>0?'Move the person right.':'Move the person left.',guideOffset:{x:dx,y:0}};
+  if(Math.abs(dy)>.065)return {...cue,kind:'vertical',arrow:dy>0?'↑':'↓',
+    instruction:dy>0?'Tilt up a little.':'Tilt down a little.',guideOffset:{x:0,y:dy}};
+  return {...cue,kind:'portrait',arrow:'✓',instruction:'Portrait framed. Tap the shutter.',
+    detail:'Only face and shoulders are in view. Use the shutter for this portrait.'};
+}
+
+export function guideCue(cue,{mirror=false,movePerson=false,calibrated=false,auto=false,bestShot=false,quality=null,now=0}={}){
+  if(!cue?.detected||cue.kind==='light')return cue;
+  if(cue.ready){
+    // A geometrically good shot and a safe automatic release are different states.
+    if(auto&&bestShot&&!canAutoShoot(true,quality,now)){
+      const fresh=quality&&now-quality.at<1000&&now-(quality.eyeAt??quality.at)<1000;
+      const instruction=!fresh||quality.eyes==='unknown'?'Show your eyes or tap the shutter.':
+        quality.eyes==='closed'?'Open your eyes.':'Hold the phone steady.';
+      return {...cue,kind:'steady',ready:false,arrow:'◎',instruction,detail:'Auto capture waits for clear, open eyes and a steady frame.'};
+    }
+    return {...cue,instruction:auto?'Hold that pose.':'Looks good. Tap the shutter.',arrow:'✓'};
+  }
+  const a=cue.adjustments;
+  if(cue.kind==='position'&&!movePerson&&!calibrated&&!cue.metric){
+    const dx=cue.guideOffset?.x??a?.lateral?.delta;
+    if(!Number.isFinite(dx)||!dx)return cue;
+    const right=mirror?dx>0:dx<0;
+    return {...cue,kind:'pan',actor:'MOVE THE CAMERA',arrow:right?'→':'←',
+      instruction:right?'Pan right a little.':'Pan left a little.',
+      detail:'Turn the phone until the dot meets the ring. Keep the person still.',guideOffset:{x:dx,y:0}};
+  }
+  if(cue.kind==='vertical'&&a?.vertical?.available)return {...cue,guideOffset:{x:0,y:a.vertical.delta}};
+  return cue;
+}
+
+// Store only normalized screen geometry. Both marks move down together to avoid the face.
+export function sight(cue){
+  const shift=cue?.guideOffset;
+  if(!shift||!['pan','vertical'].includes(cue.kind)||![cue.center,cue.bodyCenter,shift.x,shift.y].every(Number.isFinite))return null;
+  const x=clamp(cue.center,.055,.945),y=clamp(cue.bodyCenter,.3,.665);
+  return {x,y,tx:clamp(x+shift.x,.055,.945),ty:clamp(y+shift.y,.19,.725)};
+}

@@ -9,7 +9,8 @@ for(const lang of ['de-DE','en-US','ko-KR']){
  const data=await read(`store/metadata/${lang}.json`);
  for(const [key,max] of Object.entries({name:30,subtitle:30,short_description:80,keywords:100,promotional_text:170,description:4000})){
   assert.equal(typeof data[key],'string',`${lang}.${key}`);
-  assert(data[key].length>0&&[...data[key]].length<=max,`${lang}.${key} exceeds limit`);
+  const size=key==='keywords'?Buffer.byteLength(data[key],'utf8'):[...data[key]].length;
+  assert(size>0&&size<=max,`${lang}.${key} exceeds limit`);
  }
 }
 for(const path of ['dist/privacy.html','dist/support.html','ios/App/App/PrivacyInfo.xcprivacy'])assert((await stat(path)).size>0);

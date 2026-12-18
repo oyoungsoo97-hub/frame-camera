@@ -2,21 +2,23 @@
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
-한 사람을 찍을 때 **누가 어느 쪽으로 움직여야 할지** 카메라 화면에서 알려 줍니다. 구도와 자세가 맞으면 직접 셔터를 누르거나 선택한 시간 동안 자세를 유지해 자동 촬영할 수 있습니다.
+**친구에게 폰을 건네 보세요.** 자동 가이드가 카메라를 어디로 돌릴지, 언제 찍으면 좋은지 한 번에 한 가지씩 알려 줍니다. 파란 점을 흰 원에 맞추고 촬영 신호가 뜨면 셔터를 누르세요.
 
-**[FRAME v17 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=17)** · 네이티브 2.2.0 (20200) 검증 후보
+**[FRAME v18 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=18)** · 네이티브 2.2.0 (20200) 검증 후보
+
+셔터 위 **자동 가이드**에서 좌우로 움직일 사람, cm 기준, 음성 안내와 자동 촬영을 고를 수 있습니다. 얼굴과 양쪽 어깨만 보이면 직접 찍도록 안내합니다. [설계와 검증](docs/reports/AUTO-GUIDE-V18.ko.md)
 
 첫 눈 감지와 포즈 분석을 분리했습니다. 카메라 권한을 기다리는 동안 줌·비율·필름을 선택할 수 있고 첫 영상부터 촬영할 수 있습니다. [시작 성능 측정](docs/reports/launch-v17.json)
 
 [변경 사항](docs/RELEASE-v2.2.0.md) · [한국어 검증 보고서](docs/reports/CAMERA-V16-QA.md) · [전체 테스트 기록](docs/reports/v16/) · [스토어 준비](store/README.md)
 
 <p align="center">
-  <img src="docs/reports/v16/camera-ko.png" width="30%" alt="FRAME · 실시간 이동 안내">
-  <img src="docs/reports/v16/settings-coach.png" width="30%" alt="FRAME · 코치 설정">
-  <img src="docs/reports/v16/settings-camera.png" width="30%" alt="FRAME · 카메라 설정">
+  <img src="docs/reports/v18/01-pan-small.png" width="31%" alt="방향 안내">
+  <img src="docs/reports/v18/02-ready-small.png" width="31%" alt="촬영 준비 완료">
+  <img src="docs/reports/v18/03-captured-small.png" width="31%" alt="촬영 결과">
 </p>
 
-*가상 카메라로 촬영한 v16 안내 화면과 코치·카메라 설정입니다. 실기기 촬영 검증과 출시 서명은 남아 있습니다.*
+*가상 카메라에서 방향 안내, 촬영 준비, 직접 촬영 결과를 확인했습니다. 실기기와 출시 서명은 아직 검증하지 않았습니다.*
 
 ## 귀 옆에 손을 두는 전신 사진 찍기
 
@@ -44,7 +46,7 @@ v16에서는 로직 테스트 138건과 헤드리스 Chromium·WebKit 각 71건�
 
 [촬영 방식 조사](docs/CAMERA-LANDSCAPE.ko.md) · [필름 색감 연구](docs/FILM-RESEARCH.ko.md) · [이전 버전](CHANGELOG.md) · [기존 공개 웹앱](https://oyoungsoo97-hub.github.io/frame-camera/) · [이전 2.1 빌드](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-v16에서 v17로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
+v16에서 v18로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
 
 ## 제공하는 형식
 

@@ -1,14 +1,14 @@
-import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=17';
-import {photoBase,cropPhoto} from './film-process.js?v=17';
-import {cropRect,styles,poses} from './coach.js?v=17';
-import {filmById,applyFilmPixels} from './film-engine.js?v=17';
-import {printStory} from './prints.js?v=17';
+import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=18';
+import {photoBase,cropPhoto} from './film-process.js?v=18';
+import {cropRect,styles,poses} from './coach.js?v=18';
+import {filmById,applyFilmPixels} from './film-engine.js?v=18';
+import {printStory} from './prints.js?v=18';
 
 const $=q=>document.querySelector(q);
 const all=q=>[...document.querySelectorAll(q)];
 const uid=()=>crypto.randomUUID?.()??Date.now().toString(36);
 
-export function shootModes({state,room,showView,selectRatio,openDialog,frameCanvas,updateAnalysis,renderPoses,selectStyle,
+export function shootModes({state,room,openQuickGuide,showView,selectRatio,openDialog,frameCanvas,updateAnalysis,renderPoses,selectStyle,
   setAutoCoach,syncCoachSettings,savePrefs,toast,savePrint,getFullPhoto}){
   let pass=null,story=null,previous=null,side=.5,reference,proof=null,proofUrl,renderId=0;
   const status=$('#shootStatus'),ghost=$('#ghost'),anchor=$('#anchor'),preview=$('#passImage');
@@ -169,7 +169,7 @@ export function shootModes({state,room,showView,selectRatio,openDialog,frameCanv
     $('#sequences').append(button);
   }
   $('#endStory').onclick=()=>{end();storySheet.close();};
-  $('#photoMode').onclick=()=>{if(!state.busy)end();};
+  $('#photoMode').onclick=()=>{if(!state.busy){if(previous)end();else openQuickGuide();}};
   $('#passMode').onclick=setupPass;$('#storyMode').onclick=setupStory;
   status.onclick=()=>pass?setupPass():setupStory();
   function groupOf(photo){

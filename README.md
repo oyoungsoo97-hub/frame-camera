@@ -2,21 +2,23 @@
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
-FRAME hilft dir, eine Person zu fotografieren. Die Kamera zeigt, **wer sich wohin bewegen soll und wie weit**. Sobald Bildausschnitt und Pose passen, kannst du selbst auslösen oder die Aufnahmeautomatik nutzen.
+**Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-**[FRAME Web v17 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=17)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v18 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=18)** · Native Testversion 2.2.0 (20200)
+
+Tippe über dem Auslöser auf **Auto-Guide**. Wähle, wer sich seitlich bewegt, richte cm-Angaben ein oder aktiviere Sprachhinweise und automatisches Auslösen. Sind nur Gesicht und Schultern sichtbar, löst du selbst aus. [Konzept und Tests auf Koreanisch](docs/reports/AUTO-GUIDE-V18.ko.md)
 
 Augenerkennung und Posenerkennung laufen getrennt. Zoom, Bildformat und Film lassen sich schon vor der Kamerafreigabe wählen. Sobald die Vorschau läuft, kannst du auslösen. [Messwerte zum Start](docs/reports/launch-v17.json)
 
 [Änderungen](docs/RELEASE-v2.2.0.md) · [Prüfprotokolle](docs/reports/v16/) · [Store-Vorbereitung](store/README.md)
 
 <p align="center">
-  <img src="docs/reports/v16/camera-de.png" width="30%" alt="FRAME · Bewegungsrichtung">
-  <img src="docs/reports/v16/settings-coach.png" width="30%" alt="FRAME · Coach-Einstellungen">
-  <img src="docs/reports/v16/settings-camera.png" width="30%" alt="FRAME · Kameraeinstellungen">
+  <img src="docs/reports/v18/01-pan-small.png" width="31%" alt="Schwenkrichtung">
+  <img src="docs/reports/v18/02-ready-small.png" width="31%" alt="Bereit zur Aufnahme">
+  <img src="docs/reports/v18/03-captured-small.png" width="31%" alt="Ergebnis">
 </p>
 
-*Bewegungshinweis und Einstellungen in einem simulierten Kameratest. Die Tests auf echten Geräten und die Signierung stehen noch aus.*
+*Schwenkrichtung, Aufnahmebereitschaft und Ergebnis mit einer simulierten Kamera. Gerätetests und Signierung stehen noch aus.*
 
 ## Ein Porträt mit Anleitung aufnehmen
 
@@ -43,7 +45,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v17 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v18 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

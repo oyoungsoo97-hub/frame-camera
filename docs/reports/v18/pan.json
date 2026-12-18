@@ -1,0 +1,86 @@
+[
+  {
+    "engine": "chromium",
+    "offset": 0,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.025,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.05,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.075,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.094,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.1,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "chromium",
+    "offset": 0.097,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.025,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.05,
+    "step": "pan",
+    "cue": "카메라를 오른쪽으로 살짝 돌리세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.075,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.094,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.1,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  },
+  {
+    "engine": "webkit",
+    "offset": 0.097,
+    "step": "ready",
+    "cue": "좋아요. 지금 찍으세요."
+  }
+]

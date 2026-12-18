@@ -1,24 +1,25 @@
-import {darkroom,develop} from './darkroom.js?v=17';
-import {filmById} from './film-engine.js?v=17';
-import {encodePNG,decodePhoto} from './film-process.js?v=17';
-import {photoFile,archive} from './prints.js?v=17';
-import {shootModes} from './shoot.js?v=17';
-import {advanceHold,captureFrames} from './capture-session.js?v=17';
-import {makeStill,takeStill} from './still.js?v=17';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=17';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=17';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=17';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=17';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=17';
-import {withDeadline} from './camera-session.js?v=17';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=17';
-import {EyeCheck} from './eye-check.js?v=17';
-import {frameSize} from './pose-runner.js?v=17';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=17';
-import {settleComposition,recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=17';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=17';
-import {SessionDiagnostics} from './diagnostics.js?v=17';
-import {beginCamera} from './startup.js?v=17';
+import {darkroom,develop} from './darkroom.js?v=18';
+import {filmById} from './film-engine.js?v=18';
+import {encodePNG,decodePhoto} from './film-process.js?v=18';
+import {photoFile,archive} from './prints.js?v=18';
+import {shootModes} from './shoot.js?v=18';
+import {advanceHold,captureFrames} from './capture-session.js?v=18';
+import {makeStill,takeStill} from './still.js?v=18';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=18';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=18';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=18';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=18';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=18';
+import {withDeadline} from './camera-session.js?v=18';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=18';
+import {EyeCheck} from './eye-check.js?v=18';
+import {frameSize} from './pose-runner.js?v=18';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=18';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=18';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=18';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=18';
+import {SessionDiagnostics} from './diagnostics.js?v=18';
+import {beginCamera} from './startup.js?v=18';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -58,14 +59,15 @@ function selectPose(id,automatic=false){
   state.readySince=0;state.autoLatched=false;renderPoses();updateAnalysis();savePrefs();
 }
 function activeStyle(){return {...styles[state.style],x:state.targetX??styles[state.style].x};}
-function selectStyle(id,automatic=false){
+function selectStyle(id,automatic=false,fromPlanner=false){
   if(!automatic){shoot.end();setAutoCoach(false);}
   state.style=id;state.targetX=null;state.readySince=0;state.autoLatched=false;
   $$('[data-style]').forEach(b=>{b.classList.toggle('active',b.dataset.style===id);b.setAttribute('aria-pressed',String(b.dataset.style===id));});
   $('#styleDescription').textContent=styles[id].description;$('#photoType').textContent={travel:'TRAVEL PORTRAIT',full:'FULL BODY',portrait:'PORTRAIT',seated:'SEATED PORTRAIT'}[id];
   if(id==='seated'&&!poses.find(p=>p.id===state.pose)?.seated){state.pose='sit';clearCalibration();renderPoses();}
   if(id!=='seated'&&poses.find(p=>p.id===state.pose)?.seated){state.pose='relax';renderPoses();}
-  if(id==='portrait'&&state.pose==='step'){state.pose='relax';renderPoses();}updateAnalysis();savePrefs();
+  if(id==='portrait'&&state.pose==='step'){state.pose='relax';renderPoses();}
+  if(!fromPlanner){updateAnalysis();savePrefs();}
 }
 function savePrefs(){if(shoot.active())return;try{localStorage.setItem('frame-settings',JSON.stringify({cameraFirstVersion:3,style:state.style,pose:state.pose,pack:state.pack,grid:state.grid,bodyTracking:state.bodyTracking,poseCoaching:state.poseCoaching,poseGuide:state.poseGuide,mood:state.mood}));}catch{}}
 function showView(name){if(name!=='studio')setFocus(false);state.view=name;document.body.dataset.view=name;room.refresh();['studio','poses','gallery'].forEach(v=>$('#'+v+'View').hidden=v!==name);$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('#pageLabel').textContent={studio:'Studio',poses:'Pose library',gallery:'Gallery'}[name];if(state.stream)state.stream.getVideoTracks().forEach(t=>t.enabled=name==='studio');state.readySince=0;if(name==='gallery'){galleryPage=0;renderGallery();}else{renderToken++;selection++;}window.scrollTo({top:0,behavior:'instant'});if(name==='studio'){setFocus(true);requestAnimationFrame(updateAnalysis);}}
@@ -104,12 +106,13 @@ function calibrate(event){
     const context=calibrationContext();
     const visible=projectLandmarks(state.raw,context.width,context.height,finder.clientWidth,finder.clientHeight,state.mode==='camera'&&state.mirror,state.softwareZoom);
     state.calibration=createCalibration({heightCm:$('#heightCm').value,distanceM:$('#distanceM').value,raw:state.raw,visible,context,allowHeightOnly:true});
-    state.metricLostAt=0;state.readySince=0;syncCalibrationUi();$('#scaleDialog').close();updateAnalysis();
+    state.guideRole=null;state.cueMemory=null;state.metricLostAt=0;state.readySince=0;syncCalibrationUi();$('#scaleDialog').close();updateAnalysis();
     toast(state.mode==='demo'?'Demo scale set. All distances are hypothetical estimates.':state.calibration.distanceMeters===null?'Height set. Sideways estimates use cm. Add distance for forward/backward estimates.':'Scale set. Movement estimates now use cm and m.');
   }catch(error){$('#scaleError').textContent=error.message;const field=/height/.test(error.message)?$('#heightCm'):/distance/.test(error.message)?$('#distanceM'):null;if(field){field.setAttribute('aria-invalid','true');field.focus();}}
 }
 function setSource(mode){
   if(mode!==state.mode&&shoot.active())shoot.end();
+  if(mode!==state.mode)state.composition=null;
   if(mode!=='upload')state.importedFile=null;
   if(mode==='demo'){sample.src='assets/demo-portrait.jpg';sample.alt='Example portrait of a person standing on a seaside promenade';}
   if(mode==='idle'){
@@ -150,7 +153,7 @@ async function analyzeImage(){
   }catch(e){if(epoch===state.epoch&&state.mode!=='camera')modelError(e);}
 }
 function drawGuide(){
-  if(!state.poseCoaching||!state.poseGuide||state.mode==='idle'||(state.mode==='camera'&&!state.result?.detected)){$('#targetGuide').innerHTML='';$('#targetLabel').hidden=true;return;}
+  if(!state.poseCoaching||!state.poseGuide||state.result?.portraitOnly||state.mode==='idle'||(state.mode==='camera'&&!state.result?.detected)){$('#targetGuide').innerHTML='';$('#targetLabel').hidden=true;return;}
   const s=activeStyle(),cx=s.x*300;
   const top=s.top*400,bottom=(s.top+s.height)*400;
   const height=bottom-top;
@@ -164,7 +167,26 @@ function updateAnalysis(){
   let projected=null;
   if(state.raw){const sw=state.mode==='camera'?video.videoWidth:sample.naturalWidth,sh=state.mode==='camera'?video.videoHeight:sample.naturalHeight;if(sw&&sh)projected=projectLandmarks(state.raw,sw,sh,finder.clientWidth,finder.clientHeight,state.mode==='camera'&&state.mirror,state.softwareZoom);}
   state.projected=projected;
-  const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:finder.clientWidth/finder.clientHeight}),context=calibrationContext();
+  const guided=state.autoCoach&&!shoot.active()&&['camera','demo'].includes(state.mode);
+  const automatic=guided&&state.poseSource==='auto'&&!state.calibration;
+  if(automatic){
+    const previous=state.composition;
+    // Mask the detected person before choosing a third for this shot.
+    if(!previous&&personVisible(projected)){
+      try{state.scene=sampleScene();}catch{} // pose guidance can operate without a frame readback
+    }
+    const plan=state.composition=planFrame(previous,projected,state.scene,performance.now());
+    if(plan&&(!previous||plan.targetX!==previous.targetX||plan.crop!==previous.crop||plan.style!==state.style)){
+      selectStyle(plan.style,true,true);state.targetX=plan.targetX;
+      state.cueMemory=null;state.posePlan=null;
+      if(state.poseCoaching){
+        state.pose=automaticPose(projected,state.style,{mood:state.mood,aspect:finder.clientWidth/finder.clientHeight,lightIssue:state.scene?.lightIssue}).id;
+        renderPoses();
+      }
+    }
+  }
+  const close=automatic&&closePortrait(projected);
+  const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:finder.clientWidth/finder.clientHeight,natural:automatic&&state.mood==='natural'}),context=calibrationContext();
   if(state.calibration&&!sameCamera(state.calibration,context))clearCalibration('Camera or zoom changed. Set cm / m again.');
   if(state.calibration&&!base.detected){if(!state.metricLostAt)state.metricLostAt=performance.now();else if(performance.now()-state.metricLostAt>1000)clearCalibration('Tracking lost. Set cm / m again for this person.');}else state.metricLostAt=0;
   const measurement=estimateMetricGuide(base,state.raw,state.calibration,context,state.style,finder.clientWidth/finder.clientHeight);
@@ -176,13 +198,38 @@ function updateAnalysis(){
   if(state.mode==='camera'&&!base.detected){state.result=personVisible(projected)?{...base,actor:'MOVE THE CAMERA',arrow:'−',instruction:'Step back to include your face and hips.',detail:'A person is visible. Show more of the body for position and pose guidance.'}:sceneryCue(state.scene);state.lastPoseSeen=0;}
   if(base.kind==='pose'){const joint=jointCue(projected,state.pose,metric,finder.clientWidth/finder.clientHeight);if(joint)state.result={...state.result,joint,instruction:joint.instruction,detail:joint.detail};}
   if(base.detected&&state.scene?.lightIssue){state.result={...state.result,kind:'light',ready:false,actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};}
+  if(close&&!state.scene?.lightIssue)state.result=close;
+  if(automatic&&state.poseCoaching&&state.mood==='natural')
+    state.result=visiblePoseCue(state.result,projected,state.pose);
+  if(guided){
+    const person=state.guideRole==='person'||(!state.guideRole&&!!state.calibration);
+    if(!person&&state.result.kind==='position')state.result.metric=null;
+    state.result=guideCue(state.result,{mirror:state.mode==='camera'&&state.mirror,movePerson:person,auto:state.mode==='camera'&&state.auto,
+      bestShot:state.bestShot,quality:state.quality,now:performance.now()});
+  }
   state.result=shoot.guide(state.result);
   if(state.auto&&state.mode==='camera'&&state.result.ready)state.result={...state.result,detail:holdText(state.bestShot?'Hold still with eyes open for 2 seconds.':'Hold your position for 2 seconds.')};
   renderLiveContext();if(state.style==='seated'&&!metric&&(base.kind==='distance'||base.kind==='position'))state.result.detail='Use the arrow and outline. Standing-height calibration does not apply to seated poses.';drawGuide();drawSkeleton(projected);renderResult(state.result);
 }
 function drawMovement(r){
   const layer=$('#movementGuide'),hud=$('#movementHud');
-  layer.innerHTML='';hud.hidden=!state.guide||!r?.adjustments;
+  const aim=sight(r);
+  if((!state.guide||(!aim&&!r?.adjustments))&&layer.childElementCount)layer.replaceChildren();
+  hud.hidden=!state.guide||!r?.adjustments;
+  if(aim&&state.guide){
+    // Use real CSS pixels in this layer. A circle stays round in every crop.
+    hud.hidden=true;
+    const w=finder.clientWidth,h=finder.clientHeight;
+    if(!w||!h)return;
+    const x=aim.x*w,y=aim.y*h,tx=aim.tx*w,ty=aim.ty*h;
+    const gap=Math.hypot(tx-x,ty-y),radius=clamp(gap*.4,8,16);
+    layer.innerHTML=`<g transform="scale(${300/w} ${400/h})" class="aimMarks" fill="none">
+      <path d="M${x} ${y} L${tx} ${ty}" stroke="white" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+      <circle cx="${tx}" cy="${ty}" r="${radius}" stroke="#fff" stroke-width="3" fill="#06091636"/>
+      <circle cx="${x}" cy="${y}" r="6" stroke="#fff" stroke-width="2" fill="#3157ed"/>
+    </g>`;
+    return;
+  }
   if(!state.guide||!r?.adjustments)return;
   const {lateral:l,depth:d,vertical:v}=r.adjustments,s=activeStyle();
   const m=r.metric;
@@ -191,7 +238,7 @@ function drawMovement(r){
   const x=clamp(r.center,.06,.94)*300,tx=s.x*300,y=clamp(r.bodyCenter,.32,.60)*400;
   const arrows=[];
   if(r.joint){const {from:a,to:b}=r.joint;arrows.push(`<circle cx="${a.x*300}" cy="${a.y*400}" r="6" fill="#3157ed"/><path d="M${a.x*300} ${a.y*400}L${b.x*300} ${b.y*400}"/><circle cx="${b.x*300}" cy="${b.y*400}" r="8" stroke-dasharray="2 3"/>`);}
-  if(!l.aligned){
+  if(!l.aligned&&r.kind==='position'){
     const sign=l.delta>0?1:-1;
     arrows.push(`<circle cx="${x}" cy="${y}" r="4" fill="#fff"/><path d="M${x} ${y}H${tx}"/><path d="M${tx-sign*7} ${y-6}L${tx} ${y}l${-sign*7} 6"/><path d="M${tx} ${y-19}v38" stroke-dasharray="3 3" stroke-width="1.2"/>`);
   }
@@ -214,15 +261,23 @@ function drawSkeleton(p){
 function renderResult(raw){
   state.cueMemory=settleCue(state.mode==='camera'?state.cueMemory:null,raw,performance.now());
   const r=state.cueMemory.current,instruction=r.instruction;
-  const actor=r.kind==='position'&&state.pose==='wave'&&state.poseCoaching&&state.poseGuide?'Move the person · Hand by your ear':r.kind==='ready'&&state.auto?holdText('Auto capture · Hold for 2 seconds'):{match:'Match the background',stand:'Move the person',position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
+  const actor=r.kind==='framed'?'Ready to shoot':r.kind==='pan'?'Move the camera':r.kind==='steady'?'Auto capture':r.kind==='portrait'?'Portrait':r.kind==='position'&&state.pose==='wave'&&state.poseCoaching&&state.poseGuide?'Move the person · Hand by your ear':r.kind==='ready'&&state.auto&&state.mode==='camera'?holdText('Auto capture · Hold for 2 seconds'):{match:'Match the background',stand:'Move the person',position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
   writer.text($('#instruction'),instruction);writer.text($('#instructionDetail'),r.detail);writer.text($('#tipTitle'),instruction);writer.text($('#tipIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#instructionIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#tipWho'),actor);
   writer.text($('#tipDetail'),r.metric&&(r.kind==='position'||(r.kind==='distance'&&Number.isFinite(r.metric.depth)))?(state.mode==='demo'?'Demo estimate · hypothetical height & distance':'Estimate · keep zoom and posture unchanged'):r.detail);
   const announcement=actor+'. '+instruction,now=performance.now();
   if(now-state.lastAnnouncementAt>2000&&state.lastAnnouncement!==announcement){writer.text($('#guidanceAnnouncement'),announcement);state.lastAnnouncement=announcement;state.lastAnnouncementAt=now;}
   syncCueAction();
-  drawMovement(r);
+  drawMovement(raw.kind===r.kind&&raw.arrow===r.arrow?raw:r);
+  const aligned=raw.ready||raw.kind==='portrait'||raw.kind==='framed';
+  if(finder.dataset.guideStep!==raw.kind)finder.dataset.guideStep=raw.kind;
+  const tip=$('#finderTip');
+  tip.classList.toggle('matched',aligned);
+  // Only move the compact cue to the top if there is enough sky above the head.
+  const slack=Number.isFinite(raw.head)?raw.head*finder.clientHeight-tip.offsetHeight:0;
+  tip.classList.toggle('inSky',state.mode==='camera'&&state.autoCoach&&raw.foot>.78&&
+    slack>(tip.classList.contains('inSky')?16:28));
   writer.html($('#metrics'),(r.metrics.length?r.metrics:[{label:'Position',value:null},{label:'Framing',value:null},{label:'Pose',value:null}]).map(m=>`<div class="metric"><div class="metric-label"><span>${m.label}</span><b>${m.value===null?'—':m.value+'%'}</b></div><div class="metric-bar"><span style="width:${m.value??0}%"></span></div></div>`).join(''));
-  finder.classList.toggle('ready',raw.ready);$('#shutter').classList.toggle('ready',raw.ready);
+  finder.classList.toggle('ready',aligned);$('#shutter').classList.toggle('ready',aligned);
   if(state.mode==='camera'&&state.view==='studio'&&!state.lensBusy&&!document.querySelector('dialog[open]')){
     const now=performance.now();
     if(state.voice&&instruction!==state.lastSpoken&&now-state.lastSpeechAt>6000){speak(instruction+'. '+r.detail);state.lastSpoken=instruction;state.lastSpeechAt=now;}
@@ -232,8 +287,8 @@ function renderResult(raw){
     state.readySince=hold.since??0;
     state.lastReadyCheck=now;
     if(hold.fire){state.autoLatched=true;capture(false);}
-    if(!raw.ready){if(!state.missingSince)state.missingSince=now;if(now-state.missingSince>1000)state.autoLatched=false;}
-    if(raw.ready)state.missingSince=0;
+    if(!raw.ready&&raw.kind!=='steady'){if(!state.missingSince)state.missingSince=now;if(now-state.missingSince>1000)state.autoLatched=false;}
+    if(raw.ready||raw.kind==='steady')state.missingSince=0;
   } else state.readySince=0;
   renderHold();
 }
@@ -750,8 +805,12 @@ function renderQuality(){
   $('#qualityBadge').textContent=state.mode!=='camera'?(state.mode==='demo'?'Demo preview':'Photo preview'):!state.bestShot?'Single shot':state.faceStatus==='loading'?'Loading eye check…':q?.eyes==='closed'?'Blink · wait':q?.eyes==='open'?q.motion!==null&&q.motion<7?'Eyes open · steady':'Eyes open · hold steady':state.faceStatus==='error'?'Eye check unavailable':'Keep the face visible';
   $('#autoQualityHint').textContent=!state.bestShot?'Auto capture waits for an aligned pose.':state.faceStatus==='error'?'Eye checks unavailable. Use the shutter, or disable Best of 3 for pose-only auto capture.':'Auto waits for alignment, open eyes and a steady frame. If the face is too small, use the shutter.';
 }
+function sampleScene(){
+  const c=frameCanvas(180),ctx=c.getContext('2d',{willReadFrequently:true});
+  return analyzeScene(ctx.getImageData(0,0,c.width,c.height),state.projected);
+}
 function refreshScene(){
-  try{const c=frameCanvas(180),ctx=c.getContext('2d',{willReadFrequently:true});state.scene=analyzeScene(ctx.getImageData(0,0,c.width,c.height),state.projected);autoCompose();renderScene();renderLiveContext();}catch{state.scene=null;renderScene();}
+  try{state.scene=sampleScene();autoCompose();renderScene();renderLiveContext();}catch{state.scene=null;renderScene();}
 }
 function renderScene(){
   const r=state.scene;$('#sceneSummary').textContent=r?.summary??'Start the camera or try the demo.';$('#sceneReason').textContent=r?.reason??'Find a quieter background and a balanced frame.';
@@ -762,25 +821,31 @@ function openScene(event){refreshScene();openDialog($('#sceneDialog'),event?.cur
 function applyScene(){
   const r=state.scene;if(!r)return;const seated=state.style==='seated';selectStyle(seated?'seated':r.style);state.targetX=r.targetX;state.readySince=0;updateAnalysis();$('#sceneDialog').close();toast('Suggested framing applied. Follow the updated outline.');
 }
-function setAutoCoach(on){state.autoCoach=on;state.composition=null;$('#autoCoachBtn').setAttribute('aria-pressed',String(on));}
+function setAutoCoach(on){
+  state.autoCoach=on;state.composition=null;state.cueMemory=null;
+  $('#autoCoachBtn').setAttribute('aria-pressed',String(on));
+  $('#photoMode').textContent=on?'Auto guide':'Photo';
+}
 function autoCompose(){
   if(shoot.active())return;
   if(state.mode!=='camera'||!state.scene)return;
-  if(state.poseCoaching&&state.poseSource==='auto'&&state.result?.detected){const candidate=recommendPose(state.projected,state.style,{mood:state.mood,lightIssue:state.scene.lightIssue});state.posePlan=settlePose(state.posePlan,candidate,performance.now());if(state.posePlan.id&&state.posePlan.id!==state.pose)selectPose(state.posePlan.id,true);if(state.posePlan.reason)writer.text($('#poseReason'),state.posePlan.reason);}
-  if(!state.autoCoach)return;
-  const person=!!state.result?.detected;
-  state.composition=settleComposition(state.composition,state.scene,person,performance.now());
-  if(!state.composition.locked||state.composition.applied)return;
-  const plan=state.composition;
-  if(person){selectStyle(plan.style,true);state.targetX=plan.targetX;state.posePlan=null;}
-  state.composition={...plan,applied:true};updateAnalysis();
+  if(state.poseCoaching&&state.poseSource==='auto'&&state.result?.detected){const candidate=(state.autoCoach?automaticPose:recommendPose)(state.projected,state.style,{mood:state.mood,aspect:finder.clientWidth/finder.clientHeight,lightIssue:state.scene.lightIssue});state.posePlan=settlePose(state.posePlan,candidate,performance.now());if(state.posePlan.id&&state.posePlan.id!==state.pose)selectPose(state.posePlan.id,true);if(state.posePlan.reason)writer.text($('#poseReason'),state.posePlan.reason);}
+
 }
 function renderLiveContext(){
   const scene=state.scene;
   $('#liveSceneLabel').textContent=state.mode==='camera'?(personVisible(state.projected)?'Person + background':'Scenery + light'):state.mode==='idle'?'Automatic scene guidance':state.mode==='demo'?'Demo preview':'Photo preview';
   $('#livePoseBtn').textContent=state.result?.detected?poses.find(p=>p.id===state.pose).name+' ↗':'Pose options ↗';
   const horizon=scene?.horizon;
-  $('#sceneGuide').innerHTML=state.guide&&state.mode==='camera'&&!state.result?.detected&&horizon?`<path d="M20 ${horizon.y*400}H280" stroke="#a8beff" stroke-width="1.5" stroke-dasharray="5 5"/>`:'';
+  const show=state.guide&&state.mode==='camera'&&!personVisible(state.projected)&&horizon&&!scene.lightIssue;
+  let line='';
+  if(show){
+    const y=horizon.y*400,dy=Math.tan(horizon.angle*Math.PI/180)*400*finder.clientWidth/Math.max(1,finder.clientHeight)*.4;
+    line=`<path d="M30 ${y}H270" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <path d="M30 ${y-dy}L270 ${y+dy}" stroke="#6389ff" stroke-width="2"/>
+      <circle cx="150" cy="${y}" r="3" fill="#fff"/>`;
+  }
+  writer.html($('#sceneGuide'),line);
 }
 
 function lensButton(label,selected,action){
@@ -946,7 +1011,7 @@ const frameFormats={portrait:.75,wide:9/16,square:1,full:null};
 function selectRatio(key){
   state.eyeSample=null;state.quality=null;state.lastQuality=0;
   if(shoot.mode()==='pass'&&state.ratio!==frameFormats[key])shoot.end();
-  state.ratio=frameFormats[key];
+  state.ratio=frameFormats[key];state.composition=null;state.cueMemory=null;
   document.body.dataset.frame=key==='full'?'full':'crop';
   finder.style.setProperty('--frame-ratio',state.ratio??finder.clientWidth/finder.clientHeight);
   $('#ratioBtn').textContent={portrait:'3:4',wide:'9:16',square:'1:1',full:'Full'}[key];
@@ -968,6 +1033,38 @@ function toggleCueDetails(){const expanded=$('#finderTip').getAttribute('aria-ex
 $('#finderTip').onclick=toggleCueDetails;
 
 $('#voiceBtn').onclick=()=>{if(!('speechSynthesis'in window)){toast('Voice guidance is not supported in this browser.');return;}state.voice=!state.voice;$('#voiceBtn').setAttribute('aria-pressed',state.voice);$('#voiceBtn').setAttribute('aria-label','Voice guidance '+(state.voice?'off':'on'));if(state.voice){speak('Voice guidance is on. '+(state.result?.instruction??'Start your camera.'));state.lastSpeechAt=performance.now();}else speechSynthesis.cancel();toast(state.voice?'Voice guidance on.':'Voice guidance off.');};
+// The central mode is live on launch. Opening the sheet does not enable capture.
+function syncQuickGuide(){
+  const person=state.guideRole==='person'||(!state.guideRole&&!!state.calibration);
+  for(const button of $$('[data-guide-role]'))button.setAttribute('aria-pressed',String((button.dataset.guideRole==='person')===person));
+  $('#guideRoleHint').textContent=person?'Keep the phone still. Ask the person to follow the screen arrow.':'Keep the person still. Turn the phone until the dot meets the ring.';
+  writer.text($('#quickScale span'),state.calibration?'Recalibrate':'Set cm / m');
+  $('#quickVoice').setAttribute('aria-checked',String(state.voice));
+  $('#quickAuto').setAttribute('aria-checked',String(state.auto));
+  $('#quickAutoHint').textContent=holdText('Hold the guide for 2 seconds to capture a photo.');
+  $('#quickReset').hidden=state.autoCoach&&state.poseSource==='auto';
+}
+function openQuickGuide(){
+  if(state.busy||state.lensBusy)return;
+  state.readySince=0;renderHold();syncQuickGuide();
+  openDialog($('#quickGuideDialog'),$('#photoMode'));
+}
+function resetQuickGuide(){
+  setAutoCoach(true);state.poseSource='auto';state.posePlan=null;
+  state.readySince=0;state.cueMemory=null;updateAnalysis();syncQuickGuide();
+}
+for(const button of $$('[data-guide-role]'))button.onclick=()=>{
+  if(!state.autoCoach)setAutoCoach(true);
+  state.guideRole=button.dataset.guideRole;
+  state.readySince=0;state.cueMemory=null;syncQuickGuide();updateAnalysis();
+};
+$('#quickReset').onclick=resetQuickGuide;
+$('#quickVoice').onclick=()=>{$('#voiceBtn').click();syncQuickGuide();};
+$('#quickAuto').onclick=()=>{$('#autoBtn').click();syncQuickGuide();};
+$('#quickScale').onclick=()=>{
+  $('#quickGuideDialog').close();openCalibration({currentTarget:$('#photoMode')});
+};
+$('#quickGuideDone').onclick=()=>$('#quickGuideDialog').close();
 function holdText(text){return state.holdTime===800?text.replace('2 seconds','0.8 seconds'):text;}
 $('#holdTime').onchange=event=>{
   state.holdTime=event.target.value==='800'?800:2000;
@@ -982,7 +1079,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendCame
 bindNativeLifecycle({onInactive:suspendCamera,onBack:()=>{const dialog=$$('dialog[open]').at(-1);if(dialog){if(!room.isSaving())dialog.close();return true;}if(state.view!=='studio'){showView('studio');return true;}suspendCamera();return false;}}).catch(error=>console.error('Native lifecycle unavailable',error));
 new ResizeObserver(()=>{clearTimeout(state.resizeTimeout);state.resizeTimeout=setTimeout(updateAnalysis,100);}).observe(finder);
 const room=darkroom({state,finder,video,sample,frameCanvas,openDialog,saveEdit,toast});
-const shoot=shootModes({state,room,showView,selectRatio,openDialog,frameCanvas,updateAnalysis,renderPoses,selectStyle,setAutoCoach,syncCoachSettings,savePrefs,toast,savePrint,getFullPhoto});
+const shoot=shootModes({state,room,openQuickGuide,showView,selectRatio,openDialog,frameCanvas,updateAnalysis,renderPoses,selectStyle,setAutoCoach,syncCoachSettings,savePrefs,toast,savePrint,getFullPhoto});
 try{const prefs=JSON.parse(localStorage.getItem('frame-settings')??'null');if(prefs){if(styles[prefs.style])state.style=prefs.style;if(posePacks.some(p=>p.id===prefs.pack)||prefs.pack==='all')state.pack=prefs.pack;if(poses.some(p=>p.id===prefs.pose))state.pose=prefs.pose;if(prefs.cameraFirstVersion>=2&&typeof prefs.grid==='boolean')state.grid=prefs.grid;if(['natural','calm','confident','playful'].includes(prefs.mood))state.mood=prefs.mood;if(prefs.cameraFirstVersion===3)for(const key of ['bodyTracking','poseCoaching','poseGuide'])if(typeof prefs[key]==='boolean')state[key]=prefs[key];}}catch{}
 $('#poseMood').value=state.mood;$('#poseMood').onchange=event=>{state.mood=event.target.value;state.poseSource='auto';state.poseCoaching=true;state.posePlan=null;syncCoachSettings();autoCompose();savePrefs();};
 renderPoses();selectStyle(state.style,true);$('#grid').hidden=!state.grid;$('#gridBtn').classList.toggle('selected',state.grid);$('#gridBtn').setAttribute('aria-pressed',state.grid);syncCoachSettings();drawGuide();renderScene();renderQuality();const storageReady=openDatabase();setSource('idle');setEngine('Ready when you are');renderResult({detected:false,ready:false,score:null,kind:'find',instruction:'Start with your camera.',detail:'Start your camera for live guidance, or try the demo to see how it works.',metrics:[]});
@@ -1037,5 +1134,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=17',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=18',{updateViaCache:'none'}).catch(()=>{});
 }

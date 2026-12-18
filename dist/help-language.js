@@ -1,4 +1,4 @@
-import {initialLanguage,supportedLanguages} from './locale.js?v=17';
+import {initialLanguage,supportedLanguages} from './locale.js?v=18';
 function display(){
   const requested=location.hash.slice(1);
   const lang=supportedLanguages.includes(requested)?requested:initialLanguage().language;

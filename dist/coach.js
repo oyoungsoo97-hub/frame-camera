@@ -67,7 +67,17 @@ export function waveTarget(p,aspect=.75){
   }
   return targets.sort((a,b)=>b.value-a.value||a.gap-b.gap)[0]??null;
 }
-function poseFit(p, id, full, aspect) {
+// In natural mode a relaxed hand can rest near a pocket while the other
+// arm hangs down. Score using the measured torso, never a pixel threshold.
+export function relaxedPocket(p,aspect=.75){
+  if(![11,12,13,14,15,16,23,24].every(i=>inside(p?.[i])&&(p[i].visibility??1)>.65))return false;
+  const shoulder=(p[11].y+p[12].y)/2,hip=(p[23].y+p[24].y)/2,torso=hip-shoulder;
+  if(torso<=.08)return false;
+  return [[15,23,16],[16,24,15]].some(([w,h,other])=>
+    p[other].y>=shoulder+.85*torso&&Math.abs(p[w].x-p[h].x)*aspect<=.28*torso&&
+    p[w].y>=hip-.43*torso&&p[w].y<=hip+.2*torso);
+}
+function poseFit(p, id, full, aspect, natural) {
   if(id==='wave'){
     const target=waveTarget(p,aspect);
     const good=!!target&&target.value>=.72;
@@ -81,6 +91,7 @@ function poseFit(p, id, full, aspect) {
   const torso=Math.max(.08,Math.abs(hipY-shoulderY));
   let value;
   if (id==='relax') value=clamp((Math.min(p[15].y,p[16].y)-shoulderY)/torso);
+  if (id==='relax'&&natural&&relaxedPocket(p,aspect))value=Math.max(value,.8);
   if (id==='hip') {
     const scores=[[15,13,23],[16,14,24]].map(([w,e,h])=> {
       const near=1-clamp(Math.hypot(p[w].x-p[h].x,p[w].y-p[h].y)/(torso*.7));
@@ -98,7 +109,7 @@ function poseFit(p, id, full, aspect) {
   }
   return {value:Math.round(value*100),good:value>=.72,text:value>=.72?'Looks good. Hold that pose.':poses.find(v=>v.id===id).tip};
 }
-export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true,frameAspect=.75}={}) {
+export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true,frameAspect=.75,natural=false}={}) {
   const s={...styles[styleId]};if(Number.isFinite(targetX))s.x=clamp(targetX,.25,.75);
   if (!p || ![0,11,12,23,24].every(i=>inside(p[i]))) return {detected:false,ready:false,score:null,instruction:'Step into the frame.',detail:'Keep one person visible from face to hips to begin.',kind:'find',metrics:[],adjustments:null};
   const center=(p[11].x+p[12].x+p[23].x+p[24].x)/4;
@@ -112,7 +123,7 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{po
   const height=extent-head;
   const position=clamp(1-Math.abs(center-s.x)/.30);
   const spacing=s.full && !feetVisible ? .20 : clamp(1-Math.abs(height-s.height)/.4 - (head<.04?.4:0) - (extent>.98?.4:0));
-  const fit=poseCoaching?poseFit(p,poseId,s.full,frameAspect):{good:true,value:null};
+  const fit=poseCoaching?poseFit(p,poseId,s.full,frameAspect,natural):{good:true,value:null};
   const score=Math.round((poseCoaching?position*.4+spacing*.35+(fit.value??0)/100*.25:position*.55+spacing*.45)*100);
   const metrics=[{label:'Position',value:Math.round(position*100),good:position>.78},{label:'Framing',value:Math.round(spacing*100),good:spacing>.72}];
   if(poseCoaching)metrics.push({label:'Pose',value:fit.value,good:fit.good});

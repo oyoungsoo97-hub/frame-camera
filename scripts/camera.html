@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0a0c12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>FRAME</title>
 <script>/* frame:early */</script><meta name="description" content="Find your best angle. Live framing and pose guidance, right in your camera. All on your device.">
-<link rel="icon" href="assets/icon.svg?v=17" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=17"><link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="icon" href="assets/icon.svg?v=18" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=18"><link rel="manifest" href="manifest.webmanifest?v=18">
 <style>/* frame:css */</style>
 </head><body class="shooting camera-first" data-frame="crop">
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -64,7 +64,7 @@
      <span id="qualityBadge" class="quality-badge">Keep the face visible</span><div class="finder-bottom"><span id="photoType">TRAVEL PORTRAIT</span><span id="frameNumber">FRAME 001</span></div>
      <div id="burstStatus" class="burst-status" role="status" hidden></div><div id="countdown" class="countdown" hidden></div><div id="flash" class="flash"></div>
     </div>
-    <div class="live-context"><span id="liveSceneLabel">Automatic scene guidance</span><button id="livePoseBtn" type="button">Pose options ↗</button></div><div class="lens-bar" aria-label="Zoom"><div id="lensQuick" role="group" aria-label="Zoom"></div><span id="zoomMethod" aria-live="polite"></span></div><div class="modeRail" role="group" aria-label="Shooting mode"><button id="passMode" aria-pressed="false" aria-haspopup="dialog">Pass</button><button id="photoMode" aria-pressed="true">Photo</button><button id="storyMode" aria-pressed="false" aria-haspopup="dialog">Story</button></div><div class="camera-actions"><button id="uploadBtn" class="round-secondary" aria-label="Import photo"><svg><use href="#i-upload"/></svg><span>Import</span></button><button id="shutter" class="shutter" aria-label="Take photo"><span></span></button><button id="flipBtn" class="round-secondary" aria-label="Switch front and rear camera"><svg><use href="#i-flip"/></svg><span>Flip camera</span></button></div>
+    <div class="live-context"><span id="liveSceneLabel">Automatic scene guidance</span><button id="livePoseBtn" type="button">Pose options ↗</button></div><div class="lens-bar" aria-label="Zoom"><div id="lensQuick" role="group" aria-label="Zoom"></div><span id="zoomMethod" aria-live="polite"></span></div><div class="modeRail" role="group" aria-label="Shooting mode"><button id="passMode" aria-pressed="false" aria-haspopup="dialog">Pass</button><button id="photoMode" aria-haspopup="dialog" aria-pressed="true">Auto guide</button><button id="storyMode" aria-pressed="false" aria-haspopup="dialog">Story</button></div><div class="camera-actions"><button id="uploadBtn" class="round-secondary" aria-label="Import photo"><svg><use href="#i-upload"/></svg><span>Import</span></button><button id="shutter" class="shutter" aria-label="Take photo"><span></span></button><button id="flipBtn" class="round-secondary" aria-label="Switch front and rear camera"><svg><use href="#i-flip"/></svg><span>Flip camera</span></button></div>
     <input type="file" id="fileInput" accept="image/*" hidden>
    </section>
    <aside class="coach-panel">
@@ -105,6 +105,24 @@
 <dialog id="ratioDialog" class="ratio-dialog" aria-labelledby="ratioTitle"><div class="sheet-handle" aria-hidden="true"></div><div class="dialog-head"><h2 id="ratioTitle">Photo format</h2><button class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div class="ratio-options" role="group" aria-label="Photo format"><button data-ratio="portrait" aria-pressed="true"><i style="aspect-ratio:3/4"></i><span data-no-translate>3:4</span></button><button data-ratio="wide" aria-pressed="false"><i style="aspect-ratio:9/16"></i><span data-no-translate>9:16</span></button><button data-ratio="square" aria-pressed="false"><i style="aspect-ratio:1"></i><span data-no-translate>1:1</span></button><button data-ratio="full" aria-pressed="false"><i style="aspect-ratio:9/19.5"></i><span>Full</span></button></div><p class="settings-note">Your photo matches this frame.</p></dialog>
 <dialog id="sceneDialog" class="scene-dialog"><div class="dialog-head"><span class="eyebrow">COMPOSITION ASSIST</span><button class="icon-btn close-dialog" aria-label="Close composition"><svg><use href="#i-x"/></svg></button></div><h2 id="sceneSummary">Analyze your scene.</h2><p id="sceneReason"></p><div class="scene-finding"><b>Light</b><p id="sceneLight"></p></div><div class="scene-finding"><b>Level</b><p id="sceneLevel"></p></div><p class="scale-help">Based on visible brightness, background edges and possible horizon lines. Suggestions are a starting point, not an aesthetic rating.</p><button id="applySceneBtn" class="primary">Use this framing <span>→</span></button></dialog>
 <dialog id="scaleDialog" class="scale-dialog"><div class="dialog-head"><span class="eyebrow">MOVEMENT IN CM &amp; M</span><button type="button" class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><h2>Set your scale.</h2><p id="scaleContext">Show the entire person, stand upright and hold still.</p><form id="scaleForm" novalidate><label for="heightCm">Person’s height <span>cm</span></label><input id="heightCm" name="height" inputmode="decimal" type="text" placeholder="e.g. 170" autocomplete="off" required aria-describedby="scaleHelp scaleError"><label for="distanceM">Camera distance (optional) <span>m</span></label><input id="distanceM" name="distance" inputmode="decimal" type="text" placeholder="e.g. 3.0" autocomplete="off" aria-describedby="scaleHelp scaleError"><p id="scaleHelp" class="scale-help">Height enables sideways estimates. Add a measured camera distance for forward/backward estimates. These are approximate, not sensor measurements. Keep the person upright and zoom unchanged.</p><p id="scaleError" class="scale-error" role="alert"></p><button type="submit" class="primary">Calibrate this position <span>→</span></button></form><button id="clearScaleBtn" type="button" class="text-button" hidden>Clear calibration</button></dialog>
+<dialog class="studioSheet" id="quickGuideDialog" aria-labelledby="quickGuideTitle">
+  <header><h2 id="quickGuideTitle">Auto guide</h2><button class="close-dialog" type="button" aria-label="Close">×</button></header>
+  <button type="button" id="quickReset" class="quietAction" hidden>Restore automatic framing</button>
+  <div class="guideChoice">
+    <strong id="guideRoleTitle">Who moves left or right?</strong>
+    <div class="switcher" role="group" aria-labelledby="guideRoleTitle" aria-describedby="guideRoleHint">
+      <button data-guide-role="camera" aria-pressed="true"><svg aria-hidden="true"><use href="#i-camera"/></svg>Photographer</button>
+      <button data-guide-role="person" aria-pressed="false"><svg aria-hidden="true"><use href="#i-person"/></svg>Subject</button>
+    </div>
+    <p id="guideRoleHint" role="status"></p>
+  </div>
+  <div class="guideOptions">
+    <button id="quickScale" type="button" aria-haspopup="dialog"><span>Set cm / m</span><span aria-hidden="true">›</span></button>
+    <button id="quickVoice" role="switch" aria-checked="false"><span>Voice guidance</span><i aria-hidden="true"></i></button>
+    <button id="quickAuto" role="switch" aria-checked="false" aria-labelledby="quickAutoLabel" aria-describedby="quickAutoHint"><span><span id="quickAutoLabel">Auto capture</span><small id="quickAutoHint"></small></span><i aria-hidden="true"></i></button>
+  </div>
+  <button id="quickGuideDone" type="button" class="mainAction">Done</button>
+</dialog>
 <dialog class="studioSheet" id="passDialog" aria-labelledby="passTitle">
   <header><h2 id="passTitle">Pass the phone</h2><button class="close-dialog" aria-label="Close">×</button></header>
   <div id="passFrame"><canvas id="passImage"></canvas><div id="passMarker" aria-hidden="true"><svg><use href="#i-person"/></svg></div></div>

@@ -2,21 +2,23 @@
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
-FRAME guides one person into a photograph. See **who should move, which way and roughly how far**, then follow the hand and posture cues. Press the shutter yourself or enable a timed hands-free capture.
+**Hand your phone to a friend.** Auto guide shows where to aim and when to shoot. Follow one cue at a time, bring the blue dot into the white ring, then tap the shutter when ready.
 
-**[Open FRAME web v17](https://oyoungsoo97-hub.github.io/frame-camera/?v=17)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v18](https://oyoungsoo97-hub.github.io/frame-camera/?v=18)** · Native 2.2.0 (20200) release candidate
+
+Tap **Auto guide** above the shutter to choose who moves sideways, set a scale, or enable speech and auto capture. Face-and-shoulders portraits use the manual shutter. [Design and checks in Korean](docs/reports/AUTO-GUIDE-V18.ko.md)
 
 Eye checks and pose tracking now run separately. Choose zoom, aspect ratio and film while permission is pending. Shoot as soon as the preview plays. [Startup measurements](docs/reports/launch-v17.json)
 
 [Changes and limits](docs/RELEASE-v2.2.0.md) · [Test evidence](docs/reports/v16/) · [Store readiness](store/README.md)
 
 <p align="center">
-  <img src="docs/reports/v16/camera-en.png" width="30%" alt="FRAME · Live direction cue">
-  <img src="docs/reports/v16/settings-coach.png" width="30%" alt="FRAME · Coach settings">
-  <img src="docs/reports/v16/settings-camera.png" width="30%" alt="FRAME · Camera settings">
+  <img src="docs/reports/v18/01-pan-small.png" width="31%" alt="Pan direction">
+  <img src="docs/reports/v18/02-ready-small.png" width="31%" alt="Ready to shoot">
+  <img src="docs/reports/v18/03-captured-small.png" width="31%" alt="Photo review">
 </p>
 
-*Live guidance, Coach and Camera settings in a simulated browser session. Physical-device testing and release signing are pending.*
+*Direction, readiness and a manual capture in a simulated camera session. Device testing and release signing are pending.*
 
 ## Try a guided portrait
 
@@ -43,7 +45,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v17 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v18 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 

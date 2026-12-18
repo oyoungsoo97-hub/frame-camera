@@ -4,9 +4,9 @@ FRAME is a paid, locally processing camera coach for one person. No account, log
 
 ## Review path
 
-1. Launch and choose English if needed. Tap **View demo** to run the bundled pose model on the included AI-generated example image without granting camera permission.
-2. Choose a scene and pose. **Set up cm / m** accepts height and measured camera distance. For the demo, 170 cm / 3 m are hypothetical example inputs, not measured ground truth.
-3. For real functionality on a physical device, tap **Start camera** and allow camera access. One complete upright person should be visible. Align the outline and follow live directions. The camera screen has Options, shutter, gallery and exit controls.
+1. Launch and allow camera access on a physical device. Auto guide is the default for the live preview. The shutter is available once the preview plays. Pose and eye models may still be starting.
+2. Frame one upright person slightly to the right of center against a simple background. Follow the first cue. If asked to pan, move the phone until the blue dot meets the white ring. Follow any further cues, then tap the shutter. With a face and shoulders alone expect a manual portrait cue.
+3. Tap **Auto guide** above the shutter. Switch between **Photographer** and **Subject** for horizontal guidance. With the full body clearly visible use **Set cm / m** to enter height and, optionally, measured distance. Uncertain detections should withhold estimates. Without camera access, **Try demo** runs the bundled model on a labeled example. Feet may not be sufficiently clear to calibrate this example.
 4. Try rear/front cameras, timer and Best of 3. Automatic capture requires sufficiently fresh alignment/stability signals and, with Best of 3, an eye-state signal. It may deliberately refuse to auto-capture under poor visibility.
 5. Take a photo. The local gallery persists after relaunch. Open a photo and use Save/Share to present the operating system's native share sheet. Deleting removes the local gallery entry, not copies already exported.
 6. In Options, open Privacy policy / Help & support. Locking or backgrounding the app stops the camera; the user restarts it on return.
