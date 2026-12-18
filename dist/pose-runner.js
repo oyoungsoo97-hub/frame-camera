@@ -6,7 +6,7 @@ export class VisionRunner {
   }
   async init(){
     if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined'||typeof OffscreenCanvas==='undefined')throw Error('Worker vision unavailable');
-    this.worker=new Worker(new URL('./pose-worker.js?v=18',location.href));
+    this.worker=new Worker(new URL('./pose-worker.js?v=19',location.href));
     await new Promise((resolve,reject)=>{
       const finish=error=>{
         clearTimeout(timer);
@@ -36,7 +36,7 @@ export class VisionRunner {
     });
     // The watchdog covers bitmap creation too. A stalled video track must not
     // prevent cancellation. A bitmap delivered after close is released locally.
-    const options=this.kind==='pose'?frameSize(source.videoWidth,source.videoHeight):undefined;
+    const options=this.kind==='pose'?frameSize(source.videoWidth||source.width,source.videoHeight||source.height):undefined;
     Promise.resolve().then(()=>createImageBitmap(source,options)).then(bitmap=>{
       if(this.closed||this.pending?.id!==id){bitmap.close();return;}
       try{this.worker.postMessage({type:'frame',id,at,bitmap},[bitmap]);}
@@ -53,4 +53,15 @@ export {VisionRunner as PoseRunner};
 export function frameSize(w,h){
   const factor=Math.min(1,640/w,896/h);
   return {resizeWidth:Math.max(1,Math.round(w*factor)),resizeHeight:Math.max(1,Math.round(h*factor))};
+}
+
+// Retry missed detections with a shadow lift only on a small analysis buffer.
+// No extra inference per tick. Bright scenes and sustained misses release it.
+const shadows=Uint8ClampedArray.from({length:256},(_,i)=>255*Math.sqrt(i/255));
+export function liftShadows(data){
+  for(let i=0;i<data.length;i+=4)for(let k=i;k<i+3;k++)data[k]=shadows[data[k]];
+}
+export function retryInShadow(light,misses,boosted,history=0){
+  return Number.isFinite(light)&&light>=24&&light<(boosted?96:78)&&
+    ((boosted&&misses<2)||misses>=2&&misses%5===2||misses===1&&(history&5)===5);
 }

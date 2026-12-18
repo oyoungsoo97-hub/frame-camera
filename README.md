@@ -4,9 +4,9 @@
 
 **Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-**[FRAME Web v18 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=18)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v19 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=19)** · Native Testversion 2.2.0 (20200)
 
-Tippe über dem Auslöser auf **Auto-Guide**. Wähle, wer sich seitlich bewegt, richte cm-Angaben ein oder aktiviere Sprachhinweise und automatisches Auslösen. Sind nur Gesicht und Schultern sichtbar, löst du selbst aus. [Konzept und Tests auf Koreanisch](docs/reports/AUTO-GUIDE-V18.ko.md)
+Tippe über dem Auslöser auf **Auto-Guide**. Wähle, wer sich seitlich bewegt, richte cm-Angaben ein oder aktiviere Sprachhinweise und automatisches Auslösen. Der Guide lässt Platz für sitzende Personen und ausgestreckte Arme. Bei Nahporträts löst du selbst aus. [Konzept und Tests auf Koreanisch](docs/reports/AUTO-GUIDE-V19.ko.md)
 
 Augenerkennung und Posenerkennung laufen getrennt. Zoom, Bildformat und Film lassen sich schon vor der Kamerafreigabe wählen. Sobald die Vorschau läuft, kannst du auslösen. [Messwerte zum Start](docs/reports/launch-v17.json)
 
@@ -45,7 +45,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v18 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v19 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

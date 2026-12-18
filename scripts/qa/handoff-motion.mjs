@@ -19,7 +19,7 @@ for(const engine of [chromium,webkit]){
  const page=await c.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
-   await page.goto(process.env.FRAME_TEST_URL||'http://127.0.0.1:4182/?v=18');
+   await page.goto(process.env.FRAME_TEST_URL||'http://127.0.0.1:4182/?v=19');
    const click=q=>page.locator(q).click();
    await page.waitForFunction(()=>document.querySelectorAll('#skeleton line').length>0,null,{timeout:60000});
    await click('#passMode');await click('[data-side="0.33"]');await click('#lockShot');

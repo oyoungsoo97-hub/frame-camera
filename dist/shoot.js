@@ -1,8 +1,8 @@
-import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=18';
-import {photoBase,cropPhoto} from './film-process.js?v=18';
-import {cropRect,styles,poses} from './coach.js?v=18';
-import {filmById,applyFilmPixels} from './film-engine.js?v=18';
-import {printStory} from './prints.js?v=18';
+import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=19';
+import {photoBase,cropPhoto} from './film-process.js?v=19';
+import {cropRect,styles,poses} from './coach.js?v=19';
+import {filmById,applyFilmPixels} from './film-engine.js?v=19';
+import {printStory} from './prints.js?v=19';
 
 const $=q=>document.querySelector(q);
 const all=q=>[...document.querySelectorAll(q)];

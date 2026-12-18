@@ -51,12 +51,19 @@ export function analyzeScene(image,person=null){
   const targetX=meaningful?(left<right?1/3:2/3):.64;
   const busy=(left+right)/2>35,style=busy?'portrait':'travel';
   const light=brightness/Math.max(1,(w-2)*(h-2));
-  let faceLight=null;
-  if(valid(person?.[0])){
-    const p=person[0],radius=Math.max(3,Math.abs((person[11]?.x??p.x)-(person[12]?.x??p.x))*w*.3);let sum=0,n=0;
-    for(let y=Math.max(0,Math.floor(p.y*h-radius));y<Math.min(h,p.y*h+radius);y++)for(let x=Math.max(0,Math.floor(p.x*w-radius));x<Math.min(w,p.x*w+radius);x++){sum+=g[y*w+x];n++;}faceLight=n?sum/n:null;
+  // Bright surroundings alone do not mean a face is underexposed. Interrupt
+  // framing only when a sufficiently large, dark patch is losing shadow detail.
+  let backlit=false;
+  if(valid(person?.[0])&&light>110){
+    const p=person[0],radius=Math.min(Math.round(w*.12),Math.round(Math.abs((person[11]?.x??p.x)-(person[12]?.x??p.x))*w*.24));
+    let sum=0,n=0,shadow=0;
+    if(radius>=4)for(let y=Math.max(0,Math.floor(p.y*h-radius));y<Math.min(h,p.y*h+radius);y++)
+      for(let x=Math.max(0,Math.floor(p.x*w-radius));x<Math.min(w,p.x*w+radius);x++){
+        const value=g[y*w+x];sum+=value;n++;if(value<35)shadow++;
+      }
+    backlit=n>=48&&sum/n<56&&shadow/n>.30&&light>sum/n*2;
   }
-  let lighting=light<48?'The scene is dim. Find more light and hold the phone steady.':light>220?'The scene is very bright. Avoid losing detail in highlights.':faceLight!==null&&faceLight<85&&light>faceLight*1.65?'Your face is darker than the background. Try facing the light.':'Brightness looks usable. Keep checking the face as you move.';
+  const lighting=light<48?'The scene is dim. Find more light and hold the phone steady.':light>220?'The scene is very bright. Avoid losing detail in highlights.':backlit?'Your face is darker than the background. Try facing the light.':'Brightness looks usable. Keep checking the face as you move.';
   const edges=[];
   for(let x=3;x<w-3;x+=3){let best=18,row=-1;for(let y=Math.floor(h*.16);y<h*.7;y++){if(masked(x,y))continue;const e=Math.abs(g[(y+1)*w+x]-g[(y-1)*w+x]);if(e>best){best=e;row=y;}}if(row>=0)edges.push([x,row]);}
   let horizon=null,bestGroup=[];
@@ -67,5 +74,5 @@ export function analyzeScene(image,person=null){
     const error=Math.sqrt(bestGroup.reduce((s,p)=>s+(p[1]-my-slope*(p[0]-mx))**2,0)/n);
     if(error<h*.018)horizon={y:my/h,angle:Math.atan(slope)*180/Math.PI};
   }
-  return {targetX,style,meaningful,lighting,horizon,brightness:light,lightIssue:light<48||light>220||(faceLight!==null&&faceLight<85&&light>faceLight*1.65),summary:busy?'Try a tighter portrait.':meaningful?`Place the person on the ${targetX<.5?'left':'right'} third.`:'Try a balanced travel frame.',reason:busy?'A tighter crop can reduce the busy background.':meaningful?'That side has fewer background edges around the subject.':'The sides look similar. Leave room for the surroundings.',level:horizon?Math.abs(horizon.angle)>1.5?`Possible horizon: rotate the phone ${horizon.angle>0?'clockwise':'counterclockwise'} about ${Math.round(Math.abs(horizon.angle))}°.`:'A strong horizontal edge looks level.':'No reliable horizon found. Keep the phone level.'};
+  return {targetX,style,meaningful,lighting,horizon,brightness:light,lightIssue:light<48||light>220||backlit,summary:busy?'Try a tighter portrait.':meaningful?`Place the person on the ${targetX<.5?'left':'right'} third.`:'Try a balanced travel frame.',reason:busy?'A tighter crop can reduce the busy background.':meaningful?'That side has fewer background edges around the subject.':'The sides look similar. Leave room for the surroundings.',level:horizon?Math.abs(horizon.angle)>1.5?`Possible horizon: rotate the phone ${horizon.angle>0?'clockwise':'counterclockwise'} about ${Math.round(Math.abs(horizon.angle))}°.`:'A strong horizontal edge looks level.':'No reliable horizon found. Keep the phone level.'};
 }

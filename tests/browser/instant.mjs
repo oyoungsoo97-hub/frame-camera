@@ -201,8 +201,13 @@ try{
     assert.equal(await el('#photoMode').textContent(),'자동 가이드');
     assert.equal(await el('#tipIcon').textContent(),'→');
     assert.ok((await el('#tipTitle').innerText()).includes('오른쪽'));
-    await el('#movementGuide .aimMarks').waitFor({state:'attached'});
-    const rings=await el('#movementGuide .aimMarks circle').evaluateAll(nodes=>nodes.map(c=>c.getBoundingClientRect()));
+    await el('#movementGuide .aimMarks').waitFor({state:'visible'});
+    // The SVG nodes are replaced on every tracking tick. Resolve and measure
+    // both in one browser task so detached nodes cannot return zero rectangles.
+    const rings=await page.evaluate(()=>Array.from(document.querySelectorAll('#movementGuide .aimMarks circle'),
+      c=>c.getBoundingClientRect()));
+    assert.equal(rings.length,2);
+    assert.ok(rings.every(r=>r.width>0&&r.height>0));
     assert.ok(rings[0].x<rings[1].x);
     assert.ok(Math.abs(rings[0].width-rings[0].height)<1);
     pass('Auto guide starts with a camera pan and a circular destination on a close portrait');

@@ -1,7 +1,8 @@
+import {faceOnly,portraitWindow} from './framing.js?v=19';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=18';
-import {personVisible,recommendPose} from './live-coach.js?v=18';
-import {canAutoShoot} from './photo-analysis.js?v=18';
+import {clamp,relaxedPocket} from './coach.js?v=19';
+import {personVisible,recommendPose} from './live-coach.js?v=19';
+import {canAutoShoot} from './photo-analysis.js?v=19';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -10,11 +11,11 @@ const visible=(p,ids)=>ids.every(i=>seen(p,i));
 // Prefer a usable composition to asking a portrait subject to show their feet.
 // Lock on the first observation. A missing ankle must not switch modes mid-step.
 export function planFrame(last,p,scene,now){
-  if(!personVisible(p)){
+  if(!personVisible(p)&&!faceOnly(p)){
     if(last&&now-last.seenAt<850)return {...last,pending:null};
     return null;
   }
-  const body=visible(p,[23,24]),feet=body&&visible(p,[27,28]);
+  const body=personVisible(p)&&visible(p,[23,24]),feet=body&&visible(p,[27,28]);
   const crop=!body?'close':feet?'standing':'waist';
   const keep=last&&now-last.seenAt<850;
   if(keep){
@@ -44,7 +45,11 @@ export function automaticPose(p,style,options){
 
 // In the default camera, unobservable hands must neither block a well-framed
 // manual photo nor count as a pose match for hands-free capture.
-export function visiblePoseCue(cue,p,pose){
+export function visiblePoseCue(cue,p,pose,protectedPose=false){
+  if(protectedPose&&['pose','ready'].includes(cue?.kind))
+    return {...cue,ready:false,kind:'framed',score:null,arrow:'✓',joint:null,
+      instruction:'Framing looks good. Tap the shutter.',detail:'Keep this pose. Check the edges before you shoot.',
+      metrics:cue.metrics.filter(m=>m.label!=='Pose')};
   if(!['pose','ready'].includes(cue?.kind)||pose==='step'||visible(p,[13,14,15,16]))return cue;
   return {...cue,ready:false,kind:'framed',score:null,arrow:'✓',joint:null,
     instruction:'Framing looks good. Tap the shutter.',detail:'Show both arms for pose guidance or take this photo now.',
@@ -53,7 +58,25 @@ export function visiblePoseCue(cue,p,pose){
 
 // Portrait framing needs only face and shoulder observations. No inferred hips,
 // centimeter estimates or automatic releases on an incomplete body observation.
-export function closePortrait(p){
+export function closePortrait(p,aspect=.75){
+  const body=personVisible(p)&&visible(p,[23,24]);
+  if(body)return null;
+  const hasShoulders=visible(p,[0,11,12]);
+  if(!hasShoulders&&!faceOnly(p))return null;
+  const frame=portraitWindow(p,aspect);
+  if(frame){
+    const cue={detected:true,portraitOnly:true,ready:false,metrics:[],adjustments:null,
+      center:frame.anchor,bodyCenter:clamp(p[0].y+.24,.42,.67),metric:null,
+      detail:'Frame the face with a little room above the head.'};
+    const {dx,dy}=frame;
+    if(frame.oversize)return {...cue,kind:'distance',arrow:'−',instruction:'Move the camera back slowly.'};
+    if(Math.abs(dx)>.066&&(frame.top>=.04||frame.profile||dy<=.02))return {...cue,kind:'position',arrow:dx>0?'→':'←',
+      instruction:dx>0?'Move the person right.':'Move the person left.',guideOffset:{x:dx,y:0}};
+    if(Math.abs(dy)>.049||frame.top<.04&&dy>.02)return {...cue,kind:'vertical',arrow:dy>0?'↑':'↓',
+      instruction:dy>0?'Tilt up a little.':'Tilt down a little.',guideOffset:{x:0,y:dy}};
+    return {...cue,kind:'portrait',arrow:'✓',instruction:'Portrait framed. Tap the shutter.',
+      detail:'Face framing only. Check the edges and take this photo manually.'};
+  }
   if(!personVisible(p)||!visible(p,[0,11,12])||visible(p,[23,24]))return null;
   const x=p[0].x,y=p[0].y,shoulderY=(p[11].y+p[12].y)/2;
   const span=shoulderY-y,width=Math.abs(p[11].x-p[12].x);

@@ -109,17 +109,18 @@ function poseFit(p, id, full, aspect, natural) {
   }
   return {value:Math.round(value*100),good:value>=.72,text:value>=.72?'Looks good. Hold that pose.':poses.find(v=>v.id===id).tip};
 }
-export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true,frameAspect=.75,natural=false}={}) {
+export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{poseCoaching=true,frameAspect=.75,natural=false,framing=null}={}) {
   const s={...styles[styleId]};if(Number.isFinite(targetX))s.x=clamp(targetX,.25,.75);
   if (!p || ![0,11,12,23,24].every(i=>inside(p[i]))) return {detected:false,ready:false,score:null,instruction:'Step into the frame.',detail:'Keep one person visible from face to hips to begin.',kind:'find',metrics:[],adjustments:null};
-  const center=(p[11].x+p[12].x+p[23].x+p[24].x)/4;
+  if(framing){s.x=framing.targetX;s.height=framing.targetHeight;}
+  const center=framing?.center??(p[11].x+p[12].x+p[23].x+p[24].x)/4;
   const shoulderY=(p[11].y+p[12].y)/2;
-  const head=p[0].y-Math.abs(shoulderY-p[0].y)*.8;
+  const head=framing?.head??p[0].y-Math.abs(shoulderY-p[0].y)*.8;
   const foot=Math.max(...[27,28,29,30,31,32].filter(i=>reliable(p[i])).map(i=>p[i].y),0);
   const hip=(p[23].y+p[24].y)/2;
   const feetVisible=[27,28].every(i=>inside(p[i]));
   const kneesVisible=[25,26].every(i=>inside(p[i]));
-  const extent=s.extent==='knees'?Math.max(p[25]?.y??hip,p[26]?.y??hip):s.full?foot:hip;
+  const extent=framing?.extent??(s.extent==='knees'?Math.max(p[25]?.y??hip,p[26]?.y??hip):s.full?foot:hip);
   const height=extent-head;
   const position=clamp(1-Math.abs(center-s.x)/.30);
   const spacing=s.full && !feetVisible ? .20 : clamp(1-Math.abs(height-s.height)/.4 - (head<.04?.4:0) - (extent>.98?.4:0));
@@ -127,16 +128,16 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{po
   const score=Math.round((poseCoaching?position*.4+spacing*.35+(fit.value??0)/100*.25:position*.55+spacing*.45)*100);
   const metrics=[{label:'Position',value:Math.round(position*100),good:position>.78},{label:'Framing',value:Math.round(spacing*100),good:spacing>.72}];
   if(poseCoaching)metrics.push({label:'Pose',value:fit.value,good:fit.good});
-  const dx=s.x-center, dy=s.top+s.height/2-(head+extent)/2;
+  const dx=s.x-center, dy=framing?.dy??s.top+s.height/2-(head+extent)/2;
   const shoulderWidth=Math.abs(p[11].x-p[12].x);
   const widths=shoulderWidth>.045?Math.round(Math.abs(dx)/shoulderWidth*4)/4:null;
-  const lateral={direction:dx>0?'right':'left',delta:dx,percent:percent(dx),shoulderWidths:widths,aligned:Math.abs(dx)<=.03};
+  const lateral={direction:dx>0?'right':'left',delta:dx,percent:percent(dx),shoulderWidths:widths,aligned:Math.abs(dx)<=(framing ? .041 : .03)};
   // Image scale is inverse to distance only when focal length, pose and viewing angle stay fixed.
   // This is a relative estimate, never a measured distance in cm/metres.
-  const scaleReliable=height>.15&&head>.015&&extent<.985&&(!s.full||feetVisible)&&(s.extent!=='knees'||kneesVisible);
+  const scaleReliable=height>.15&&(!!framing||head>.015&&extent<.985)&&(!s.full||feetVisible)&&(s.extent!=='knees'||kneesVisible);
   const distanceChange=scaleReliable?height/s.height-1:null;
-  const depth={direction:height>s.height?'back':'closer',change:distanceChange,percent:distanceChange===null?null:approximatePercent(distanceChange),aligned:scaleReliable&&Math.abs(distanceChange)<=.08,currentHeight:Math.round(height*100),targetHeight:Math.round(s.height*100)};
-  const vertical={direction:dy>0?'up':'down',imageDirection:dy>0?'down':'up',delta:dy,percent:percent(dy),aligned:Math.abs(dy)<=.035,available:scaleReliable};
+  const depth={direction:height>s.height?'back':'closer',change:distanceChange,percent:distanceChange===null?null:approximatePercent(distanceChange),aligned:scaleReliable&&(framing?!framing.scale:Math.abs(distanceChange)<=.08),currentHeight:Math.round(height*100),targetHeight:Math.round(s.height*100)};
+  const vertical={direction:dy>0?'up':'down',imageDirection:dy>0?'down':'up',delta:dy,percent:percent(dy),aligned:Math.abs(dy)<=(framing ? .046 : .035),available:scaleReliable};
   let kind='ready', instruction='That is your shot.', detail='Position, size and pose are aligned. Hold still and tap the shutter.',actor='READY TO SHOOT',arrow='✓';
   if(!poseCoaching)detail='Position and framing are aligned. Hold still and tap the shutter.';
   if (!scaleReliable) {
@@ -145,7 +146,7 @@ export function analyzePose(p, styleId='travel', poseId='relax',targetX=null,{po
     instruction=cropped?'Move the camera back slowly.':s.full?'Keep both feet visible.':s.extent==='knees'?'Keep both knees visible.':'Keep your face and hips in view.';
     detail=cropped?`The body is cropped. Show the ${s.full?'head and feet':'head and hips'} before an amount can be estimated.`:s.full?'A foot is hidden or unclear. Uncover it and hold still to measure the framing.':'Move closer until your face and torso are clear enough to measure.';
     depth.direction=cropped?'back':'unknown';depth.aligned=false;
-  } else if (!depth.aligned) {
+  } else if (!depth.aligned&&!(framing?.panFirst&&!lateral.aligned)) {
     kind='distance';actor='MOVE THE CAMERA';arrow=depth.direction==='back'?'−':'+';
     instruction=`Move camera ${depth.direction} ≈${depth.percent}%.`;
     detail=`Of the current camera-to-person distance. Body height: ${depth.currentHeight}% → ${depth.targetHeight}% of the image. Keep zoom and pose fixed.`;

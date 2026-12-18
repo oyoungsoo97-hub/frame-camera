@@ -1,5 +1,8 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Frame the face with a little room above the head.":{"de":"Lass etwas Platz über dem Kopf.","ko":"머리 위에 여백이 조금 남도록 맞추세요."},
+  "Face framing only. Check the edges and take this photo manually.":{"de":"Prüfe die Bildränder und löse das Porträt selbst aus.","ko":"얼굴 기준 구도예요. 화면 가장자리를 확인하고 직접 찍으세요."},
+  "Keep this pose. Check the edges before you shoot.":{"de":"Bleib so und prüfe vor dem Auslösen die Bildränder.","ko":"자세는 그대로 두고 손끝과 발끝이 잘리지 않는지 확인하세요."},
   "Framing looks good. Tap the shutter.":{"de":"Ausschnitt passt. Jetzt auslösen.","ko":"구도가 좋아요. 셔터를 누르세요."},
   "Show both arms for pose guidance or take this photo now.":{"de":"Zeige beide Arme für die Pose oder löse jetzt aus.","ko":"지금 찍어도 좋아요. 포즈 안내를 받으려면 양팔을 보여 주세요."},
   "Auto guide":{"de": "Auto-Guide", "ko": "자동 가이드"},

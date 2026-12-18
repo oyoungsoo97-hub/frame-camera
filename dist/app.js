@@ -1,25 +1,27 @@
-import {darkroom,develop} from './darkroom.js?v=18';
-import {filmById} from './film-engine.js?v=18';
-import {encodePNG,decodePhoto} from './film-process.js?v=18';
-import {photoFile,archive} from './prints.js?v=18';
-import {shootModes} from './shoot.js?v=18';
-import {advanceHold,captureFrames} from './capture-session.js?v=18';
-import {makeStill,takeStill} from './still.js?v=18';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=18';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=18';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=18';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=18';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=18';
-import {withDeadline} from './camera-session.js?v=18';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=18';
-import {EyeCheck} from './eye-check.js?v=18';
-import {frameSize} from './pose-runner.js?v=18';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=18';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=18';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=18';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=18';
-import {SessionDiagnostics} from './diagnostics.js?v=18';
-import {beginCamera} from './startup.js?v=18';
+import {liftShadows,retryInShadow} from './pose-runner.js?v=19';
+import {framingWindow,faceOnly,bridgeDirection} from './framing.js?v=19';
+import {darkroom,develop} from './darkroom.js?v=19';
+import {filmById} from './film-engine.js?v=19';
+import {encodePNG,decodePhoto} from './film-process.js?v=19';
+import {photoFile,archive} from './prints.js?v=19';
+import {shootModes} from './shoot.js?v=19';
+import {advanceHold,captureFrames} from './capture-session.js?v=19';
+import {makeStill,takeStill} from './still.js?v=19';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=19';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=19';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=19';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=19';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=19';
+import {withDeadline} from './camera-session.js?v=19';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=19';
+import {EyeCheck} from './eye-check.js?v=19';
+import {frameSize} from './pose-runner.js?v=19';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=19';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=19';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=19';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=19';
+import {SessionDiagnostics} from './diagnostics.js?v=19';
+import {beginCamera} from './startup.js?v=19';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -172,7 +174,7 @@ function updateAnalysis(){
   if(automatic){
     const previous=state.composition;
     // Mask the detected person before choosing a third for this shot.
-    if(!previous&&personVisible(projected)){
+    if(!previous&&(personVisible(projected)||faceOnly(projected))){
       try{state.scene=sampleScene();}catch{} // pose guidance can operate without a frame readback
     }
     const plan=state.composition=planFrame(previous,projected,state.scene,performance.now());
@@ -185,8 +187,10 @@ function updateAnalysis(){
       }
     }
   }
-  const close=automatic&&closePortrait(projected);
-  const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:finder.clientWidth/finder.clientHeight,natural:automatic&&state.mood==='natural'}),context=calibrationContext();
+  const aspect=finder.clientWidth/finder.clientHeight;
+  const close=automatic&&closePortrait(projected,aspect);
+  const framing=automatic&&!close&&!state.poseGuide?framingWindow(projected,state.composition,aspect):null;
+  const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:aspect,framing,natural:automatic&&state.mood==='natural'}),context=calibrationContext();
   if(state.calibration&&!sameCamera(state.calibration,context))clearCalibration('Camera or zoom changed. Set cm / m again.');
   if(state.calibration&&!base.detected){if(!state.metricLostAt)state.metricLostAt=performance.now();else if(performance.now()-state.metricLostAt>1000)clearCalibration('Tracking lost. Set cm / m again for this person.');}else state.metricLostAt=0;
   const measurement=estimateMetricGuide(base,state.raw,state.calibration,context,state.style,finder.clientWidth/finder.clientHeight);
@@ -197,16 +201,18 @@ function updateAnalysis(){
   if(state.mode!=='camera'&&!base.detected&&state.scene)state.result=sceneryCue(state.scene);
   if(state.mode==='camera'&&!base.detected){state.result=personVisible(projected)?{...base,actor:'MOVE THE CAMERA',arrow:'−',instruction:'Step back to include your face and hips.',detail:'A person is visible. Show more of the body for position and pose guidance.'}:sceneryCue(state.scene);state.lastPoseSeen=0;}
   if(base.kind==='pose'){const joint=jointCue(projected,state.pose,metric,finder.clientWidth/finder.clientHeight);if(joint)state.result={...state.result,joint,instruction:joint.instruction,detail:joint.detail};}
-  if(base.detected&&state.scene?.lightIssue){state.result={...state.result,kind:'light',ready:false,actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};}
+  if((base.detected||close)&&state.scene?.lightIssue){state.result={...state.result,kind:'light',ready:false,actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};}
   if(close&&!state.scene?.lightIssue)state.result=close;
-  if(automatic&&state.poseCoaching&&state.mood==='natural')
-    state.result=visiblePoseCue(state.result,projected,state.pose);
+  if(automatic&&state.mood==='natural'&&(state.poseCoaching||framing?.protectedPose))
+    state.result=visiblePoseCue(state.result,projected,state.pose,framing?.protectedPose);
   if(guided){
     const person=state.guideRole==='person'||(!state.guideRole&&!!state.calibration);
     if(!person&&state.result.kind==='position')state.result.metric=null;
     state.result=guideCue(state.result,{mirror:state.mode==='camera'&&state.mirror,movePerson:person,auto:state.mode==='camera'&&state.auto,
       bestShot:state.bestShot,quality:state.quality,now:performance.now()});
   }
+  if(automatic&&state.mode==='camera'&&state.composition)
+    state.result=bridgeDirection(state.result,state.cueMemory?.current,performance.now()-state.composition.seenAt,state.composition.crop);
   state.result=shoot.guide(state.result);
   if(state.auto&&state.mode==='camera'&&state.result.ready)state.result={...state.result,detail:holdText(state.bestShot?'Hold still with eyes open for 2 seconds.':'Hold your position for 2 seconds.')};
   renderLiveContext();if(state.style==='seated'&&!metric&&(base.kind==='distance'||base.kind==='position'))state.result.detail='Use the arrow and outline. Standing-height calibration does not apply to seated poses.';drawGuide();drawSkeleton(projected);renderResult(state.result);
@@ -235,7 +241,7 @@ function drawMovement(r){
   const m=r.metric;
   const entries=[['PERSON',l.aligned?'✓ Aligned':`${l.direction==='right'?'→':'←'} ${m?formatDistance(m.lateral):'Set scale'}`,l.aligned],['CAMERA',d.aligned?'✓ Distance':d.change===null?'Check frame':Number.isFinite(m?.depth)?`${d.direction==='back'?'Back':'Closer'} ${formatDepth(m.depth)}`:d.direction==='back'?'Back':'Closer',d.aligned],['TILT',!v.available?'—':v.aligned?'✓ Height':`${v.direction==='up'?'↑ Up':'↓ Down'}`,v.aligned&&v.available]];
   writer.html(hud,entries.map(([label,value,good])=>`<div class="movement-cell ${good?'aligned':''}"><small>${label}</small><strong>${value}</strong></div>`).join(''));
-  const x=clamp(r.center,.06,.94)*300,tx=s.x*300,y=clamp(r.bodyCenter,.32,.60)*400;
+  const x=clamp(r.center,.06,.94)*300,tx=clamp(r.center+l.delta,.04,.96)*300,y=clamp(r.bodyCenter,.32,.60)*400;
   const arrows=[];
   if(r.joint){const {from:a,to:b}=r.joint;arrows.push(`<circle cx="${a.x*300}" cy="${a.y*400}" r="6" fill="#3157ed"/><path d="M${a.x*300} ${a.y*400}L${b.x*300} ${b.y*400}"/><circle cx="${b.x*300}" cy="${b.y*400}" r="8" stroke-dasharray="2 3"/>`);}
   if(!l.aligned&&r.kind==='position'){
@@ -373,18 +379,25 @@ async function startLiveTracking(epoch,session){
   primeVision(session.runner.simd);
   state.tracking=true;finder.dataset.trackingMode=state.runner?'worker':'main';setEngine('Live pose tracking');
 }
-// Keep the full sensor frame for capture. Only the worker-free analysis
-// fallback samples a reduced canvas, with the original field of view.
-function poseInput(){
-  const {resizeWidth:w,resizeHeight:h}=frameSize(video.videoWidth,video.videoHeight);
+// Capture and preview always use the untouched video. Only the analysis path
+// uses this scratch canvas, including on browsers without a pose worker.
+function poseInput(shadows=false){
+  const k=shadows?Math.min(1,512/Math.max(video.videoWidth,video.videoHeight)):1;
+  const {resizeWidth:w,resizeHeight:h}=frameSize(video.videoWidth*k,video.videoHeight*k);
   const c=state.poseInput??=document.createElement('canvas');
   if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
-  c.getContext('2d').drawImage(video,0,0,w,h);
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(video,0,0,w,h);
+  if(shadows){
+    const pixels=ctx.getImageData(0,0,w,h);
+    liftShadows(pixels.data);ctx.putImageData(pixels,0,0);
+  }
   return c;
 }
 function startLoop(){
   cancelAnimationFrame(state.loop);state.lastVideoTime=-1;state.lastInference=0;
   const epoch=state.epoch;
+  let misses=0,boosted=false,missHistory=0;
   const tick=async now=>{
     if(epoch!==state.epoch||state.mode!=='camera'||!state.stream)return;
     const live=!state.lensBusy&&!document.hidden&&state.view==='studio'&&video.readyState>=2;
@@ -396,10 +409,14 @@ function startLoop(){
       state.lastVideoTime=video.currentTime;state.lastInference=now;
       try{
         const started=performance.now();
-        const result=state.runner?await state.runner.detect(video,now):state.model.detectForVideo(poseInput(),now);
+        boosted=retryInShadow(state.scene?.brightness,misses,boosted,missHistory);
+        const input=boosted?poseInput(true):state.runner?video:poseInput();
+        const result=state.runner?await state.runner.detect(input,now):state.model.detectForVideo(input,now);
         if(epoch!==state.epoch)return;
         if(state.lensBusy){state.loop=requestAnimationFrame(tick);return;}
         const points=state.runner?result.landmarks:result.landmarks[0]??null;
+        misses=points?0:misses+1;
+        missHistory=((missHistory<<1)|Number(!points))&7;
         const inferenceMs=performance.now()-started;state.raw=smoothLandmarks(state.raw,points);state.inferenceInterval=Math.max(100,Math.min(350,(performance.now()-started)*1.5));
         finder.dataset.inferenceMs=String(Math.round(performance.now()-started));finder.dataset.trackingFrame=String(Number(finder.dataset.trackingFrame||0)+1);
         if(state.raw&&!state.lastPoseSeen){state.lastPoseSeen=now;finder.dataset.firstPoseMs=String(Math.round(now-state.previewAt));}
@@ -834,10 +851,11 @@ function autoCompose(){
 }
 function renderLiveContext(){
   const scene=state.scene;
-  $('#liveSceneLabel').textContent=state.mode==='camera'?(personVisible(state.projected)?'Person + background':'Scenery + light'):state.mode==='idle'?'Automatic scene guidance':state.mode==='demo'?'Demo preview':'Photo preview';
+  const inView=personVisible(state.projected)||faceOnly(state.projected);
+  $('#liveSceneLabel').textContent=state.mode==='camera'?(inView?'Person + background':'Scenery + light'):state.mode==='idle'?'Automatic scene guidance':state.mode==='demo'?'Demo preview':'Photo preview';
   $('#livePoseBtn').textContent=state.result?.detected?poses.find(p=>p.id===state.pose).name+' ↗':'Pose options ↗';
   const horizon=scene?.horizon;
-  const show=state.guide&&state.mode==='camera'&&!personVisible(state.projected)&&horizon&&!scene.lightIssue;
+  const show=state.guide&&state.mode==='camera'&&!inView&&horizon&&!scene.lightIssue;
   let line='';
   if(show){
     const y=horizon.y*400,dy=Math.tan(horizon.angle*Math.PI/180)*400*finder.clientWidth/Math.max(1,finder.clientHeight)*.4;
@@ -1134,5 +1152,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=18',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=19',{updateViaCache:'none'}).catch(()=>{});
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v19 · Adaptive framing
+
+- Protect visible hands, shoes and seated gestures. Account for the direction of a profile and limit unnecessary changes in camera distance.
+- Offer manual close-up cues without inventing scale, pose matches or shutter readiness. Recover from short tracking gaps and try a shadow lift only on a small analysis buffer.
+- Check saved frames from the real camera workflow against manually marked bounds in a local [portrait comparison](docs/reports/AUTO-GUIDE-V19.ko.md). No test images ship with this change.
+- The gallery format, native version and opt-in shutter settings are unchanged.
+
 ## Web v18 · Auto guide
 
 - Start with one camera cue and show the pan target in viewfinder coordinates. Switch who moves, set scale or opt into voice and automatic release from the central shooting control.
