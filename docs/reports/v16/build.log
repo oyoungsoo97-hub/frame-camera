@@ -1,0 +1,20 @@
+Project verification passed: local assets, native config and pinned runtimes.
+android/app/src/main/assets/: 60 assets identical, SHA-256
+ios/App/App/: 60 assets identical, SHA-256
+FRAME 2.2.0 build 20200 shell v16 verified
+Project verification passed: local assets, native config and pinned runtimes.
+android/app/src/main/assets/: 60 assets identical, SHA-256
+ios/App/App/: 60 assets identical, SHA-256
+FRAME 2.2.0 build 20200 shell v16 verified
+Two local builds identical: b06490869059112cf1e2a1ef60aea485b93cedaf39c7154d25aacd677bf7f5d2  bundle-integrity.json
+ℹ tests 138
+ℹ suites 0
+ℹ pass 138
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 269.918125
+Store files and metadata verified. This is not a submission approval.
+Pending: Public support email; Developer accounts, identity, paid agreements, banking/tax; Physical-device acceptance, signed beta builds, final assets/declarations and owner release decision
+Submission gate returned 2

@@ -1,6 +1,6 @@
 {
   "name": "frame-camera",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "On-device camera coach for Web, iOS and Android — Deutsch, English, 한국어",

@@ -1,15 +1,15 @@
-import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=15';
-import {photoBase,cropPhoto} from './film-process.js?v=15';
-import {cropRect,styles,poses} from './coach.js?v=15';
-import {filmById,applyFilmPixels} from './film-engine.js?v=15';
-import {printStory} from './prints.js?v=15';
+import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=16';
+import {photoBase,cropPhoto} from './film-process.js?v=16';
+import {cropRect,styles,poses} from './coach.js?v=16';
+import {filmById,applyFilmPixels} from './film-engine.js?v=16';
+import {printStory} from './prints.js?v=16';
 
 const $=q=>document.querySelector(q);
 const all=q=>[...document.querySelectorAll(q)];
 const uid=()=>crypto.randomUUID?.()??Date.now().toString(36);
 
 export function shootModes({state,room,showView,selectRatio,openDialog,frameCanvas,updateAnalysis,renderPoses,selectStyle,
-  setAutoCoach,syncCoachSettings,savePrefs,toast,savePrint}){
+  setAutoCoach,syncCoachSettings,savePrefs,toast,savePrint,getFullPhoto}){
   let pass=null,story=null,previous=null,side=.5,reference,proof=null,proofUrl,renderId=0;
   const status=$('#shootStatus'),ghost=$('#ghost'),anchor=$('#anchor'),preview=$('#passImage');
   const passSheet=$('#passDialog'),storySheet=$('#storyDialog'),printSheet=$('#printDialog');
@@ -186,7 +186,7 @@ export function shootModes({state,room,showView,selectRatio,openDialog,frameCanv
       for(const b of all('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===key));
       $('#savePrint').disabled=true;$('#printMessage').textContent='Developing…';
       try{
-        const blob=await printStory(items,key);
+        const blob=await printStory(await Promise.all(items.map(getFullPhoto)),key);
         if(run!==renderId||!printSheet.open)return;
         if(proofUrl)URL.revokeObjectURL(proofUrl);
         proof=blob;$('#proof').src=proofUrl=URL.createObjectURL(blob);$('#proof').hidden=false;

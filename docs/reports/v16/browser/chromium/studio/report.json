@@ -1,0 +1,17 @@
+{
+  "engine": "chromium",
+  "passes": [
+    "Korean pass setup, reference, accessible sheet and clean exit",
+    "15 film previews, original comparison, cancel and accessible film sheet",
+    "Captured original and film are saved atomically, each can be shared or both together",
+    "Non-cumulative re-edit A → B → A, favorite and pair survive reload",
+    "Saved framing and film reopen as a position-adjustable reference",
+    "Guided story advances three times, switches print layouts and preserves all three originals",
+    "Imported JPEG SHA-256 unchanged, full 1704 × 2272 export and correct share types",
+    "Simulated live camera opens with chosen film and keeps three original/film pairs with one best pick",
+    "Mode, zoom, film and shutter controls work at compact, landscape and portrait sizes",
+    "Quota failure warns visibly and both files remain exportable",
+    "CPU preview and worker-free export reproduce the same monochrome file"
+  ],
+  "errors": []
+}

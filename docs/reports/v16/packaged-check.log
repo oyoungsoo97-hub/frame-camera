@@ -1,0 +1,7 @@
+Local assets OK ios/App/App/public {'version': '2.2.0', 'build': 20200, 'shell': 16}
+Local assets OK android/app/src/main/assets/public {'version': '2.2.0', 'build': 20200, 'shell': 16}
+Rejected older package as expected Android-debug.apk Packaged web asset differs from the build: app.js
+Rejected older package as expected unsigned.aab Packaged web asset differs from the build: app.js
+Rejected older package as expected iOS-Simulator.app.zip Packaged web asset differs from the build: app.js
+Rejected older package as expected unsigned.xcarchive.zip Packaged web asset differs from the build: app.js
+CI Python syntax OK

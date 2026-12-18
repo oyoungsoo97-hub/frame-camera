@@ -1,4 +1,6 @@
-# FRAME 2.1 — Store-Vorbereitung
+# FRAME 2.2 — Store-Vorbereitung
+
+Die nativen Nachweise für 2.1 sind historisch. [Lokaler Prüfbericht für 2.2](../docs/reports/CAMERA-V16-QA.md).
 
 **Status: Vorbereitung, keine Store-Freigabe.** Die technischen Prüfungen und ihre Grenzen stehen in [reports/TEST-REPORT.md](reports/TEST-REPORT.md). Physische Geräte, Entwicklerkonten, Signierung und die öffentliche Support-E-Mail fehlen noch.
 

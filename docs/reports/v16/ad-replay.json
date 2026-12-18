@@ -1,0 +1,58 @@
+{
+  "reference": "walkE-measure.json",
+  "samples": 97,
+  "heightCm": "170",
+  "assumedDistanceM": 3,
+  "sampleIntervalMs": 45,
+  "landmarksOnly": true,
+  "physicalDevice": false,
+  "readyStart": 72,
+  "readyEnd": 96,
+  "longestReadyMs": 1080,
+  "poseOnlyFirstEligibleFrame": {
+    "800": 90,
+    "2000": null
+  },
+  "transitions": [
+    {
+      "i": 0,
+      "kind": "position",
+      "instruction": "Move right ≈40 cm."
+    },
+    {
+      "i": 12,
+      "kind": "position",
+      "instruction": "Move right ≈35 cm."
+    },
+    {
+      "i": 18,
+      "kind": "position",
+      "instruction": "Move right ≈15 cm."
+    },
+    {
+      "i": 23,
+      "kind": "pose",
+      "instruction": "Move the highlighted hand up ≈25 cm."
+    },
+    {
+      "i": 29,
+      "kind": "pose",
+      "instruction": "Move the highlighted hand up ≈20 cm."
+    },
+    {
+      "i": 47,
+      "kind": "pose",
+      "instruction": "Move the highlighted hand up ≈15 cm."
+    },
+    {
+      "i": 53,
+      "kind": "pose",
+      "instruction": "Move the highlighted hand up ≈10 cm."
+    },
+    {
+      "i": 72,
+      "kind": "ready",
+      "instruction": "That is your shot."
+    }
+  ]
+}

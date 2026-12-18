@@ -2,9 +2,13 @@
 
 ## Kamera und Sprache
 
-Im Kopfbereich wählst du Deutsch, English oder 한국어. Die Auswahl wird lokal gespeichert. In der Vollbildansicht findest du sie unter Optionen. „Demo ansehen“ verwendet ein erzeugtes Beispielbild und benötigt keine Kamera-Berechtigung.
+Beim Öffnen fordert FRAME Kamerazugriff an. Erlaube den Zugriff oder probiere die Demo aus. Bei einer Ablehnung kannst du die Kamera erneut starten. Die Kamera lässt sich bereits während der Vorbereitung des Pose-Coachs verwenden.
 
-„Kamera starten“ fragt die Berechtigung an und öffnet die Aufnahmeansicht. Die Kamera funktioniert schon, während der Pose-Coach lädt. „Zurück“ öffnet das Studio; „Kamera stoppen“ beendet den Zugriff. „Kamera wechseln“ schaltet zwischen Vorder- und Rückkamera um.
+Die Oberfläche folgt der Gerätesprache. Unter **Einstellungen → App → Sprache** wählst du Deutsch, English, 한국어 oder die automatische Sprachauswahl.
+
+## Porträt mit Anleitung
+
+Öffne **Einstellungen → Coach → Porträt mit Anleitung**. Stelle dich vollständig ins Bild, folge der Richtungsangabe und hebe eine Hand neben das Ohr. Die Automatik schaltest du getrennt unter Kamera ein. Halte die Pose für 2 Sekunden oder wähle 0,8 Sekunden. Wenn du dich aus der Zielposition bewegst, beginnt die Zeit erneut.
 
 ## Anleitung lesen
 
@@ -16,7 +20,7 @@ Wähle zunächst Reise, Café, Ganzkörper oder Sitzend. Pose und Ausschnitt las
 
 1. Stelle dieselbe Person aufrecht vor die Kamera; Kopf und beide Füße bleiben sichtbar.
 2. Halte das Handy ungefähr waagerecht. Wähle vorab die gewünschte Kamera und den Zoom.
-3. Gib Körpergröße in cm und aktuellen Abstand in m ein; Komma und Punkt werden akzeptiert.
+3. Gib deine Körpergröße in cm ein. Für Schritte nach vorn oder hinten ergänze den aktuellen Abstand in m. Komma und Punkt sind möglich.
 4. Tippe „Diese Position kalibrieren“ und halte kurz still.
 5. Folge den gerundeten ungefähren Bewegungsangaben. Seitlich bewegt sich die Person; für den Kameraabstand bewegt sich die Kamera.
 
@@ -28,8 +32,11 @@ Die Genauigkeit hängt von deinen Eingaben und der Haltung ab. Nach einem Person
 
 ## Aufnahme und Galerie
 
-Der Timer schaltet zwischen aus, 3 und 5 Sekunden. „Beste aus 3“ speichert bei Live-Kamera drei Bilder und markiert einen Vorschlag. Alle Bilder bleiben erhalten. Automatische Aufnahme verlangt passende Ausrichtung und bei aktivierter Qualitätsprüfung außerdem offene Augen und ein ruhiges Bild.
+Der Timer schaltet zwischen aus, 3 und 5 Sekunden. „Beste aus 3“ speichert bei Live-Kamera drei Bilder und markiert einen Vorschlag. Jedes Bild wird einzeln gesichert. Eine Warnung zur temporären Speicherung erfordert den sofortigen Export. Automatische Aufnahme verlangt passende Ausrichtung und bei aktivierter Qualitätsprüfung außerdem offene Augen und ein ruhiges Bild.
 
 Bei unbekanntem Augenstatus kannst du jederzeit manuell auslösen. In der Galerie wechselst du zwischen Serienbildern, teilst/exportierst sie oder löschst einzelne Fotos. In den nativen Apps öffnet Speichern den Teilen-Dialog des Betriebssystems.
 
 Fotos werden lokal gespeichert. Exportiere wichtige Bilder, bevor du Browserdaten löschst, die App deinstallierst oder die Website-Adresse wechselst.
+
+
+Bei einem manuellen Einzelbild kannst du ein höher aufgelöstes Foto anfordern. Unterstützt die Kamera dies nicht, wird das Videobild vom Auslösezeitpunkt gespeichert. Die Galerie zeigt 24 Vorschaubilder pro Seite. Vor der ersten Aktualisierung auf v16 wichtige Bilder exportieren, da v15 die neue Datenbank nicht öffnen kann.

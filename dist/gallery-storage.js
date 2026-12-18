@@ -7,34 +7,82 @@ export function loadPhotoDatabase(indexedDB,timeoutMs=8000){
       if(settled)return;settled=true;clearTimeout(timer);
       if(error){db?.close();reject(error);}else resolve({db,photos:photos.sort((a,b)=>b.created-a.created)});
     };
-    const timer=setTimeout(()=>finish(Error('Gallery initialization timed out')),timeoutMs);
+    let timer;
+    function watch(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>finish(Error('Gallery initialization timed out')),timeoutMs);
+    }
+    watch();
     try{
-      const request=indexedDB.open('frame-camera',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('photos',{keyPath:'id'});
+      const request=indexedDB.open('frame-camera',2);
+      request.onupgradeneeded=event=>{
+        if(settled){request.transaction.abort();return;}
+        const database=request.result;
+        const catalog=database.createObjectStore('catalog',{keyPath:'id'});
+        database.createObjectStore('previews');
+        if(!event.oldVersion){database.createObjectStore('photos',{keyPath:'id'});return;}
+        // One legacy record at a time, in the upgrade transaction. Never rewrite originals.
+        const cursor=request.transaction.objectStore('photos').openCursor();
+        cursor.onsuccess=()=>{
+          const item=cursor.result;
+          if(!item)return;
+          // Only a stalled upgrade should time out, not a large active migration.
+          if(!settled)watch();
+          catalog.put(catalogEntry(item.value));item.continue();
+        };
+      };
       request.onerror=()=>finish(request.error??Error('Gallery unavailable'));
       request.onblocked=()=>finish(Error('Gallery blocked by another session'));
       request.onsuccess=()=>{
         db=request.result;
         if(settled){db.close();return;}
         try{
-          const read=db.transaction('photos').objectStore('photos').getAll();
-          read.onsuccess=()=>finish(null,read.result.map(restorePhoto));
+          db.onversionchange=()=>db.close();
+          const read=db.transaction('catalog').objectStore('catalog').getAll();
+          read.onsuccess=()=>finish(null,read.result);
           read.onerror=()=>finish(read.error??Error('Gallery could not be loaded'));
         }catch(error){finish(error);}
       };
     }catch(error){finish(error);}
   });
 }
-function putRecord(db,photo){
-  if(!db)return Promise.resolve(false);
+export function catalogEntry({blob,originalBlob,binaryPhoto,thumb,...fields}){return fields;}
+function readKey(db,store,key){
   return new Promise((resolve,reject)=>{
-    try{
-      const tx=db.transaction('photos','readwrite');
-      tx.objectStore('photos').put(photo);
-      tx.oncomplete=()=>resolve(true);
-      tx.onerror=()=>reject(tx.error??Error('Photo storage failed'));
-      tx.onabort=()=>reject(tx.error??Error('Photo storage was interrupted'));
-    }catch(error){reject(error);}
+    const req=db.transaction(store).objectStore(store).get(key);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+export async function readPhoto(db,key){
+  const row=await readKey(db,'photos',key);
+  if(!row)throw Error('Missing photo');
+  return {...restorePhoto(row),persisted:true};
+}
+export const readPreview=(db,id)=>readKey(db,'previews',id);
+export function cachePreview(db,id,src){
+  const tx=db.transaction(['catalog','previews'],'readwrite');
+  const has=tx.objectStore('catalog').getKey(id);
+  has.onsuccess=()=>{if(has.result!==undefined)tx.objectStore('previews').put(src,id);};
+}
+function mutate(db,apply){
+  return new Promise((resolve,reject)=>{
+    const stores=['photos','catalog','previews'];
+    const tx=db.transaction(stores,'readwrite');
+    tx.oncomplete=()=>resolve(true);
+    tx.onerror=()=>reject(tx.error??Error('Photo storage failed'));
+    tx.onabort=()=>reject(tx.error??Error('Photo storage was interrupted'));
+    try{apply(...stores.map(name=>tx.objectStore(name)));}
+    catch(error){tx.abort?.();reject(error);}
+  });
+}
+export const removePhoto=(db,key)=>mutate(db,(...stores)=>stores.forEach(store=>store.delete(key)));
+function putRecord(db,{thumb,...photo}){
+  return mutate(db,(images,rows,previews)=>{
+    images.put(photo);
+    rows.put(catalogEntry(photo));
+    if(thumb)previews.put(thumb,photo.id);
+    else previews.delete?.(photo.id);
   });
 }
 

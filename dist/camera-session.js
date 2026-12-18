@@ -14,7 +14,12 @@ export function requestCamera(mediaDevices, facing, options={}) {
   // Call getUserMedia immediately in the button's user-activation task.
   const {deviceId,highResolution,...deadline}=options;
   const video=deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:facing}};
-  if(highResolution)Object.assign(video,{width:{ideal:1920},height:{ideal:1440}});
+  if(highResolution){
+    // Soft preferences only. Avoid increasing the live pixel budget on small devices.
+    const {deviceMemory,hardwareConcurrency}=globalThis.navigator??{};
+    const large=hardwareConcurrency>=6&&!(deviceMemory<4);
+    Object.assign(video,{width:{ideal:large?2560:1920},height:{ideal:large?1920:1440}});
+  }
   const request=mediaDevices.getUserMedia({audio:false,video});
   return withDeadline(request,{...deadline,timeoutName:'CameraPermissionTimeout',onLateResolve:stream=>stream.getTracks().forEach(track=>track.stop())});
 }

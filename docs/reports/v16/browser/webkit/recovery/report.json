@@ -1,0 +1,15 @@
+{
+  "name": "WebKit",
+  "simulated": true,
+  "passes": [
+    "Migrate 53 v1 WebKit-style records without binary getAll, paginate 24/24/5, filter and reopen an old favorite",
+    "Delete removes image, metadata and preview together",
+    "Page hide during the first PNG encoding stops a burst but keeps one durable image through reload",
+    "Guided portrait requests calibration and an outline without enabling automatic shutter",
+    "Opt-in mock 960×1280 still replaces the same 480×640 checkpoint and retains its source",
+    "Guided wave rejects a distant wrist, shows hold progress and triggers exactly one opted-in shot after 800 ms",
+    "PNG import with no film shares distinct framed and byte-identical original files",
+    "Quota error while saving a film edit keeps the previously committed import intact through reload"
+  ],
+  "errors": []
+}

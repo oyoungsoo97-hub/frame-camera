@@ -1,5 +1,5 @@
-import {clamp} from './coach.js?v=15';
-import {formatDistance} from './metric-guide.js?v=15';
+import {clamp,waveTarget} from './coach.js?v=16';
+import {formatDistance} from './metric-guide.js?v=16';
 
 export function personVisible(points){
   return [0,11,12].every(i=>{const p=points?.[i];return p&&(p.visibility??1)>.65&&p.x>.01&&p.x<.99&&p.y>.01&&p.y<.99;});
@@ -41,7 +41,7 @@ export function settlePose(previous,candidate,now){
 // Only screen-plane limb displacement is inferred; never infer a limb's depth.
 export function jointCue(points, pose, metric, aspect) {
   const visible = i => points?.[i] && (points[i].visibility??1)>.65 && points[i].x>0 && points[i].x<1 && points[i].y>0 && points[i].y<1;
-  if (![11,12,15,16,23,24].every(visible)) return null;
+  if (!(pose==='wave'?[11,12,23,24]:[11,12,15,16,23,24]).every(visible)) return null;
   const hipY=(points[23].y+points[24].y)/2, shoulderY=(points[11].y+points[12].y)/2;
   const center=(points[23].x+points[24].x)/2, torso=hipY-shoulderY;
   if (torso<.08) return null;
@@ -49,8 +49,9 @@ export function jointCue(points, pose, metric, aspect) {
   if (pose==='hands') candidates=[15,16].map(i=>({i,x:center+(points[i].x<center?-.018:.018),y:hipY}));
   if (pose==='relax') candidates=[15,16].map(i=>({i,x:points[i].x,y:hipY+torso*.12}));
   if (pose==='wave') {
-    const i=points[15].y<points[16].y?15:16;
-    candidates=[{i,x:points[i].x,y:shoulderY-torso*.3}];
+    const target=waveTarget(points,aspect);
+    if(!target||target.value>=.72)return null;
+    candidates=[target];
   }
   if (pose==='hip') {
     const i=Math.hypot(points[15].x-points[23].x,points[15].y-points[23].y)<Math.hypot(points[16].x-points[24].x,points[16].y-points[24].y)?15:16;

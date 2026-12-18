@@ -12,3 +12,5 @@ for(const file of ['app.js','i18n.js','translations.js','native-bridge.js','vend
 const config=JSON.parse(await readFile(path.join(root,'capacitor.config.json'),'utf8'));if(config.webDir!=='dist'||config.server?.url)throw Error('Native assets must be bundled locally');
 const pkg=JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));for(const name of ['@capacitor/core','@capacitor/android','@capacitor/ios'])if(!/^\d+\.\d+\.\d+$/.test(pkg.dependencies[name]))throw Error('Pin native runtime versions');
 console.log('Project verification passed: local assets, native config and pinned runtimes.');
+const {verify}=await import('./bundle-integrity.mjs');
+await verify({native:process.argv.includes('--native'),copy:process.argv.includes('--copy-web')});

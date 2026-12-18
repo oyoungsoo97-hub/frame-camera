@@ -1,3 +1,5 @@
+> Historischer Nachweis für 2.1.0. [Aktueller lokaler Prüfstand](../../docs/reports/CAMERA-V16-QA.md).
+
 # FRAME 2.1.0 — Testbericht
 
 Stand: 19. November 2026. **Noch keine Store-Freigabe und keine Zertifizierung aller Zielgeräte.** Entwickler: Youngsoo Oh; geplanter Einmalpreis 2,99 €, ohne Werbung, In-App-Käufe oder Abonnement.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 · v16 · release candidate
+
+[Version notes](docs/RELEASE-v2.2.0.md) · [Local test results](docs/reports/v16/) · [한국어 검증 기록](docs/reports/CAMERA-V16-QA.md)
+
+- Per-shot gallery checkpoints, conflict-free paired exports, v1 migration and on-demand previews.
+- Optional compatible high-resolution single shots, zoom readback and output dimensions.
+- Guided full-body portrait, wrist and elbow cues, calibrated distance smoothing, visible 2 s or 0.8 s auto hold.
+- Cross-platform asset checksums and regression coverage. Native device validation remains pending.
+
 ## Studio v15 · 2026-12-16
 
 - Start one permission request and prepare the pose worker in parallel at document start. Bundle camera controls, appearance and translations in the first response.

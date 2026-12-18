@@ -34,7 +34,7 @@ async function axe(id){
 }
 const db=()=>page.evaluate(async()=>{
   const read=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-  const conn=await read(indexedDB.open('frame-camera',1));
+  const conn=await read(indexedDB.open('frame-camera'));
   const rows=await read(conn.transaction('photos').objectStore('photos').getAll());conn.close();
   for(const row of rows)for(const [key,data] of Object.entries(row.binaryPhoto??{}))row[key]=new Blob([data.bytes],{type:data.type});
   async function digest(blob){return blob?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).join(''):null;}

@@ -1,12 +1,13 @@
-import {decodePhoto,encodePNG} from './film-process.js?v=15';
-import {filmById} from './film-engine.js?v=15';
+import {decodePhoto,encodePNG} from './film-process.js?v=16';
+import {filmById} from './film-engine.js?v=16';
 
 export function photoFile(photo,original=false){
   const blob=original?photo.originalBlob??photo.blob:photo.blob;
   const ext=({jpeg:'jpg','svg+xml':'svg'})[blob.type.split('/')[1]]||
     (blob.type.match(/^image\/([a-z0-9]+)$/i)?.[1]||'bin');
   const stamp=new Date(photo.created).toISOString().replace(/[:.]/g,'-').slice(0,23);
-  const suffix=original?'original':photo.print?'story':filmById(photo.filmId).id;
+  const film=filmById(photo.filmId).id;
+  const suffix=original?'original':photo.print?'story':photo.originalBlob&&film==='original'?'framed':film;
   return new File([blob],'frame-'+stamp+(photo.burstId?'-'+(photo.burstIndex+1):'')+'-'+suffix+'.'+ext,{type:blob.type});
 }
 
@@ -16,6 +17,7 @@ const table=Uint32Array.from({length:256},(_,i)=>{
   return i;
 });
 export async function archive(files){
+  if(new Set(files.map(f=>f.name)).size!==files.length)throw Error('Duplicate archive filename');
   const records=[],directory=[];let offset=0,len=0;
   for(const file of files){
     let crc=-1;

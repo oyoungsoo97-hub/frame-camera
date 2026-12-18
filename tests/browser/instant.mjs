@@ -6,7 +6,7 @@ const engine=process.env.FRAME_WEBKIT==='1'?webkit:chromium;
 const base=process.env.FRAME_TEST_URL||'http://127.0.0.1:4182/';
 const out=process.env.FRAME_TEST_OUTPUT||'artifacts/instant';
 await mkdir(out,{recursive:true});
-const browser=await engine.launch();
+const browser=await engine.launch({headless:true});
 const errors=[],checks=[];
 function pass(name){checks.push(name);console.log('PASS',name);}
 async function device(mode){

@@ -1,0 +1,10 @@
+{
+  "errors": [],
+  "checks": [
+    "Single early request in the native phone locale, no connection or loading overlay",
+    "Zoom labels, film, ratio and settings respond while the detector is pending",
+    "First shutter freezes the tap frame during gallery delay and preserves export on failure",
+    "Cancelling a pending permission request releases its late stream",
+    "Help and privacy open in the device language and support explicit deep links"
+  ]
+}

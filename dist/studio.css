@@ -159,3 +159,13 @@ html[data-boot]{background:#050505}
 html[data-boot] body{visibility:hidden}
 html[data-boot] #video,html[data-boot] .camera-wordmark{visibility:visible}
 html[data-boot] .viewfinder{--preview-height:min(calc(100vh - 250px),133.333vw);--preview-width:min(100vw,calc(75vh - 187.5px))}
+
+#galleryPages:not([hidden]){display:flex;align-items:center;justify-content:center;gap:16px;margin:16px auto 32px;font-variant-numeric:tabular-nums}
+#galleryPages button{min-height:44px;min-width:72px}
+#galleryPages button:disabled{opacity:.52}
+.shooting #shutter.holding:after{content:"";position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(#84baff var(--held),#ffffff48 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));pointer-events:none}
+#guidedPortrait{min-height:44px;white-space:normal}
+#guidedPortrait,#galleryPages button{color:var(--frame-accent-text);font-size:var(--frame-type-body);justify-content:center;min-width:52px}
+#guidedPortrait{max-width:40%;overflow-wrap:anywhere}
+#galleryPages button{margin:0;padding:8px;min-width:80px}
+#holdTime{min-width:76px}
