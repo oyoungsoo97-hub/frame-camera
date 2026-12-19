@@ -1,10 +1,12 @@
 # FRAME Camera
 
+**[Web v20 · Support, privacy and local data controls](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Hand your phone to a friend.** Auto guide shows where to aim and when to shoot. Follow one cue at a time, bring the blue dot into the white ring, then tap the shutter when ready.
 
-**[Open FRAME web v19](https://oyoungsoo97-hub.github.io/frame-camera/?v=19)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v20](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · Native 2.2.0 (20200) release candidate
 
 Tap **Auto guide** above the shutter to choose who moves sideways, set a scale, or enable speech and auto capture. Seated poses and extended arms get extra space. Use the manual shutter for tight portraits. [Design and checks in Korean](docs/reports/AUTO-GUIDE-V19.ko.md)
 

@@ -2,7 +2,7 @@
 
 Die nativen Nachweise für 2.1 sind historisch. [Lokaler Prüfbericht für 2.2](../docs/reports/CAMERA-V16-QA.md).
 
-**Status: Vorbereitung, keine Store-Freigabe.** Die technischen Prüfungen und ihre Grenzen stehen in [reports/TEST-REPORT.md](reports/TEST-REPORT.md). Physische Geräte, Entwicklerkonten, Signierung und die öffentliche Support-E-Mail fehlen noch.
+**Status: Vorbereitung, keine Store-Freigabe.** Die technischen Prüfungen und ihre Grenzen stehen in [reports/TEST-REPORT.md](reports/TEST-REPORT.md). Physische Geräte, Entwicklerkonten, Signierung und die Prüfung des E-Mail-Empfangs stehen noch aus.
 
 Festgelegt durch Youngsoo Oh: einmaliger Downloadpreis **2,99 €**, keine Werbung, keine In-App-Käufe, kein Abonnement. Die Preisfestlegung erfolgt in den Store-Konsolen, nicht im App-Code. Veröffentlichung als Einzelperson **Youngsoo Oh**, weltweit, soweit der jeweilige Store den Verkauf erlaubt. Andere Währungen werden dort separat geprüft. Es wurde kein Store-Konto angelegt und kein Kauf ausgelöst.
 
@@ -21,7 +21,7 @@ Festgelegt durch Youngsoo Oh: einmaliger Downloadpreis **2,99 €**, keine Werbu
 ## Noch von Youngsoo benötigt
 
 1. Apple Developer Program und Google Play Console registrieren und Identitätsprüfung abschließen. Verträge und Zahlungen selbst in den offiziellen Portalen bestätigen.
-2. Öffentliche Support-E-Mail ergänzen. Der aktuelle Support-Link führt zur GitHub-Projektseite; eine E-Mail ist noch nicht erfunden oder veröffentlicht worden.
+2. Empfang und Antwort über die öffentliche Supportadresse oyoungsoo97@gmail.com prüfen.
 3. Die gewählte weltweite Verfügbarkeit und den Kontotyp Einzelperson in den Portalen umsetzen. Erforderliche Kontakt-/Händlerangaben, Bank- und Steuerdaten dort vervollständigen, nicht im öffentlichen Repository.
 4. Echte Testgeräte/Testpersonen organisieren. Die genannten iPhone-, Galaxy- und Pixel-Modelle sind gewünschte Ziele, keine vorhandenen Testgeräte.
 5. Nach Kontoerstellung Apple-Team und sichere Signierung einrichten; Android-Uploadschlüssel erstellen und außerhalb des Repositorys sichern. Keine Passwörter, privaten Schlüssel oder Ausweiskopien im Chat.

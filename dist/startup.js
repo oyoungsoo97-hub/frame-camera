@@ -1,5 +1,5 @@
-import {requestCamera,playCamera} from './camera-session.js?v=19';
-import {PoseRunner} from './pose-runner.js?v=19';
+import {requestCamera,playCamera} from './camera-session.js?v=20';
+import {PoseRunner} from './pose-runner.js?v=20';
 
 // One owner per permission request. Model preparation never receives pixels
 // until the camera is granted, attached and playing in the visible viewfinder.

@@ -202,3 +202,5 @@ html[data-boot] .viewfinder{--preview-height:min(calc(100vh - 250px),133.333vw);
   .shooting:not([data-frame=full]) .modeRail{margin-bottom:30px}
   .shooting:not([data-frame=full]) .camera-actions{margin-top:108px}
 }
+
+.support-links{display:flex;flex-wrap:wrap;gap:8px 14px}.support-links a{overflow-wrap:anywhere;min-height:44px;display:inline-flex;align-items:center}

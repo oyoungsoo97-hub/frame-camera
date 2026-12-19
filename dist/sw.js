@@ -1,13 +1,13 @@
 // Public, version-scoped resources only. Photos live in a separate IndexedDB.
 const scope=self.registration.scope;
 const prefix='frame-shell:'+scope+':';
-const version=19,cacheName=prefix+'v'+version+'-launch';
+const version=20,cacheName=prefix+'v'+version+'-launch';
 const url=file=>new URL(file,scope).href;
-const entry=url('./?v=19');
+const entry=url('./?v=20');
 const shell=[
-  './?v=19','./pose-worker.js?v=19','./film-worker.js?v=19','./film-engine.js?v=19',
-  './help-language.js?v=19','./locale.js?v=19','./privacy.html','./support.html','./unsupported.html','./manifest.webmanifest?v=19',
-  './assets/demo-portrait.jpg','./assets/icon.svg?v=19','./assets/icon-192.png?v=19','./assets/icon-512.png?v=19'
+  './?v=20','./pose-worker.js?v=20','./film-worker.js?v=20','./film-engine.js?v=20',
+  './help-language.js?v=20','./locale.js?v=20','./privacy.html','./support.html','./terms.html','./clear-local.js?v=20','./unsupported.html','./manifest.webmanifest?v=20',
+  './assets/demo-portrait.jpg','./assets/icon.svg?v=20','./assets/icon-192.png?v=20','./assets/icon-512.png?v=20'
 ].map(url);
 const vision=simd=>{
   const base='./vendor/wasm/vision_wasm_'+(simd?'':'nosimd_')+'internal';

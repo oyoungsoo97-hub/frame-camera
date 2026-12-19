@@ -1,27 +1,27 @@
-import {liftShadows,retryInShadow} from './pose-runner.js?v=19';
-import {framingWindow,faceOnly,bridgeDirection} from './framing.js?v=19';
-import {darkroom,develop} from './darkroom.js?v=19';
-import {filmById} from './film-engine.js?v=19';
-import {encodePNG,decodePhoto} from './film-process.js?v=19';
-import {photoFile,archive} from './prints.js?v=19';
-import {shootModes} from './shoot.js?v=19';
-import {advanceHold,captureFrames} from './capture-session.js?v=19';
-import {makeStill,takeStill} from './still.js?v=19';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=19';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=19';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=19';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=19';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=19';
-import {withDeadline} from './camera-session.js?v=19';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=19';
-import {EyeCheck} from './eye-check.js?v=19';
-import {frameSize} from './pose-runner.js?v=19';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=19';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=19';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=19';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=19';
-import {SessionDiagnostics} from './diagnostics.js?v=19';
-import {beginCamera} from './startup.js?v=19';
+import {liftShadows,retryInShadow} from './pose-runner.js?v=20';
+import {framingWindow,faceOnly,bridgeDirection} from './framing.js?v=20';
+import {darkroom,develop} from './darkroom.js?v=20';
+import {filmById} from './film-engine.js?v=20';
+import {encodePNG,decodePhoto} from './film-process.js?v=20';
+import {photoFile,archive} from './prints.js?v=20';
+import {shootModes} from './shoot.js?v=20';
+import {advanceHold,captureFrames} from './capture-session.js?v=20';
+import {makeStill,takeStill} from './still.js?v=20';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=20';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=20';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=20';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=20';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=20';
+import {withDeadline} from './camera-session.js?v=20';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=20';
+import {EyeCheck} from './eye-check.js?v=20';
+import {frameSize} from './pose-runner.js?v=20';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=20';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=20';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=20';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=20';
+import {SessionDiagnostics} from './diagnostics.js?v=20';
+import {beginCamera} from './startup.js?v=20';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1152,5 +1152,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=19',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=20',{updateViaCache:'none'}).catch(()=>{});
 }

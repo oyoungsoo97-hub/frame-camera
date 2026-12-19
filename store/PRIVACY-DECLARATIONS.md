@@ -1,6 +1,6 @@
 # Privacy declarations — review draft
 
-Version 2.2.0; review against the exact signed binary before submission. These are evidence-based proposed answers, not completed store forms or a legal sign-off. Public support email and publisher contact details remain pending.
+Version 2.2.0; review against the exact signed binary before submission. These are evidence-based proposed answers, not completed store forms or a legal sign-off. The public support address is oyoungsoo97@gmail.com. Verify delivery and review publisher details before release.
 
 ## Observed implementation
 
@@ -30,6 +30,6 @@ Ads: no. App access: no login required. CAMERA and INTERNET are expected, togeth
 
 ## Policy publication
 
-The three-language policy is `dist/privacy.html`, support is `dist/support.html`; they are accessible from mobile Options. Before submission, replace provisional support contact with the owner's public email, complete any required legal contact/rights information and verify both HTTPS URLs in a private browser without login. The script `scripts/prepare-store-content.py` prepares draft text; review changes before regeneration.
+The three-language policy is `dist/privacy.html`, support is `dist/support.html`; they are accessible from mobile Options. Before submission, test receipt at the published email, complete any required legal contact/rights information and verify both HTTPS URLs in a private browser without login. The script `scripts/prepare-store-content.py` prepares draft text; review changes before regeneration.
 
 Changes to ads, analytics, remote APIs, account features, support attachments or billing require a fresh review of declarations and policy. Never copy these answers blindly into a future version.

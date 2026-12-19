@@ -1,10 +1,12 @@
 # FRAME Camera
 
+**[Web v20 · Kontakt, Datenschutz und lokale Daten](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-**[FRAME Web v19 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=19)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v20 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · Native Testversion 2.2.0 (20200)
 
 Tippe über dem Auslöser auf **Auto-Guide**. Wähle, wer sich seitlich bewegt, richte cm-Angaben ein oder aktiviere Sprachhinweise und automatisches Auslösen. Der Guide lässt Platz für sitzende Personen und ausgestreckte Arme. Bei Nahporträts löst du selbst aus. [Konzept und Tests auf Koreanisch](docs/reports/AUTO-GUIDE-V19.ko.md)
 

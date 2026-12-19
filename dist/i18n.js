@@ -1,6 +1,6 @@
-import {messages} from './translations.js?v=19';
-import {supportedLanguages,resolveLanguage,initialLanguage,deviceLanguages} from './locale.js?v=19';
-export {supportedLanguages,resolveLanguage,languagePreference} from './locale.js?v=19';
+import {messages} from './translations.js?v=20';
+import {supportedLanguages,resolveLanguage,initialLanguage,deviceLanguages} from './locale.js?v=20';
+export {supportedLanguages,resolveLanguage,languagePreference} from './locale.js?v=20';
 let {language,mode:languageMode}=initialLanguage();
 export const getLanguageMode=()=>languageMode;
 export const getLanguage=()=>language;

@@ -1,10 +1,12 @@
 # FRAME Camera
 
+**[웹 v20 · 지원 이메일, 개인정보, 로컬 데이터 관리](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **친구에게 폰을 건네 보세요.** 자동 가이드가 카메라를 어디로 돌릴지, 언제 찍으면 좋은지 한 번에 한 가지씩 알려 줍니다. 파란 점을 흰 원에 맞추고 촬영 신호가 뜨면 셔터를 누르세요.
 
-**[FRAME v19 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=19)** · 네이티브 2.2.0 (20200) 검증 후보
+**[FRAME v20 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · 네이티브 2.2.0 (20200) 검증 후보
 
 셔터 위 **자동 가이드**에서 좌우로 움직일 사람, cm 기준, 음성 안내와 자동 촬영을 고를 수 있습니다. 앉은 자세와 팔을 뻗은 자세에 맞춰 여백을 조정합니다. 얼굴 위주의 근접 사진은 직접 셔터를 누르세요. [설계와 검증](docs/reports/AUTO-GUIDE-V19.ko.md)
 
