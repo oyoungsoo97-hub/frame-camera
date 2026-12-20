@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=22';
+import {clamp} from './coach.js?v=23';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -101,10 +101,10 @@ function structure(tone,w,h,night){
 
 // Contrast of a small region against its surround, with a penalty for a long
 // uninterrupted edge. This fallback does not claim to recognize a landmark.
-export function features(image,horizon){
+export function features(image,horizon,live=false){
   const {data,width:w,height:h}=image;
   const tone=new Uint8Array(w*h);
-  let vertical=0,horizontal=0,sky=0,warm=0,dark=0;
+  let vertical=0,horizontal=0,sky=0,warm=0,dark=0,upperEdges=0;
   let best=0,point=null;
   for(let i=0;i<tone.length;i++){
     const r=data[4*i],g=data[4*i+1],b=data[4*i+2];
@@ -114,6 +114,7 @@ export function features(image,horizon){
       if(b-r>18&&b>115)sky++;
       if(r-b>47&&r>160)warm++;
     }
+    if(i<tone.length*.16&&i%w&&Math.abs(l-tone[i-1])>15)upperEdges++;
     if(i>w && i%w){
       if(Math.abs(l-tone[i-1])>32)vertical++;
       if(Math.abs(l-tone[i-w])>32)horizontal++;
@@ -145,15 +146,71 @@ export function features(image,horizon){
       return k;
     };
     const l=walk(-1,0),r=walk(1,0),a=walk(0,-1),b=walk(0,1);
+    // Measure the real patch BEFORE inflating its bounds for crop safety.
+    // A letter, cursor or pinpoint reflection isn't a subject to chase.
+    if(live&&Math.min(l+r+1,a+b+1)<Math.max(4,Math.min(w,h)*.035))best=0;
     point.x+=(r-l)/(2*w);point.y+=(b-a)/(2*h);
     point.w=Math.max(.12,(r+l+1)/w);point.h=Math.max(.10,(a+b+1)/h);
   }
   const n=tone.length;
   const building=structure(tone,w,h,dark>n*.65);
-  if(building)return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,tone,w,h};
+  // The tower/arch heuristic assumes a simple sky. Rows of text, branches
+  // and repeating window frames can also contain long vertical strokes.
+  const clearSky=upperEdges<n*.16*.038;
+  if(building&&(!live||clearSky||building.type==='Night lights'))
+    return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,tone,w,h};
   const kind=dark>n*.65?'Low light':warm>n*.06?'Warm sky':vertical>horizontal*1.35&&vertical>n*.037?'Architecture':
     horizon?'Horizon':sky>n*.055?'Open sky':'Scenery';
   return {kind,point:best>69?point:null,tone,w,h};
+}
+
+// A small patch on a screen can be a single letter. Prefer a unique match
+// of the surrounding pattern for a hand-picked point under slight motion.
+// Normalize brightness so a change in exposure isn't mistaken for a pan.
+function nearbyPattern(a,b,w,h,cx,cy,p){
+  const radius=Math.min(19,cx-2,cy-2,w-3-cx,h-3-cy);
+  if(radius<9)return null;
+  // Bound local contrast. A single moving specular edge must not
+  // overpower a whole neighbourhood of fine texture.
+  const texture=g=>{
+    const out=new Int8Array(g.length);
+    for(let i=2*w;i<g.length-2*w;i++){
+      const delta=g[i]-(g[i-2]+g[i+2]+g[i-2*w]+g[i+2*w])/4;
+      out[i]=Math.max(-18,Math.min(18,delta));
+    }
+    return out;
+  };
+  a=texture(a);b=texture(b);
+  const center=cy*w+cx,indices=[];
+  let sum=0,square=0;
+  for(let j=-radius;j<=radius;j+=2)for(let k=-radius;k<=radius;k+=2){
+    const i=center+j*w+k;
+    indices.push(i);sum+=a[i];square+=a[i]*a[i];
+  }
+  const n=indices.length,va=square-sum*sum/n;
+  if(va<8*n)return null;
+  const reach=Math.min(12,Math.ceil(Math.min(w,h)*.07));
+  let best=-1,bx=0,by=0;
+  const scores=[];
+  for(let y=-reach;y<=reach;y++)for(let x=-reach;x<=reach;x++){
+    if(cx+x<radius+2||cx+x+radius>=w-2||cy+y<radius+2||cy+y+radius>=h-2)continue;
+    const offset=y*w+x;
+    let total=0,sq=0,product=0;
+    for(let k=0;k<n;k++){
+      const i=indices[k],v=b[i+offset];
+      total+=v;sq+=v*v;product+=a[i]*v;
+    }
+    const vb=sq-total*total/n;
+    if(vb<8*n)continue;
+    const score=(product-sum*total/n)/Math.sqrt(va*vb);
+    if(score>best){best=score;bx=x;by=y;}
+    if(score>.36)scores.push({x,y,score});
+  }
+  // A peak on the boundary may be part of a larger move. Let the wider
+  // search below resolve it instead of clipping the apparent displacement.
+  if(Math.max(Math.abs(bx),Math.abs(by))===reach||best<.44||
+     scores.some(s=>s.score>best-.085&&Math.abs(s.x-bx)+Math.abs(s.y-by)>4))return null;
+  return {...p,x:p.x+bx/w,y:p.y+by/h};
 }
 
 // Track an explicit selection by local texture. Ambiguous or lost matches
@@ -164,6 +221,10 @@ export function trackPoint(start,live,p){
   if(w!==live.w||h!==live.h)return null;
   const cx=Math.round(p.x*w),cy=Math.round(p.y*h),r=6;
   if(cx<r||cy<r||cx+r>=w||cy+r>=h)return null;
+  if(p.pinned){
+    const near=nearbyPattern(a,b,w,h,cx,cy,p);
+    if(near)return near;
+  }
   let best=Infinity,other=Infinity,bx=0,by=0,lo=255,hi=0;
   const scores=[];
   for(let dy=-r;dy<=r;dy+=2)for(let dx=-r;dx<=r;dx+=2){

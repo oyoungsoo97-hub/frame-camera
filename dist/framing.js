@@ -1,6 +1,6 @@
 // Geometry in visible viewfinder coordinates. This module has no physical scale.
 // It is used only for automatic composition before the user calibrates the camera.
-import {clamp} from './coach.js?v=22';
+import {clamp} from './coach.js?v=23';
 
 const known=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>.65;
 const inside=(p,i)=>known(p,i)&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;

@@ -1,5 +1,13 @@
 # Changelog
 
+## Web v23 · Keep the target steady
+
+- Check actual feature size and spatial agreement before using a contrast peak for live guidance. Repeated text, isolated highlights and thin lines can otherwise resemble a subject or skyline.
+- Keep the crop corners centered. Ignore small changes in the displayed dot while measuring alignment against fresh frames. Require spatial confirmation before switching subjects.
+- When there is no clear target, keep the shutter available and allow a tap to choose one. Automatic guidance resumes on a clear scene. Photo imports retain their existing crop behavior.
+- Verify that the cached entry belongs to the installing version. The app settings show the running web version.
+- Added synthetic tests for text, competing objects, small shakes, panning and automatic recovery in [unit](tests/guide-lock.test.mjs) and [browser](tests/browser/composition.mjs) coverage.
+
 ## Web v22 · Stable live guidance
 
 - Keep the selected third and framing style while the subject moves. Recheck the live view before applying a suggested zoom.

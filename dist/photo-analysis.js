@@ -34,7 +34,7 @@ export function canAutoShoot(poseReady,q,now){
 
 // Low-resolution image measurements, not semantic scene recognition. A strong
 // horizontal edge is called a possible horizon because it may also be a wall.
-export function analyzeScene(image,person=null){
+export function analyzeScene(image,person=null,live=false){
   const w=image.width,h=image.height,g=luminance(image);
   const valid=p=>p&&(p.visibility??1)>.55;
   const points=person?.filter(valid)??[];
@@ -72,7 +72,19 @@ export function analyzeScene(image,person=null){
     const n=bestGroup.length,mx=bestGroup.reduce((s,p)=>s+p[0],0)/n,my=bestGroup.reduce((s,p)=>s+p[1],0)/n;
     const variance=bestGroup.reduce((s,p)=>s+(p[0]-mx)**2,0),slope=variance?bestGroup.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/variance:0;
     const error=Math.sqrt(bestGroup.reduce((s,p)=>s+(p[1]-my-slope*(p[0]-mx))**2,0)/n);
-    if(error<h*.018)horizon={y:my/h,angle:Math.atan(slope)*180/Math.PI};
+    if(error<h*.018){
+      // A repeated baseline or thin rule has two changes of opposite sign.
+      // A horizon should also separate broad regions on either side.
+      const gap=Math.max(2,Math.round(h*.03));
+      let up=0,down=0;
+      for(const [x,y] of bestGroup){
+        const contrast=g[(y-gap)*w+x]-g[(y+gap)*w+x];
+        if(contrast>15)up++;
+        if(contrast< -15)down++;
+      }
+      if(!live||Math.max(up,down)>=Math.max(n*.68,w/3*.54))
+        horizon={y:my/h,angle:Math.atan(slope)*180/Math.PI};
+    }
   }
   return {targetX,style,meaningful,lighting,horizon,brightness:light,lightIssue:light<48||light>220||backlit,summary:busy?'Try a tighter portrait.':meaningful?`Place the person on the ${targetX<.5?'left':'right'} third.`:'Try a balanced travel frame.',reason:busy?'A tighter crop can reduce the busy background.':meaningful?'That side has fewer background edges around the subject.':'The sides look similar. Leave room for the surroundings.',level:horizon?Math.abs(horizon.angle)>1.5?`Possible horizon: rotate the phone ${horizon.angle>0?'clockwise':'counterclockwise'} about ${Math.round(Math.abs(horizon.angle))}°.`:'A strong horizontal edge looks level.':'No reliable horizon found. Keep the phone level.'};
 }

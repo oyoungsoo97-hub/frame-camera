@@ -1,10 +1,10 @@
-import {lockScene} from './guide-lock.js?v=22';
-import {cropRect,clamp} from './coach.js?v=22';
-import {zoomRange} from './camera-lenses.js?v=22';
-import {getLanguage,translateText as t} from './i18n.js?v=22';
-import {personVisible} from './live-coach.js?v=22';
-import {faceOnly} from './framing.js?v=22';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=22';
+import {lockScene,pendingPortrait} from './guide-lock.js?v=23';
+import {cropRect,clamp} from './coach.js?v=23';
+import {zoomRange} from './camera-lenses.js?v=23';
+import {getLanguage,translateText as t} from './i18n.js?v=23';
+import {personVisible} from './live-coach.js?v=23';
+import {faceOnly} from './framing.js?v=23';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=23';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -17,7 +17,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   const sheet=$('#compositionDialog'),chip=$('#compositionChip'),marks=$('#compositionMarks');
   const controls=$('#compositionLooks'),preview=$('#compositionPreview'),apply=$('#compositionApply');
   let feature,point=null,objects=[],look='auto',plan=null,serial=0,worker=null,active=false,loading=false;
-  let locked=null,finalThird=null,lostUntil=0;
+  let locked=null,finalThird=null,lostUntil=0,personCandidate=null;
   let previous,started=0,lastTask=-Infinity,inFlight=false,unavailable=false,timeout;
   let lastFrame=0,heldZoom=false,press=null,baseline=null,missed=0;
   let priorMarkup='',confirmed=[],checked=-Infinity;
@@ -36,15 +36,14 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     // Interpolate the overlay only. Never ease across a new subject.
     if(Math.hypot(dx,dy)>100||Math.hypot(dx,dy)<1)return;
     const from='translate('+dx+'px,'+dy+'px)';
-    for(const node of marks.querySelectorAll('[data-aim=point], [data-corner]'))
-      node.animate([{transform:from},{transform:'translate(0px,0px)'}],{duration:160,easing:'ease-out'});
+    dot.animate([{transform:from},{transform:'translate(0px,0px)'}],{duration:210,easing:'ease-out'});
   }
   function stopWorker(){
     clearTimeout(timeout);worker?.terminate();worker=null;active=loading=inFlight=false;
   }
   function reset({keepZoom=false,newSource=false}={}){
     if(newSource)look='auto';
-    locked=null;lostUntil=0;if(!keepZoom)finalThird=null;
+    locked=null;lostUntil=0;personCandidate=null;if(!keepZoom)finalThird=null;
     ++serial;confirmed=[];checked=-Infinity;feature=previous=point=plan=baseline=null;objects=[];missed=0;
     heldZoom=keepZoom;lastFrame=started=0;lastTask=-Infinity;
     chip.hidden=true;paint('');press=null;
@@ -95,7 +94,9 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       mark='<path d="M0 '+y+'H'+w+'" stroke="white" opacity=".8" stroke-dasharray="6 6" stroke-width="1.5"/>';
     }
     if(!person&&plan){
-      const {x,y,width,height}=rectOf(plan);
+      // The shutter crops around the optical center. Keep the four corners
+      // there instead of sliding an entire rectangle with the tracking dot.
+      const {x,y,width,height}=live?rectOf({...plan,cx:.5,cy:.5}):rectOf(plan);
       const left=x*w,top=y*h,right=(x+width)*w,bottom=(y+height)*h;
       const length=Math.min(19,width*w*.16);
       if(plan.factor>1.01&&(!live||!plan.leveling)){
@@ -109,13 +110,12 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
         mark+='<path d="M'+left+' '+heightAt+'H'+right+'" stroke="#bcd1ff" stroke-width="1.3" stroke-dasharray="6 5"/>';
       }
       if(live&&!plan.leveling){
-        const x=clamp(plan.cx*w,10,w-10),y=clamp(plan.cy*h,10,h-10);
+        const x=clamp(plan.dot.x*w,10,w-10),y=clamp(plan.dot.y*h,10,h-10);
         const mx=w/2,my=h/2;
         if(plan.aligned){
           mark+='<g transform="translate('+mx+' '+my+')" data-aligned="true"><circle r="14" fill="#204ce5" stroke="white" stroke-width="1.5"/><path d="M-6 0l4 4 8-9" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></g>';
         }else{
-          mark+='<path d="M'+mx+' '+my+'L'+x+' '+y+'" stroke="#fff" opacity=".85" stroke-dasharray="3 5" stroke-width="1.7"/>'+
-            '<circle data-aim="center" cx="'+mx+'" cy="'+my+'" r="11" fill="#131b302b" stroke="#fff" stroke-width="2.2"/>'+
+          mark+='<circle data-aim="center" cx="'+mx+'" cy="'+my+'" r="11" fill="#131b302b" stroke="#fff" stroke-width="2.2"/>'+
             '<circle data-aim="point" cx="'+x+'" cy="'+y+'" r="6" fill="#315aff" stroke="#fff" stroke-width="2"/>';
         }
       }
@@ -132,6 +132,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(plan||(!point?.pinned&&!chip.hidden)){plan=null;chip.hidden=true;paint('');}
       return base;
     }
+    if(state.mode==='camera'&&base.kind==='scene'&&!plan)
+      return {...base,stage:'select',arrow:'◎',instruction:'Tap to choose a subject.',detail:'Guidance starts automatically when a subject is clear. You can shoot now.'};
     if(base.kind==='light'&&plan&&feature?.kind==='Night lights'&&state.mode==='upload')
       return {...base,kind:'scene',instruction:'Keep the lights and their reflection.',detail:state.scene.lighting,arrow:'◇'};
     if(state.mode==='camera'&&plan&&(base.kind==='scene'||(base.kind==='light'&&plan.point?.type==='Night lights'))){
@@ -171,7 +173,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=22',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=23',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -203,7 +205,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(!point?.pinned)point=null;locked=null;
       if(worker&&now-started>3500)stopWorker();
     }
-    feature=features(image,state.scene?.horizon);lastFrame=now;
+    feature=features(image,state.scene?.horizon,state.mode==='camera');lastFrame=now;
     if(!point?.pinned&&(structure(point)||structure(feature.point)))point=feature.point;
     if(point&&(point.pinned||point.type!=='Detail'&&!structure(point))&&previous&&state.mode==='camera'){
       const tracked=trackPoint(previous,feature,point);
@@ -320,11 +322,18 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   };
   window.addEventListener('frame-languagechange',()=>{if(sheet.open)renderSheet();if(feature)showPlan();});
   return {observe,reset,personSide,cue,
-    get stage(){return plan?.leveling?'level':plan?'aim':heldZoom?'finish':null;},
+    get stage(){return plan?.leveling?'level':plan?'aim':heldZoom?'finish':locked?'select':null;},
     get horizon(){return locked?.line;},
 
     sceneOnly(p){
-      if(!allowed()||state.calibration||state.poseSource!=='auto'||!sceneConflict(feature,p))return false;
+      if(!allowed()||state.calibration||state.poseSource!=='auto')return false;
+      // Only a weak first detection on an ambiguous scene needs confirmation.
+      // Redrawing the UI must not count as another camera observation.
+      const uncertain=state.mode==='camera'&&!state.composition&&state.cueMemory?.current?.stage==='select'&&
+        personVisible(p)&&!faceOnly(p);
+      personCandidate=uncertain?pendingPortrait(personCandidate,p,state.lastDetectionAt):null;
+      if(personCandidate!==null)return true;
+      if(!sceneConflict(feature,p))return false;
       return !(state.mode==='upload'||performance.now()-checked<2000)||!matchingPerson(confirmed,p);
     },
     get background(){return !!point?.pinned&&portrait()&&allowed()&&!state.calibration;}};

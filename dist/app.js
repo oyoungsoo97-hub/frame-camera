@@ -1,31 +1,31 @@
-import {liveCue,settleLight} from './guide-lock.js?v=22';
-import {composition} from './composition.js?v=22';
-import {pixelsInBox,halfSample} from './scene-plan.js?v=22';
-import {attachReview,edgeWarning} from './frame-review.js?v=22';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=22';
-import {framingWindow,faceOnly} from './framing.js?v=22';
-import {darkroom,develop} from './darkroom.js?v=22';
-import {filmById} from './film-engine.js?v=22';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=22';
-import {photoFile,archive} from './prints.js?v=22';
-import {shootModes} from './shoot.js?v=22';
-import {advanceHold,captureFrames} from './capture-session.js?v=22';
-import {makeStill,takeStill} from './still.js?v=22';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=22';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=22';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=22';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=22';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=22';
-import {withDeadline} from './camera-session.js?v=22';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=22';
-import {EyeCheck} from './eye-check.js?v=22';
-import {frameSize} from './pose-runner.js?v=22';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=22';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=22';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=22';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=22';
-import {SessionDiagnostics} from './diagnostics.js?v=22';
-import {beginCamera} from './startup.js?v=22';
+import {liveCue,settleLight} from './guide-lock.js?v=23';
+import {composition} from './composition.js?v=23';
+import {pixelsInBox,halfSample} from './scene-plan.js?v=23';
+import {attachReview,edgeWarning} from './frame-review.js?v=23';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=23';
+import {framingWindow,faceOnly} from './framing.js?v=23';
+import {darkroom,develop} from './darkroom.js?v=23';
+import {filmById} from './film-engine.js?v=23';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=23';
+import {photoFile,archive} from './prints.js?v=23';
+import {shootModes} from './shoot.js?v=23';
+import {advanceHold,captureFrames} from './capture-session.js?v=23';
+import {makeStill,takeStill} from './still.js?v=23';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=23';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=23';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=23';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=23';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=23';
+import {withDeadline} from './camera-session.js?v=23';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=23';
+import {EyeCheck} from './eye-check.js?v=23';
+import {frameSize} from './pose-runner.js?v=23';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=23';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=23';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=23';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=23';
+import {SessionDiagnostics} from './diagnostics.js?v=23';
+import {beginCamera} from './startup.js?v=23';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -866,7 +866,7 @@ function sampleScene(feed=false){
     (state.mode==='upload'||state.mode==='camera'&&!personVisible(state.projected));
   const c=frameCanvas(detailed?360:180),ctx=c.getContext('2d',{willReadFrequently:true});
   const data=ctx.getImageData(0,0,c.width,c.height);
-  const frame=detailed?halfSample(data):data,measured=analyzeScene(frame,state.projected);
+  const frame=detailed?halfSample(data):data,measured=analyzeScene(frame,state.projected,detailed&&state.mode==='camera');
   const scene=state.autoCoach&&state.mode==='camera'?settleLight(state.scene,measured,performance.now()):measured;
   if(feed){state.scene=scene;scenery.observe(frame);}
   return scene;
@@ -1228,5 +1228,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=22',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=23',{updateViaCache:'none'}).catch(()=>{});
 }

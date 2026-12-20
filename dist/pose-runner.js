@@ -6,7 +6,7 @@ export class VisionRunner {
   }
   async init(){
     if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined'||typeof OffscreenCanvas==='undefined')throw Error('Worker vision unavailable');
-    this.worker=new Worker(new URL('./pose-worker.js?v=22',location.href));
+    this.worker=new Worker(new URL('./pose-worker.js?v=23',location.href));
     await new Promise((resolve,reject)=>{
       const finish=error=>{
         clearTimeout(timer);

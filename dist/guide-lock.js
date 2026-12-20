@@ -1,42 +1,63 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=22';
+import {planScene,trackPoint} from './scene-plan.js?v=23';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
   if(!before||!frame||!old.frame)return proposal;
-  const near=proposal&&before.type===proposal.type&&distance(before,proposal)<.12;
+  const near=proposal&&before.type===proposal.type&&distance(before,proposal)<.05;
   if(near||proposal?.pinned)return proposal;
   // A brief new highlight or a late detector response should not steal focus.
   const tracked=trackPoint(old.frame,frame,before);
-  return tracked||proposal;
+  return tracked&&distance(before,tracked)<.09?tracked:proposal;
+}
+// A class label is not an identity. Two unrelated highlights anywhere in
+// the view used to count as repeat sightings of the same "Detail".
+function pendingTarget(old,anchor,line,now){
+  const point=anchor??{type:'Horizon',x:.5,y:line.y};
+  const prev=old?.pending;
+  const same=prev&&prev.point.type===point.type&&distance(prev.point,point)<.048;
+  const pending=same?{...prev,count:prev.count+1}:{point,count:1,start:now};
+  const detail=point.type==='Detail';
+  return pending.count>=(detail?3:2)&&now-pending.start>=(detail?480:220)?null:pending;
 }
 export function lockScene(old,input,frame,now){
   const {scene,look,point}=input;
   if(input.still)return {plan:planScene(input)};
   if(!scene||old&&(now-old.at>1100||old.look!==look||old.frame?.w!==frame?.w||old.frame?.h!==frame?.h))old=null;
-  const anchor=trackAnchor(old,frame,point);
-  const same=old&&(!anchor&&!old.anchor||anchor&&old.anchor&&anchor.type===old.anchor.type&&distance(old.anchor,anchor)<.19);
-  // Wait for a second observation of a competing subject. A stale target
-  // cannot authorize a zoom, even while we are waiting.
-  if(old&&!same&&now-old.at<700&&!point?.pinned){
-    const type=anchor?.type??'none';
-    if(old.pending!==type)return {...old,pending:type,since:null,
-      plan:old.plan&&!old.plan.aligned?old.plan:null};
+  const line=scene?.horizon;
+  const expired=old?.anchor&&!point?.pinned&&now-old.seen>800;
+  const anchor=expired?point:trackAnchor(old,frame,point);
+  const idle={at:now,frame,look,plan:null};
+  if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights')return idle;
+  const same=!expired&&old?.plan&&(anchor?
+    old.anchor?.type===anchor.type&&distance(old.anchor,anchor)<.09:
+    !old.anchor&&old.line&&Math.abs(line.y-old.line.y)<.085);
+  // An isolated salient patch is only a hypothesis. Confirm it in place.
+  // Explicit taps, a clean skyline and the first recognized object can
+  // still guide immediately. Replacements must win on repeated frames.
+  if(!same&&!anchor?.pinned&&(anchor?.type==='Detail'||old)){
+    const pending=pendingTarget(old,anchor,line,now);
+    if(pending)return {...idle,pending};
   }
   const lock=same?old:null;
-  const previous=lock?.plan??lock?.saved;
-  const line=scene?.horizon;
+  const previous=lock?.plan;
   const oldLine=lock?.line;
-  const measured=line&&oldLine&&Math.abs(line.y-oldLine.y)<.045?
+  // Don't pull a subject onto a new horizontal edge halfway through a pan.
+  const useLine=!lock||!anchor||oldLine&&line&&Math.abs(line.y-oldLine.y)<.085;
+  const measured=!useLine?null:line&&oldLine&&Math.abs(line.y-oldLine.y)<.045?
     {...line,y:mix(oldLine.y,line.y,.45),angle:mix(oldLine.angle,line.angle,.45)}:line;
-  const horizon=measured??(lock&&now-lock.lineAt<550?oldLine:null);
+  const horizon=measured??(lock&&now-lock.lineAt<650?oldLine:null);
   const subject=anchor&&lock?.anchor;
-  const p=subject&&distance(anchor,subject)<.055?
-    {...anchor,x:mix(subject.x,anchor.x,.55),y:mix(subject.y,anchor.y,.55)}:anchor;
+  const weight=subject&&distance(anchor,subject)<.04 ? .55 : .88;
+  const p=subject?{...anchor,x:mix(subject.x,anchor.x,weight),y:mix(subject.y,anchor.y,weight)}:anchor;
   const candidate=planScene({...input,point:p,scene:{...scene,horizon},lock:previous});
   if(!candidate)return null;
+  // Even an unchanged object can yield a radically different aim point
+  // after losing a skyline or changing bounds. Reacquire before drawing.
+  if(previous&&!anchor?.pinned&&Math.hypot(candidate.dx-previous.dx,candidate.dy-previous.dy)>.095)
+    return {...idle,pending:pendingTarget(null,anchor,line,now)};
   const angle=Math.abs(horizon?.angle??0);
   const leveling=angle>(previous?.leveling?1.05:2.2);
   const error=Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
@@ -44,10 +65,26 @@ export function lockScene(old,input,frame,now){
   const since=entered?(lock?.since??now):null;
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
-  const fresh=!anchor||!p||distance(anchor,p)<.025*candidate.span;
+  const seen=point&&anchor&&point.type===anchor.type&&distance(anchor,point)<.05?now:lock?.seen;
+  const fresh=(!horizon||!!measured)&&(!anchor||seen===now&&distance(anchor,p)<.025*candidate.span);
   const aligned=!!(fresh&&!leveling&&(lock?.plan?.aligned&&error<.055||entered&&now-since>=175));
-  const plan={...candidate,aligned,leveling};
-  return {at:now,anchor:p,look,frame,plan,saved:plan,line:horizon,lineAt:line?now:lock?.lineAt,since};
+  // Deadband affects only the drawn dot. Zoom and shutter decisions must
+  // never use the last painted coordinates in place of a new measurement.
+  const aim={x:candidate.cx,y:candidate.cy};
+  const dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
+  const plan={...candidate,aligned,leveling,dot};
+  return {at:now,anchor:p,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since:fresh?since:null};
+}
+
+// Small, sideways shoulder estimates on text can last two inferences.
+// Give a clear head-and-shoulders pose priority on its very first frame.
+export function pendingPortrait(since,points,at){
+  const [nose,left,right]=[points?.[0],points?.[11],points?.[12]];
+  if(!nose||!left||!right||!Number.isFinite(at))return null;
+  const span=Math.abs(left.x-right.x),rise=(left.y+right.y)/2-nose.y;
+  if(span>=.065&&rise>.015)return null;
+  if(since==null||at<since||at-since>550)return at;
+  return at-since<240?since:null;
 }
 
 // Present one short action. Shutter eligibility always uses fresh tracking.

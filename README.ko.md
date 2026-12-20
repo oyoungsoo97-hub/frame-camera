@@ -1,12 +1,14 @@
 # FRAME Camera
 
-**[웹 v22 · 실시간 자동 가이드](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[웹 v23 · 실시간 자동 가이드](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **친구에게 폰을 건네 보세요.** 자동 가이드가 카메라를 어디로 돌릴지, 언제 찍으면 좋은지 한 번에 한 가지씩 알려 줍니다. 파란 점을 흰 원에 맞추고 촬영 신호가 뜨면 셔터를 누르세요.
 
-**[FRAME v22 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · 네이티브 2.2.0 (20200) 검증 후보
+글자나 작은 반사광 때문에 대상이 모호하면 화면을 가리는 표시를 걷어냅니다. 그대로 촬영하거나 원하는 곳을 탭하세요. 선명한 피사체가 보이면 자동 안내가 다시 시작됩니다.
+
+**[FRAME v23 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · 네이티브 2.2.0 (20200) 검증 후보
 
 **풍경을 찍을 때** · 휴대폰을 움직여 파란 점을 가운데 흰 원에 맞추세요. 같은 피사체를 따라가는 동안 목표 구도를 유지합니다. 체크 표시가 뜨면 원하는 경우 추천 줌을 적용하세요. 다른 피사체를 탭하면 새 구도를 잡습니다.
 
@@ -52,7 +54,7 @@ v16에서는 로직 테스트 138건과 헤드리스 Chromium·WebKit 각 71건�
 
 [촬영 방식 조사](docs/CAMERA-LANDSCAPE.ko.md) · [필름 색감 연구](docs/FILM-RESEARCH.ko.md) · [이전 버전](CHANGELOG.md) · [기존 공개 웹앱](https://oyoungsoo97-hub.github.io/frame-camera/) · [이전 2.1 빌드](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-v16에서 v22로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
+v16에서 v23로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
 
 ## 제공하는 형식
 

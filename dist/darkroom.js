@@ -1,8 +1,8 @@
-import {films,filmById,previewPixels,FILM_VERSION} from './film-engine.js?v=22';
-import {renderFilm,photoBase,encodePNG} from './film-process.js?v=22';
-import {previewController} from './film-preview.js?v=22';
-import {suggestFilm} from './director.js?v=22';
-import {cropRect} from './coach.js?v=22';
+import {films,filmById,previewPixels,FILM_VERSION} from './film-engine.js?v=23';
+import {renderFilm,photoBase,encodePNG} from './film-process.js?v=23';
+import {previewController} from './film-preview.js?v=23';
+import {suggestFilm} from './director.js?v=23';
+import {cropRect} from './coach.js?v=23';
 
 const $=q=>document.querySelector(q);
 const original={id:'original',strength:1};

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lockScene,liveCue,settleLight} from '../dist/guide-lock.js';
-import {planScene,landscapeCue} from '../dist/scene-plan.js';
+import {lockScene,liveCue,settleLight,pendingPortrait} from '../dist/guide-lock.js';
+import {planScene,landscapeCue,features} from '../dist/scene-plan.js';
+import {analyzeScene} from '../dist/photo-analysis.js';
 import {settleCue} from '../dist/quality-engine.js';
 
 const subject=(x=.5,y=.5)=>({type:'Boat',x,y,w:.15,h:.13});
@@ -9,6 +10,76 @@ const sample=(point,look='classic',horizon=null)=>({scene:{horizon,brightness:11
 const blank=()=>({w:70,h:90,tone:new Uint8Array(70*90)});
 const changes=seq=>seq.slice(1).filter((x,i)=>x!==seq[i]).length;
 const shot=(kind,arrow)=>({kind,arrow,detected:true,ready:kind==='ready',metrics:[],instruction:kind});
+
+test('brief tiny shoulder detections cannot interrupt an ambiguous scene, clear portraits win immediately',()=>{
+  const p=[{x:.6,y:.08}];
+  p[11]={x:.63,y:.05};p[12]={x:.64,y:.09};
+  const since=pendingPortrait(null,p,0);
+  assert.equal(since,0);
+  assert.equal(pendingPortrait(since,p,120),0);
+  assert.equal(pendingPortrait(since,p,270),null);
+  assert.equal(pendingPortrait(since,null,180),null);
+  p[11]={x:.44,y:.29};p[12]={x:.76,y:.3};
+  assert.equal(pendingPortrait(null,p,100),null);
+});
+
+test('a moving cursor cannot become a large crop just because of minimum crop bounds',()=>{
+  const width=135,height=180;
+  for(const x of [19,69,105,45]){
+    const data=new Uint8ClampedArray(width*height*4).fill(188);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)data.fill(20,4*((72+j)*width+x+i),4*((72+j)*width+x+i)+3);
+    const image={width,height,data};
+    assert.equal(features(image,null).point?.type,'Detail');
+    assert.equal(features(image,null,true).point,null);
+  }
+});
+test('text rules do not pass for a horizon, broad sky and ground still do',()=>{
+  const width=135,height=180;
+  const data=new Uint8ClampedArray(width*height*4).fill(190);
+  data.fill(50,4*width*70,4*width*72);
+  const image={width,height,data};
+  assert.ok(analyzeScene(image).horizon);
+  assert.equal(analyzeScene(image,null,true).horizon,null);
+  data.fill(70,4*width*72);
+  assert.ok(analyzeScene(image,null,true).horizon);
+});
+test('only consecutive details at the same place can start a guide, even at low frame rates',()=>{
+  for(const step of [300,500]){
+    let last;
+    const measure=(x,i)=>last=lockScene(last,sample({...subject(x),type:'Detail'}),blank(),step*i);
+    for(let i=0;i<12;i++)assert.equal(measure([.14,.86,.54][i%3],i).plan,null);
+    assert.equal(measure(.3,12).plan,null);
+    assert.equal(measure(.31,13).plan,null);
+    assert.ok(measure(.30,14).plan);
+    assert.equal(measure(.78,15).plan,null);
+    assert.equal(measure(.26,16).plan,null);
+    assert.equal(measure(.5,17).plan,null);
+    const pin=lockScene(last,sample({...subject(.8),pinned:true}),blank(),step*18);
+    assert.equal(pin.plan.cx,.8);
+    assert.equal(pin.plan.aligned,false);
+  }
+});
+test('an object label alone cannot confirm a jump to a different object of the same kind',()=>{
+  let lock=lockScene(null,sample(subject(.18)),blank(),0);
+  for(const [index,x] of [.78,.32,.71,.46].entries()){
+    lock=lockScene(lock,sample(subject(x)),blank(),300*(index+1));
+    assert.equal(lock.plan,null);
+  }
+  lock=lockScene(lock,sample(subject(.475)),blank(),1500);
+  assert.equal(lock.plan.cx,.475);
+  assert.equal(lock.plan.aligned,false);
+});
+test('tiny shakes leave the painted dot still but a real pan moves it',()=>{
+  let lock=lockScene(null,sample(subject(.32)),blank(),0);
+  const dot=lock.plan.dot;
+  for(let i=1;i<=8;i++){
+    lock=lockScene(lock,sample(subject(i%2?.325:.315)),blank(),300*i);
+    assert.deepEqual(lock.plan.dot,dot);
+    assert.notEqual(lock.plan.cx,dot.x);
+  }
+  lock=lockScene(lock,sample(subject(.39)),blank(),2700);
+  assert.ok(lock.plan.dot.x>dot.x+.04);
+});
 test('a skyline wavering by 0.4% around midpoint keeps the same target third',()=>{
   let last;const before=[],after=[];
   for(let i=0;i<24;i++){

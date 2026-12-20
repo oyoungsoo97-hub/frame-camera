@@ -85,6 +85,22 @@ test('texture tracking follows movement and rejects a replaced or blank scene',(
   assert.equal(trackPoint(patch(),features(sampleScene()),p),null);
   assert.equal(trackPoint(features(sampleScene()),features(sampleScene()),p),null);
 });
+test('a pinned detail follows nearby texture through exposure shifts and crossing highlights',()=>{
+  const patch=(dx,dy,light)=>{
+    const w=135,h=180,tone=new Uint8Array(w*h).fill(117+light);
+    for(let y=37;y<95;y++)for(let x=28;x<94;x++){
+      tone[(y+dy)*w+x+dx]+=((x*y+y*11+x*23)%49)-24;
+    }
+    // Cover the central patch so the surrounding texture is needed.
+    for(let y=58;y<72;y++)for(let x=54;x<67;x++)tone[y*w+x]=light?240:30;
+    return {tone,w,h};
+  };
+  const p={x:60/135,y:65/180,w:.16,h:.16,pinned:true};
+  const before=patch(0,0,0);
+  const found=trackPoint(before,patch(3,-2,32),p);
+  assert.ok(found&&Math.abs(found.x-63/135)<.001&&Math.abs(found.y-63/180)<.001);
+  assert.equal(trackPoint(before,{...before,tone:new Uint8Array(135*180).fill(155)},p),null);
+});
 test('review reports only visible edge risks and all style names and tips are localized',()=>{
   const p=[];p[16]={x:.998,y:.55,visibility:.2};assert.equal(edgeWarning(p),null);
   p[16].visibility=.95;assert.match(edgeWarning(p),/hands/);

@@ -17,7 +17,18 @@ await ctx.addInitScript(()=>{
     const g=c.getContext('2d');window.frameCanvasFixture=c;
     const skyline=new Image();skyline.src=new URL('__fixture__/skyline.jpg',location.href);await skyline.decode();
     // Pan a 3:4 camera window across the real Stuttgart cityscape.
-    function draw(){g.drawImage(skyline,window.panX??560,0,1440,1920,0,0,1080,1440);}
+    function draw(){
+      if(window.textScene){
+        // A document with repeating short rows and a drifting bright cursor.
+        // No real recording or device contents are included in the fixture.
+        g.fillStyle='#b8babd';g.fillRect(0,0,1080,1440);
+        g.fillStyle='#75777b';
+        for(let y=90;y<1350;y+=44)for(let x=112;x<950-(y%7)*64;x+=27)
+          g.fillRect(x,y,10,15);
+        g.fillStyle='#15171a';
+        g.fillRect(window.textScene++%2?184:828,594,15,20);
+      }else g.drawImage(skyline,window.panX??560,0,1440,1920,0,0,1080,1440);
+    }
     draw();setInterval(draw,100);return c.captureStream(10);
   };
 });
@@ -57,6 +68,23 @@ try{
   assert.ok(await cold.locator('#shutter').isEnabled());
   console.log('Mock stream, blocked workers',times);
   pass('First live scenic cue and shutter work even with both models pending');
+  await cold.evaluate(()=>window.textScene=1);
+  await cold.waitForSelector('#viewfinder[data-phase=select]');
+  const ambiguous=await cold.evaluate(async()=>{
+    const readings=[];
+    for(let i=0;i<16;i++){
+      await new Promise(resolve=>setTimeout(resolve,100));
+      readings.push([document.querySelector('#tipTitle').innerText,
+        document.querySelectorAll('#compositionMarks > *,#sceneGuide path').length,
+        document.querySelector('#compositionChip').hidden,!document.querySelector('#shutter').disabled]);
+    }
+    return readings;
+  });
+  for(const sample of ambiguous)assert.deepEqual(sample,['탭해서 피사체 선택',0,true,true]);
+  await cold.evaluate(()=>window.textScene=0);
+  await cold.waitForSelector('#viewfinder[data-phase=aim] [data-aim=point]');
+  assert.equal(await cold.evaluate(()=>window.cameraCalls),1);
+  pass('Ambiguous text stays quiet with shutter available, then a clear skyline reacquires automatically');
   await cold.close();
   await page.goto(url);await visible('body[data-camera-mode=camera] #compositionChip');
   await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0);
@@ -75,7 +103,7 @@ try{
   pass('One Korean cue, fixed center ring and separate zoom control with no competing horizon');
   await shot('scene');
   const box=await loc('#viewfinder').boundingBox();
-  const tap=async(x,y)=>page.mouse.click(box.x+box.width*x,box.y+box.height*y);
+  const tap=async(x,y)=>loc('#viewfinder').click({position:{x:box.width*x,y:box.height*y}});
   await tap(.246,.496);
   await visible('#compositionMarks circle[stroke-dasharray]');
   await page.mouse.move(box.x+box.width*.73,box.y+box.height*.52);
@@ -167,7 +195,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=22');
+      const w=new Worker('./subject-worker.js?v=23');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{

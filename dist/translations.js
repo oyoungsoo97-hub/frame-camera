@@ -1,5 +1,7 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Tap to choose a subject.":{"de":"Motiv durch Antippen wählen.","ko":"탭해서 피사체 선택"},
+  "Guidance starts automatically when a subject is clear. You can shoot now.":{"de":"Die Bildhilfe startet bei klarem Motiv automatisch. Du kannst jetzt schon fotografieren.","ko":"피사체가 뚜렷해지면 자동으로 안내해요. 지금 바로 촬영해도 돼요."},
   "Hold still for a moment.":{"de":"Kurz stillhalten.","ko":"잠시 그대로 계세요."},
   "Keep your framing steady.":{"de":"Halte den Bildausschnitt ruhig.","ko":"지금 구도를 잠시 유지하세요."},
   "Level the horizon.":{"de":"Horizont gerade ausrichten.","ko":"수평선을 맞추세요."},

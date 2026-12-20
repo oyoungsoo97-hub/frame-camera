@@ -1,12 +1,14 @@
 # FRAME Camera
 
-**[Web v22 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v23 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Hand your phone to a friend.** Auto guide shows where to aim and when to shoot. Follow one cue at a time, bring the blue dot into the white ring, then tap the shutter when ready.
 
-**[Open FRAME web v22](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · Native 2.2.0 (20200) release candidate
+If text or small highlights make the subject unclear, the guide hides the moving target. Shoot immediately or tap to choose a subject. Guidance resumes automatically when the view clears.
+
+**[Open FRAME web v23](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · Native 2.2.0 (20200) release candidate
 
 **Frame a landscape** · Move the blue dot into the white ring in the middle. FRAME keeps the same composition as you pan. When the check appears, tap the suggested zoom if you want it. Tap a different subject to start over.
 
@@ -51,7 +53,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v22 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v23 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 
