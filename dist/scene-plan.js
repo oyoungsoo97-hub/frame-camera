@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=21';
+import {clamp} from './coach.js?v=22';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -218,24 +218,27 @@ export function suggestedZoom(request,current,shortEdge,range,base=1){
   const zoom=Math.max(hardware>=1?hardware:0,digital>=1?digital:0,current);
   return {zoom:+zoom.toFixed(4),camera:hardware>=zoom-.001,limited:zoom<desired-.01};
 }
-export function planScene({scene,profile,point,look='auto',current=1,shortEdge,range=null,base=1,still=false}){
+export function planScene({scene,profile,point,look='auto',current=1,shortEdge,range=null,base=1,still=false,lock=null}){
   const line=scene?.horizon;
   const night=profile==='Night lights'&&scene?.brightness<48;
   if(!scene||(!point&&!line)||(scene.lightIssue&&!night))return null;
   const anchor=point??{x:.5,y:line.y,w:0,h:0};
   const named=point&&point.type!=='Detail';
-  const style=look==='auto'?(!point?'travel':night?'classic':profile==='Architecture'?'travel':line?'cinematic':named?'minimal':'classic'):look;
+  const style=lock?.style??(look==='auto'?(!point?'travel':night?'classic':profile==='Architecture'?'travel':line?'cinematic':named?'minimal':'classic'):look);
   const size=Math.max(anchor.w,anchor.h);
   const target={classic:.48,cinematic:.43,travel:.30,minimal:.68,editorial:.54}[style];
   const protectedShape=point&&['Vertical landmark','Wide landmark','Night lights'].includes(point.type);
   const desired=!point?1:protectedShape?Math.min(style==='travel'?1.4:2.2,.83/size):Math.min(style==='travel'?1.4:named?2.2:1.5,target/Math.max(.15,size));
   const preserveLine=line&&point&&['travel','cinematic','editorial'].includes(style);
   const limit=preserveLine ? .82/(Math.abs(anchor.y-line.y)+anchor.h/2):Infinity;
-  const proposal=suggestedZoom(Math.max(1,Math.min(desired,limit)),current,shortEdge,range,base);
+  // A tilt or crossing the midpoint must not change the composition. New
+  // subject bounds and device resolution can still reduce an unsafe crop.
+  const goal=lock?Math.min(lock.factor,point?.h>0 ? .87/point.h:Infinity,point?.w>0 ? .87/point.w:Infinity):desired;
+  const proposal=suggestedZoom(Math.max(1,Math.min(goal,limit)),current,shortEdge,range,base);
   const factor=proposal.zoom/current,span=1/factor;
-  const side=anchor.x<.5?1/3:2/3;
+  const side=lock?.side??(anchor.x<.5?1/3:2/3);
   const tx=!point||style==='classic'||style==='minimal' ? .5 : style==='editorial' ? (side<.5 ? .28 : .72) : side;
-  const third=line?(point&&Math.abs(line.y-anchor.y)>.055?(anchor.y>line.y?1/3:2/3):(line.y<.5?1/3:2/3)):null;
+  const third=lock?.third??(line?(point&&Math.abs(line.y-anchor.y)>.055?(anchor.y>line.y?1/3:2/3):(line.y<.5?1/3:2/3)):null);
   let cx=anchor.x+(.5-tx)*span,cy=anchor.y;
   if(line&&style!=='minimal'&&style!=='classic')cy=line.y+(.5-third)*span;
   if(point?.type==='Vertical landmark'&&style==='travel')cy=anchor.y+span*.18;
@@ -249,7 +252,7 @@ export function planScene({scene,profile,point,look='auto',current=1,shortEdge,r
   if(still){cx=clip(cx);cy=clip(cy);}
   const dx=cx-.5,dy=cy-.5;
   const aligned=Math.max(Math.abs(dx),Math.abs(dy))<.036*span;
-  return {...proposal,style,point,third,factor,span,cx,cy,dx,dy,aligned,
+  return {...proposal,style,point,side,third,factor,span,cx,cy,dx,dy,aligned,
     box:{x:clip(cx)-span/2,y:clip(cy)-span/2,width:span,height:span}};
 }
 

@@ -1,12 +1,14 @@
 # FRAME Camera
 
-**[Web v21 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=21)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v22 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-**[FRAME Web v21 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=21)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v22 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=22)** · Native Testversion 2.2.0 (20200)
+
+**Landschaft aufnehmen** · Bring den blauen Punkt in den weißen Kreis in der Bildmitte. Der Bildausschnitt bleibt während des Schwenks auf dasselbe Motiv ausgerichtet. Sobald das Häkchen erscheint, kannst du den vorgeschlagenen Zoom übernehmen. Tippe auf ein anderes Motiv, um neu zu beginnen.
 
 Die Kamera prüft Licht und Bildaufbau ab dem ersten verfügbaren Bild. Sobald eine Person sichtbar ist, stehen Haltung und Position im Vordergrund. Bei Landschaften kannst du den vorgeschlagenen Ausschnitt vergleichen und mit **Zoom anwenden** übernehmen. [Anleitung und Tests auf Koreanisch](docs/SCENE-GUIDE-v21.ko.md)
 
@@ -49,7 +51,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v21 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v22 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

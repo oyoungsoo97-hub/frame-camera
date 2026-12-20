@@ -231,3 +231,35 @@ body[data-frame=full] #compositionChip{top:calc(64px + env(safe-area-inset-top))
 #compositionLight:empty{display:none}
 
 #viewfinder #compositionChip.belowLandmark{top:32%}
+
+/* One steady instruction above the scene. The zoom control stays within
+   thumb reach and becomes blue only after the chosen framing settles. */
+.shooting #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) .finder-tip[aria-expanded=false]{
+  width:fit-content;max-width:calc(100% - 24px);top:12px;bottom:auto;left:0;right:0;
+  min-height:44px;padding:9px 16px;gap:8px;border-radius:26px;
+  background:rgba(9,15,28,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  text-align:center;
+}
+.shooting #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) .finder-tip[aria-expanded=false] :is(#tipIcon,#tipWho){display:none}
+.shooting #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) .finder-tip[aria-expanded=false] strong{font-size:.875rem;line-height:1.32;text-align:center;text-wrap:balance}
+.shooting #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) .finder-tip[aria-expanded=false]:after{display:none}
+.shooting #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) #compositionChip{
+  left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:14px;min-width:76px;
+  max-width:calc(100% - 32px);width:max-content;white-space:normal;
+}
+.shooting #viewfinder[data-phase] #finderTip[aria-expanded=true]{z-index:8}
+.shooting #viewfinder[data-phase] #finderTip[aria-expanded=true]~#compositionChip{visibility:hidden}
+.shooting #viewfinder[data-phase=portrait] #skeleton{opacity:.52}
+.shooting #viewfinder[data-phase=portrait] .finder-tip[aria-expanded=false]{width:fit-content;max-width:calc(100% - 28px);border-radius:26px;padding:8px 14px;gap:12px}
+.shooting #viewfinder[data-phase=portrait] .finder-tip[aria-expanded=false] .cue-copy{text-align:left}
+.shooting #viewfinder[data-phase=portrait] .finder-tip[aria-expanded=false] small{font-size:.71rem;margin:0 0 2px}
+@media (orientation:portrait){
+  .shooting[data-frame=full] #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) .finder-tip[aria-expanded=false]{top:calc(66px + env(safe-area-inset-top))}
+  .shooting[data-frame=full] #viewfinder[data-phase]:not([data-phase=""]):not([data-phase=portrait]) #compositionChip{bottom:calc(218px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .shooting[data-frame=full] #viewfinder[data-phase]:not([data-phase=""]) .finder-tip[aria-expanded=false]{max-width:calc(100% - 220px);left:100px;right:110px}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .shooting #viewfinder[data-phase] .finder-tip[aria-expanded=false]{background:#090f1c}
+}

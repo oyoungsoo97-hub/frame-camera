@@ -1,5 +1,11 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Hold still for a moment.":{"de":"Kurz stillhalten.","ko":"잠시 그대로 계세요."},
+  "Keep your framing steady.":{"de":"Halte den Bildausschnitt ruhig.","ko":"지금 구도를 잠시 유지하세요."},
+  "Level the horizon.":{"de":"Horizont gerade ausrichten.","ko":"수평선을 맞추세요."},
+  "Bring the blue dot into the ring.":{"de":"Blauen Punkt in den Kreis bewegen.","ko":"파란 점을 가운데 원에 맞추세요."},
+  "Check the edges before you shoot.":{"de":"Prüfe vor der Aufnahme die Bildränder.","ko":"촬영 전 사진 가장자리를 확인하세요."},
+  "Keep the horizon along the guide.":{"de":"Richte den Horizont an der Linie aus.","ko":"수평선을 안내선에 맞추세요."},
   "Tap a subject in the live camera.":{"de":"Wähle im Livebild einen Punkt neben der Person.","ko":"실시간 카메라에서 인물 옆에 담고 싶은 배경을 누르세요."},
   "Night lights":{"de": "Lichter bei Nacht", "ko": "야경"},
   "Vertical landmark":{"de": "Hohes Bauwerk", "ko": "높은 건축물"},

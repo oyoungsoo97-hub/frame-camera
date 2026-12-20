@@ -1,30 +1,31 @@
-import {composition} from './composition.js?v=21';
-import {pixelsInBox,halfSample} from './scene-plan.js?v=21';
-import {attachReview,edgeWarning} from './frame-review.js?v=21';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=21';
-import {framingWindow,faceOnly,bridgeDirection} from './framing.js?v=21';
-import {darkroom,develop} from './darkroom.js?v=21';
-import {filmById} from './film-engine.js?v=21';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=21';
-import {photoFile,archive} from './prints.js?v=21';
-import {shootModes} from './shoot.js?v=21';
-import {advanceHold,captureFrames} from './capture-session.js?v=21';
-import {makeStill,takeStill} from './still.js?v=21';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=21';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=21';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=21';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=21';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=21';
-import {withDeadline} from './camera-session.js?v=21';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=21';
-import {EyeCheck} from './eye-check.js?v=21';
-import {frameSize} from './pose-runner.js?v=21';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=21';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=21';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=21';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=21';
-import {SessionDiagnostics} from './diagnostics.js?v=21';
-import {beginCamera} from './startup.js?v=21';
+import {liveCue,settleLight} from './guide-lock.js?v=22';
+import {composition} from './composition.js?v=22';
+import {pixelsInBox,halfSample} from './scene-plan.js?v=22';
+import {attachReview,edgeWarning} from './frame-review.js?v=22';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=22';
+import {framingWindow,faceOnly} from './framing.js?v=22';
+import {darkroom,develop} from './darkroom.js?v=22';
+import {filmById} from './film-engine.js?v=22';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=22';
+import {photoFile,archive} from './prints.js?v=22';
+import {shootModes} from './shoot.js?v=22';
+import {advanceHold,captureFrames} from './capture-session.js?v=22';
+import {makeStill,takeStill} from './still.js?v=22';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=22';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=22';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=22';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=22';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=22';
+import {withDeadline} from './camera-session.js?v=22';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=22';
+import {EyeCheck} from './eye-check.js?v=22';
+import {frameSize} from './pose-runner.js?v=22';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=22';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=22';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=22';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=22';
+import {SessionDiagnostics} from './diagnostics.js?v=22';
+import {beginCamera} from './startup.js?v=22';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -118,6 +119,7 @@ function calibrate(event){
 function setSource(mode){
   clearTimeout(state.toastTimeout);$('#toast').hidden=true;
   scenery.reset({newSource:true});state.projected=null;
+  delete finder.dataset.portraitTip;delete finder.dataset.phase;
   if(mode!==state.mode&&shoot.active())shoot.end();
   if(mode!==state.mode)state.composition=null;
   if(mode!=='upload')state.importedFile=null;
@@ -219,8 +221,6 @@ function updateAnalysis(){
     state.result=guideCue(state.result,{mirror:state.mode==='camera'&&state.mirror,movePerson:person,auto:state.mode==='camera'&&state.auto,
       bestShot:state.bestShot,quality:state.quality,now:performance.now()});
   }
-  if(automatic&&state.mode==='camera'&&state.composition)
-    state.result=bridgeDirection(state.result,state.cueMemory?.current,performance.now()-state.composition.seenAt,state.composition.crop);
   state.result=shoot.guide(scenery.cue(state.result));
   if(state.auto&&state.mode==='camera'&&state.result.ready)state.result={...state.result,detail:holdText(state.bestShot?'Hold still with eyes open for 2 seconds.':'Hold your position for 2 seconds.')};
   renderLiveContext();if(state.style==='seated'&&!metric&&(base.kind==='distance'||base.kind==='position'))state.result.detail='Use the arrow and outline. Standing-height calibration does not apply to seated poses.';drawGuide();drawSkeleton(projected);renderResult(state.result);
@@ -236,7 +236,7 @@ function drawMovement(r){
     const w=finder.clientWidth,h=finder.clientHeight;
     if(!w||!h)return;
     const x=aim.x*w,y=aim.y*h,tx=aim.tx*w,ty=aim.ty*h;
-    const gap=Math.hypot(tx-x,ty-y),radius=clamp(gap*.4,8,16);
+    const radius=11;
     layer.innerHTML=`<g transform="scale(${300/w} ${400/h})" class="aimMarks" fill="none">
       <path d="M${x} ${y} L${tx} ${ty}" stroke="white" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
       <circle cx="${tx}" cy="${ty}" r="${radius}" stroke="#fff" stroke-width="3" fill="#06091636"/>
@@ -273,29 +273,35 @@ function drawSkeleton(p){
   $('#skeleton').innerHTML=lines.filter(([a,b])=>visible(a)&&visible(b)).map(([a,b])=>`<line x1="${p[a].x*300}" y1="${p[a].y*400}" x2="${p[b].x*300}" y2="${p[b].y*400}" stroke="#90aaff" stroke-opacity=".8" stroke-width="1"/>`).join('')+[11,12,13,14,15,16,23,24,25,26,27,28].filter(visible).map(i=>`<circle cx="${p[i].x*300}" cy="${p[i].y*400}" r="1.7" fill="#d5e0ff" stroke="#fff" stroke-width=".4"/>`).join('');
 }
 function renderResult(raw){
-  state.cueMemory=settleCue(state.mode==='camera'?state.cueMemory:null,raw,performance.now());
+  const live=state.mode==='camera'&&state.autoCoach&&!shoot.active();
+  const personHeld=live&&state.poseSource==='auto'&&!state.calibration&&!!state.composition;
+  state.cueMemory=live?liveCue(state.cueMemory,raw,performance.now(),personHeld):
+    settleCue(state.mode==='camera'?state.cueMemory:null,raw,performance.now());
   const r=state.cueMemory.current,instruction=r.instruction;
-  const actor=r.kind==='framed'?'Ready to shoot':r.kind==='pan'?'Move the camera':r.kind==='steady'?'Auto capture':r.kind==='portrait'?'Portrait':r.kind==='position'&&state.pose==='wave'&&state.poseCoaching&&state.poseGuide?'Move the person · Hand by your ear':r.kind==='ready'&&state.auto&&state.mode==='camera'?holdText('Auto capture · Hold for 2 seconds'):{match:'Match the background',stand:'Move the person',position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
+  const actor=r.kind==='settling'?'Auto guide':r.kind==='framed'?'Ready to shoot':r.kind==='pan'?'Move the camera':r.kind==='steady'?'Auto capture':r.kind==='portrait'?'Portrait':r.kind==='position'&&state.pose==='wave'&&state.poseCoaching&&state.poseGuide?'Move the person · Hand by your ear':r.kind==='ready'&&state.auto&&state.mode==='camera'?holdText('Auto capture · Hold for 2 seconds'):{match:'Match the background',stand:'Move the person',position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
   writer.text($('#instruction'),instruction);writer.text($('#instructionDetail'),r.detail);writer.text($('#tipTitle'),instruction);writer.text($('#tipIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#instructionIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#tipWho'),actor);
   writer.text($('#tipDetail'),r.metric&&(r.kind==='position'||(r.kind==='distance'&&Number.isFinite(r.metric.depth)))?(state.mode==='demo'?'Demo estimate · hypothetical height & distance':'Estimate · keep zoom and posture unchanged'):r.detail);
   const announcement=actor+'. '+instruction,now=performance.now();
   if(now-state.lastAnnouncementAt>2000&&state.lastAnnouncement!==announcement){writer.text($('#guidanceAnnouncement'),announcement);state.lastAnnouncement=announcement;state.lastAnnouncementAt=now;}
   syncCueAction();
-  drawMovement(raw.kind===r.kind&&raw.arrow===r.arrow?raw:r);
-  const aligned=raw.ready||raw.kind==='portrait'||raw.kind==='framed';
-  if(finder.dataset.guideStep!==raw.kind)finder.dataset.guideStep=raw.kind;
+  drawMovement(r);
+  const aligned=!!(r.ready||r.kind==='portrait'||r.kind==='framed'||r.stage==='finish');
+  if(finder.dataset.guideStep!==r.kind)finder.dataset.guideStep=r.kind;
+  const phase=live?(r.stage||(!r.detected&&!personHeld?'scenery':'portrait')):'';
+  if(finder.dataset.phase!==phase)finder.dataset.phase=phase;
   const tip=$('#finderTip');
-  tip.classList.toggle('matched',aligned);
-  // Only move the compact cue to the top if there is enough sky above the head.
-  const slack=Number.isFinite(raw.head)?raw.head*finder.clientHeight-tip.offsetHeight:0;
-  tip.classList.toggle('inSky',!scenery.background&&state.mode==='camera'&&state.autoCoach&&raw.foot>.78&&
-    slack>(tip.classList.contains('inSky')?16:28));
+  tip.classList.toggle('matched',aligned||r.stage==='zoom');
+  // One stable location per subject; avoid bouncing when feet cross a threshold.
+  if(!live||phase!=='portrait')delete finder.dataset.portraitTip;
+  else if(!finder.dataset.portraitTip&&r.detected)
+    finder.dataset.portraitTip=r.foot>.78&&r.head*finder.clientHeight>82?'top':'bottom';
+  tip.classList.toggle('inSky',finder.dataset.portraitTip==='top'&&!scenery.background);
   writer.html($('#metrics'),(r.metrics.length?r.metrics:[{label:'Position',value:null},{label:'Framing',value:null},{label:'Pose',value:null}]).map(m=>`<div class="metric"><div class="metric-label"><span>${m.label}</span><b>${m.value===null?'—':m.value+'%'}</b></div><div class="metric-bar"><span style="width:${m.value??0}%"></span></div></div>`).join(''));
   finder.classList.toggle('ready',aligned);$('#shutter').classList.toggle('ready',aligned);
   if(state.mode==='camera'&&state.view==='studio'&&!state.lensBusy&&!document.querySelector('dialog[open]')){
     const now=performance.now();
-    if(state.voice&&instruction!==state.lastSpoken&&now-state.lastSpeechAt>6000){speak(instruction+'. '+r.detail);state.lastSpoken=instruction;state.lastSpeechAt=now;}
-    const valid=raw.ready&&now-state.lastDetectionAt<=500&&(!state.bestShot||canAutoShoot(true,state.quality,now));
+    if(state.voice&&!state.cueMemory.missingAt&&r.kind!=='settling'&&instruction!==state.lastSpoken&&now-state.lastSpeechAt>6000){speak(instruction+'. '+r.detail);state.lastSpoken=instruction;state.lastSpeechAt=now;}
+    const valid=r.ready&&raw.ready&&now-state.lastDetectionAt<=500&&(!state.bestShot||canAutoShoot(true,state.quality,now));
     const hold=advanceHold(state.readySince?{since:state.readySince,at:state.lastReadyCheck}:null,now,
       valid&&state.auto&&!state.busy&&!state.autoLatched&&!document.hidden,state.holdTime);
     state.readySince=hold.since??0;
@@ -860,7 +866,8 @@ function sampleScene(feed=false){
     (state.mode==='upload'||state.mode==='camera'&&!personVisible(state.projected));
   const c=frameCanvas(detailed?360:180),ctx=c.getContext('2d',{willReadFrequently:true});
   const data=ctx.getImageData(0,0,c.width,c.height);
-  const frame=detailed?halfSample(data):data,scene=analyzeScene(frame,state.projected);
+  const frame=detailed?halfSample(data):data,measured=analyzeScene(frame,state.projected);
+  const scene=state.autoCoach&&state.mode==='camera'?settleLight(state.scene,measured,performance.now()):measured;
   if(feed){state.scene=scene;scenery.observe(frame);}
   return scene;
 }
@@ -890,11 +897,13 @@ function autoCompose(){
 }
 function renderLiveContext(){
   const scene=state.scene;
-  const inView=personVisible(state.projected)||faceOnly(state.projected);
+  const inView=personVisible(state.projected)||faceOnly(state.projected)||
+    (state.autoCoach&&state.poseSource==='auto'&&!state.calibration&&!!state.composition);
   $('#liveSceneLabel').textContent=state.mode==='camera'?(inView?'Person + background':'Scenery + light'):state.mode==='idle'?'Automatic scene guidance':state.mode==='demo'?'Demo preview':'Photo preview';
   $('#livePoseBtn').textContent=state.result?.detected?poses.find(p=>p.id===state.pose).name+' ↗':'Pose options ↗';
-  const horizon=scene?.horizon;
-  const show=state.guide&&state.mode==='camera'&&!inView&&horizon&&!scene.lightIssue;
+  const horizon=scenery.horizon??scene?.horizon;
+  const show=state.guide&&state.mode==='camera'&&!inView&&horizon&&
+    (scenery.stage==='level'||!scenery.stage&&!scene.lightIssue);
   let line='';
   if(show){
     const y=horizon.y*400,dy=Math.tan(horizon.angle*Math.PI/180)*400*finder.clientWidth/Math.max(1,finder.clientHeight)*.4;
@@ -1219,5 +1228,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=21',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=22',{updateViaCache:'none'}).catch(()=>{});
 }

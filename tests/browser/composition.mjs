@@ -62,6 +62,17 @@ try{
   await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0);
   assert.equal(await page.evaluate(()=>window.cameraCalls),1);
   pass('Normal link enters the camera once, with tracking and automatic scenery guidance');
+  await visible('#viewfinder[data-phase=aim] [data-aim=center]');
+  const frame=await loc('#viewfinder').boundingBox();
+  const ring=await loc('[data-aim=center]').boundingBox();
+  assert.ok(Math.abs((ring.x+ring.width/2)-(frame.x+frame.width/2))<1);
+  assert.ok(Math.abs((ring.y+ring.height/2)-(frame.y+frame.height/2))<1);
+  assert.match(await loc('#tipTitle').innerText(),/파란 점/);
+  const title=await loc('#finderTip').boundingBox(),zoom=await loc('#compositionChip').boundingBox();
+  assert.ok(title.y+title.height<ring.y&&zoom.y>ring.y+ring.height);
+  assert.equal(await loc('#compositionChip').getAttribute('data-apply'),'false');
+  assert.equal(await loc('#sceneGuide path').count(),0);
+  pass('One Korean cue, fixed center ring and separate zoom control with no competing horizon');
   await shot('scene');
   const box=await loc('#viewfinder').boundingBox();
   const tap=async(x,y)=>page.mouse.click(box.x+box.width*x,box.y+box.height*y);
@@ -82,6 +93,11 @@ try{
   await page.evaluate(()=>window.panX=200);
   await page.waitForTimeout(600);await tap(.5,.498);
   await visible('#compositionChip[data-apply=true]');
+  await visible('#viewfinder[data-phase=zoom] [data-aligned=true]');
+  assert.equal(await loc('#compositionMarks [data-aim]').count(),0);
+  assert.equal(await loc('#toast').isVisible(),false);
+  assert.match(await loc('#tipTitle').innerText(),/줌/);
+  pass('Alignment replaces the target with a check and only then enables zoom');
   await shot('aligned');await click('#compositionChip');
   await visible('#viewfinder[data-capture-zoom="1.5"]');
   assert.equal(await loc('#lensQuick [data-capture-zoom]').count(),4);
@@ -151,7 +167,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=21');
+      const w=new Worker('./subject-worker.js?v=22');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{

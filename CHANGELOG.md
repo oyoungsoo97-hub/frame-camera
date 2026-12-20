@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v22 · Stable live guidance
+
+- Keep the selected third and framing style while the subject moves. Recheck the live view before applying a suggested zoom.
+- Separate leveling, aiming, zoom and capture. Place a single instruction above the scene, a white ring at center and the zoom control below.
+- Confirm changes in portrait guidance, immediately revoke stale capture readiness and suppress measurements on tracking loss.
+- Exercise midline jitter, changing angles, brief tracking loss, subject replacement and the camera controls in [guide tests](tests/guide-lock.test.mjs).
+
 ## Web v21 · Live scene and portrait guidance
 
 - Start the camera and pose worker in parallel. Use the first available frame for light and composition while the models load. Switch to portrait guidance as soon as the person is visible.
