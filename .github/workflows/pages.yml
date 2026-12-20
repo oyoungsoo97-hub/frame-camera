@@ -17,6 +17,9 @@ jobs:
       contents: read
   deploy:
     needs: browser-checks
+    # Keep prior attempts for diagnosis without giving deploy-pages two matches.
+    env:
+      PAGES_BUNDLE: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -34,7 +37,10 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ env.PAGES_BUNDLE }}
           path: dist
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ env.PAGES_BUNDLE }}
