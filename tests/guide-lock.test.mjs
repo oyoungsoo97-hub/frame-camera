@@ -172,3 +172,97 @@ test('fresh confirmation is required for ready, and invalidation is immediate',(
   last=liveCue(last,shot('vertical','↑'),405);assert.equal(last.current.ready,false);
   assert.notEqual(last.current.arrow,'✓');
 });
+
+test('a changing set of local highlights cannot move the automatic target away from the same texture',()=>{
+  let lock;
+  const w=135,h=180;
+  const source=(shift)=>{
+    const tone=new Uint8Array(w*h);
+    for(let i=0;i<tone.length;i++){
+      const x=i%w-shift,y=Math.floor(i/w);
+      tone[i]=90+((x*91+y*73+x*y*113)%109);
+    }
+    return {tone,w,h};
+  };
+  const proposal=x=>({...subject(x),type:'Scenery',w:.86,h:.86,region:true});
+  for(let i=0;i<16;i++){
+    const shift=i<10?i%2:2*(i-9);
+    const point=proposal(i===0?.34:i%2?.28:.65);
+    lock=lockScene(lock,sample(point),source(shift),i*310);
+    assert.ok(lock.plan);
+    assert.ok(Math.abs(lock.plan.point.x-(.34+shift/w))<.025);
+  }
+  assert.ok(lock.plan.dot.x>.4);
+  const empty=lockScene(lock,sample(null),{w,h,tone:new Uint8Array(w*h)},5100);
+  assert.equal(empty.plan,null);
+});
+
+test('automatic regions work on distributed colour and night texture, not a cursor or single colour',()=>{
+  const width=135,height=180;
+  for(const night of [true,false]){
+    const data=new Uint8ClampedArray(width*height*4).fill(night?14:145);
+    assert.equal(features({data,width,height},null,true).point,null);
+    for(let y=55;y<121;y++)for(let x=69;x<119;x++){
+      const i=(y*width+x)*4,v=(Math.floor(x/4)+Math.floor(y/5))%2;
+      if(v){data[i]=216;data[i+1]=185;data[i+2]=72;}
+    }
+    const result=features({data,width,height},null,true);
+    assert.ok(result.point.x>.54);
+    const plan=lockScene(null,{...sample(result.point),profile:result.kind},result,100);
+    assert.ok(plan.plan);assert.equal(plan.plan.zoom,1);
+  }
+});
+test('a single distant person supports framing but a crowd or incidental pose cannot take over',async()=>{
+  const {incidentalPose,distantSubject}=await import('../dist/scene-plan.js');
+  const p=[];
+  p[0]={x:.45,y:.8};p[2]={x:.44};p[5]={x:.45};
+  p[11]={x:.43,y:.78};p[12]={x:.48,y:.78};
+  assert.ok(incidentalPose(p));
+  p[11].y=p[12].y=.9;
+  assert.ok(!incidentalPose(p));
+  const person={categories:[{categoryName:'person',score:.64}],sw:300,sh:400,
+    boundingBox:{originX:142,originY:165,width:14,height:49}};
+  const point=distantSubject([person]);
+  assert.equal(point.type,'Distant person');
+  assert.equal(distantSubject([person,person]),null);
+  assert.equal(distantSubject([{...person,boundingBox:{...person.boundingBox,originY:330}}]),null);
+  const plan=planScene(sample(point,'auto'));
+  assert.equal(landscapeCue(plan,{}).ready,false);
+});
+
+test('the portrait ring resists single-frame side changes and follows sustained movement',async()=>{
+  const {steadySight}=await import('../dist/guide-lock.js');
+  const aim={x:.64,y:.56,tx:.41,ty:.56};
+  let view=steadySight(null,aim,0);
+  view=steadySight(view,{...aim,tx:.5},100);
+  assert.ok(view.tx<.45&&view.tx>.41);
+  for(let i=2;i<=10;i++)view=steadySight(view,{...aim,x:.73,tx:.5},i*100);
+  assert.ok(view.x>.72&&view.tx>.49);
+  assert.equal(steadySight(view,null,1100),null);
+  assert.equal(steadySight(view,aim,1500).x,.64);
+});
+test('while changing axis the old instruction needs a new, same-sign measurement',()=>{
+  const a=liveCue(null,{...shot('pan','→'),guideOffset:{x:-.2,y:0}},100);
+  const cue={...shot('vertical','↓'),offsets:{x:-.06,y:-.09},guideOffset:{x:0,y:-.09}};
+  const b=liveCue(a,cue,210);
+  assert.equal(b.current.kind,'pan');assert.equal(b.current.guideOffset.x,-.06);
+  assert.equal(liveCue(a,{...cue,offsets:{x:.08}},210).current.guideOffset,null);
+  assert.equal(liveCue(b,cue,600).current.kind,'vertical');
+});
+
+test('QA cannot score hidden, frozen, wrong-mode or missing guidance as successful tracking',async()=>{
+  const {score}=await import('../scripts/qa/virtual-framing/score-live.mjs');
+  const read=(t,x)=>({t,off:[t>3000?-.07:0,0],phase:'aim',focus:[x,.6],shown:true,
+    text:'Aim',dot:[x,.6],ring:[.5,.5]});
+  const readings=[1900,2100,2300,4700,4900,5100].map(t=>read(t,.52));
+  const measure=rs=>score({taps:0,calls:1,id:29,type:'landscape',readings:rs});
+  const frozen=measure(readings);
+  assert.equal(frozen.valid,6);assert.equal(frozen.response.matched,false);
+  for(const invalid of [{shown:false},{dot:null},{phase:'select'},{phase:'portrait'}]){
+    const row=measure(readings.map(r=>({...r,...invalid})));
+    assert.equal(row.validPairs,0);assert.equal(row.valid,0);assert.equal(row.response,null);
+  }
+  const moving=measure(readings.map(r=>read(r.t,.52-r.off[0])));
+  assert.ok(moving.response.matched);
+  assert.equal(moving.jump5,1);
+});

@@ -1,6 +1,6 @@
 // Geometry in visible viewfinder coordinates. This module has no physical scale.
 // It is used only for automatic composition before the user calibrates the camera.
-import {clamp} from './coach.js?v=23';
+import {clamp} from './coach.js?v=24';
 
 const known=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>.65;
 const inside=(p,i)=>known(p,i)&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -113,8 +113,12 @@ export function framingWindow(p,plan,aspect){
   const midY=full&&plan.style==='travel'&&!protectedPose ? .54 : .50;
   const preferredY=protectedPose||full?midY-(top+bottom)/2:clamp(eye-head+.125,.26,.355)-eye;
   const keepSeated=bent&&top>.085&&bottom<.926&&eye>.17&&eye<.44;
-  const keepY=keepSeated||spread&&top>.06&&bottom<.954&&eye>.15&&eye<.36;
-  const dy=keepY?0:fitShift(top,bottom,preferredY,.07);
+  // A few pixels of shoe motion used to change a spread-arm pose from
+  // "framed" to a full vertical correction. Ease in as head/foot room runs
+  // out, without treating a clipped extremity as safely composed.
+  const pressure=spread&&eye>.15&&eye<.36?
+    clamp(Math.max((.11-top)/.05,(bottom-.90)/.045)):1;
+  const dy=keepSeated||!pressure?0:pressure*fitShift(top,bottom,preferredY,.07);
   const tooBig=height>.907||width>.925;
   const nearEdge=Math.min(left,1-right,top,1-bottom)<.052;
   // Accept different head-to-hip spans in a medium shot. Do not zoom until

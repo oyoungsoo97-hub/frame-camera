@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v24 · Automatic subject guidance
+
+- Follow larger areas of contrast, colour and texture in landscapes and night scenes. Compare nearby patterns with a reference frame as the camera moves.
+- Reduce false portrait switches from tiny poses near lights, buildings and crowds. Use an independently detected distant person for framing only. Manual selection and shutter controls remain available.
+- Smooth the portrait target when an arm, head angle or movement axis changes. Use live measurements for guidance and shutter safety.
+- Add a no-tap browser regression that requires a visible, moving target, plus an opt-in comparison of 35 local camera scenes. See [the test protocol](scripts/qa/virtual-framing/LIVE.md).
+
 ## Web v23 · Keep the target steady
 
 - Check actual feature size and spatial agreement before using a contrast peak for live guidance. Repeated text, isolated highlights and thin lines can otherwise resemble a subject or skyline.

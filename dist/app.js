@@ -1,31 +1,31 @@
-import {liveCue,settleLight} from './guide-lock.js?v=23';
-import {composition} from './composition.js?v=23';
-import {pixelsInBox,halfSample} from './scene-plan.js?v=23';
-import {attachReview,edgeWarning} from './frame-review.js?v=23';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=23';
-import {framingWindow,faceOnly} from './framing.js?v=23';
-import {darkroom,develop} from './darkroom.js?v=23';
-import {filmById} from './film-engine.js?v=23';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=23';
-import {photoFile,archive} from './prints.js?v=23';
-import {shootModes} from './shoot.js?v=23';
-import {advanceHold,captureFrames} from './capture-session.js?v=23';
-import {makeStill,takeStill} from './still.js?v=23';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=23';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=23';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=23';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=23';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=23';
-import {withDeadline} from './camera-session.js?v=23';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=23';
-import {EyeCheck} from './eye-check.js?v=23';
-import {frameSize} from './pose-runner.js?v=23';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=23';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=23';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=23';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=23';
-import {SessionDiagnostics} from './diagnostics.js?v=23';
-import {beginCamera} from './startup.js?v=23';
+import {liveCue,settleLight,steadySight} from './guide-lock.js?v=24';
+import {composition} from './composition.js?v=24';
+import {pixelsInBox,halfSample} from './scene-plan.js?v=24';
+import {attachReview,edgeWarning} from './frame-review.js?v=24';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=24';
+import {framingWindow,faceOnly} from './framing.js?v=24';
+import {darkroom,develop} from './darkroom.js?v=24';
+import {filmById} from './film-engine.js?v=24';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=24';
+import {photoFile,archive} from './prints.js?v=24';
+import {shootModes} from './shoot.js?v=24';
+import {advanceHold,captureFrames} from './capture-session.js?v=24';
+import {makeStill,takeStill} from './still.js?v=24';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=24';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=24';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=24';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=24';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=24';
+import {withDeadline} from './camera-session.js?v=24';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=24';
+import {EyeCheck} from './eye-check.js?v=24';
+import {frameSize} from './pose-runner.js?v=24';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=24';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=24';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=24';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=24';
+import {SessionDiagnostics} from './diagnostics.js?v=24';
+import {beginCamera} from './startup.js?v=24';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -227,7 +227,10 @@ function updateAnalysis(){
 }
 function drawMovement(r){
   const layer=$('#movementGuide'),hud=$('#movementHud');
-  const aim=sight(r);
+  const rawAim=sight(r);
+  state.liveAim=state.mode==='camera'&&state.guide&&state.autoCoach?
+    steadySight(state.liveAim,rawAim,performance.now()):null;
+  const aim=state.liveAim??rawAim;
   if((!state.guide||(!aim&&!r?.adjustments))&&layer.childElementCount)layer.replaceChildren();
   hud.hidden=!state.guide||!r?.adjustments;
   if(aim&&state.guide){
@@ -352,7 +355,9 @@ async function startCamera(initial=null){
     // available together, even if the pose worker is still downloading.
     state.cameraStarting=false;state.inferenceInterval=100;
     state.raw=null;state.readySince=0;state.autoLatched=false;setSource('camera');setFocus(true);state.quality=null;state.lastQuality=0;state.lastScene=0;cameraButton('Stop camera');cameraNotice('');setEngine('Loading pose coach…');state.previewAt=performance.now();diagnostics?.previewReady();state.lastPoseSeen=0;finder.dataset.trackingFrame='0';delete finder.dataset.firstPoseMs;delete finder.dataset.trackingMode;state.composition=null;
-    state.lastScene=state.previewAt;refreshScene();updateAnalysis();
+    // Let the first pose and scene observation race without flashing a
+    // landmark over a face. Neither preview nor shutter waits for a model.
+    state.liveAim=null;state.lastScene=state.previewAt;refreshScene();updateAnalysis();
     track?.addEventListener('ended',()=>{if(state.stream===stream){stopCamera();cameraNotice('The camera disconnected. Tap Start camera to reconnect.',true);}});
     // Light, composition and shutter work even if pose assets are offline.
     startLoop();
@@ -426,7 +431,7 @@ function startLoop(){
     if(live&&!state.busy){
       if(now-state.lastScene>(state.inferenceInterval>230?500:300)){
         state.lastScene=now;refreshScene();
-        if(!state.tracking||(!state.raw&&video.currentTime===state.lastVideoTime))updateAnalysis();
+        if(!state.tracking||!state.projected)updateAnalysis();
       }
       if(now-state.lastQuality>800&&!document.querySelector('dialog[open]')){state.lastQuality=now;refreshQuality();}
     }
@@ -445,6 +450,7 @@ function startLoop(){
         const inferenceMs=performance.now()-started;state.raw=smoothLandmarks(state.raw,points);state.inferenceInterval=Math.max(100,Math.min(350,(performance.now()-started)*1.5));
         finder.dataset.inferenceMs=String(Math.round(performance.now()-started));finder.dataset.trackingFrame=String(Number(finder.dataset.trackingFrame||0)+1);
         if(state.raw&&!state.lastPoseSeen){state.lastPoseSeen=now;finder.dataset.firstPoseMs=String(Math.round(now-state.previewAt));}
+        if(!state.raw&&finder.dataset.trackingFrame==='2')refreshScene();
         const renderStart=performance.now();state.lastDetectionAt=started;updateAnalysis();diagnostics?.record({inferenceMs,renderMs:performance.now()-renderStart,detected:!!state.result?.detected,cue:cueIntent(state.cueMemory?.current??state.result??{})});
         if(state.raw&&state.bestShot&&state.faceStatus==='idle')ensureFaceModel();
         if(!state.raw&&state.quality){state.quality.eyes='unknown';state.quality.eyeAt=0;state.eyeSample=null;}
@@ -1228,5 +1234,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=23',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=24',{updateViaCache:'none'}).catch(()=>{});
 }

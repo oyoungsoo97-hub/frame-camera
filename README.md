@@ -1,14 +1,14 @@
 # FRAME Camera
 
-**[Web v23 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v24 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=24)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-Wenn Text oder kleine Lichtreflexe die Motivwahl erschweren, blendet FRAME die Zielmarkierung aus. Du kannst direkt auslösen oder ein Motiv antippen. Sobald ein klares Motiv sichtbar ist, startet der Auto-Guide wieder von selbst.
+FRAME wählt das Motiv automatisch aus. Bei Landschaften folgt die Kamera Bereichen mit auffälligen Farben, Kontrasten und Strukturen. Bei einer einzelnen Person in der Ferne kann FRAME schon den Bildausschnitt empfehlen, bevor sich die Haltung beurteilen lässt. Tippe auf das gewünschte Motiv, um die Auswahl zu ändern.
 
-**[FRAME Web v23 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=23)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v24 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=24)** · Native Testversion 2.2.0 (20200)
 
 **Landschaft aufnehmen** · Bring den blauen Punkt in den weißen Kreis in der Bildmitte. Der Bildausschnitt bleibt während des Schwenks auf dasselbe Motiv ausgerichtet. Sobald das Häkchen erscheint, kannst du den vorgeschlagenen Zoom übernehmen. Tippe auf ein anderes Motiv, um neu zu beginnen.
 
@@ -53,7 +53,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v23 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v24 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

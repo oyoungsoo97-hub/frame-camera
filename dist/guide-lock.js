@@ -1,16 +1,34 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=23';
+import {planScene,trackPoint} from './scene-plan.js?v=24';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
-  if(!before||!frame||!old.frame)return proposal;
+  if(!before||!frame||!old.frame||proposal?.pinned)return null;
+  if(proposal?.type==='Distant person'&&before.type!==proposal.type)return null;
+  // Match a neighbourhood, not a local maximum. Keep the original
+  // reference for small oscillations to avoid rounded pixel drift.
+  if(!before.pinned&&old.reference){
+    const ref=old.reference;
+    const match=trackPoint(ref.frame,frame,ref.point,true);
+    if(match&&distance(before,match)<.085&&match.x>.02&&match.x<.98&&match.y>.02&&match.y<.98){
+      // Respect larger measured bounds even when tracking the same subject.
+      if(proposal?.type===before.type&&distance(proposal,match)<.05){
+        match.w=Math.max(match.w,proposal.w);match.h=Math.max(match.h,proposal.h);
+      }
+      return match;
+    }
+  }
+  if(before.type==='Vertical landmark'&&proposal?.type===before.type&&Math.abs(before.x-proposal.x)<.045){
+    const top=before.y-before.h/2,next=proposal.y-proposal.h/2;
+    if(Math.abs(top-next)<.04)return {...before,x:proposal.x,y:next+before.h/2};
+  }
   const near=proposal&&before.type===proposal.type&&distance(before,proposal)<.05;
-  if(near||proposal?.pinned)return proposal;
+  if(near)return null;
   // A brief new highlight or a late detector response should not steal focus.
-  const tracked=trackPoint(old.frame,frame,before);
-  return tracked&&distance(before,tracked)<.09?tracked:proposal;
+  const tracked=trackPoint(old.frame,frame,old.measured??before,true);
+  return tracked&&distance(before,tracked)<.085?tracked:null;
 }
 // A class label is not an identity. Two unrelated highlights anywhere in
 // the view used to count as repeat sightings of the same "Detail".
@@ -27,8 +45,9 @@ export function lockScene(old,input,frame,now){
   if(input.still)return {plan:planScene(input)};
   if(!scene||old&&(now-old.at>1100||old.look!==look||old.frame?.w!==frame?.w||old.frame?.h!==frame?.h))old=null;
   const line=scene?.horizon;
-  const expired=old?.anchor&&!point?.pinned&&now-old.seen>800;
-  const anchor=expired?point:trackAnchor(old,frame,point);
+  const expired=old?.anchor&&!point?.pinned&&now-old.seen>1100;
+  const match=expired?null:trackAnchor(old,frame,point);
+  const anchor=match??point;
   const idle={at:now,frame,look,plan:null};
   if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights')return idle;
   const same=!expired&&old?.plan&&(anchor?
@@ -65,15 +84,41 @@ export function lockScene(old,input,frame,now){
   const since=entered?(lock?.since??now):null;
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
-  const seen=point&&anchor&&point.type===anchor.type&&distance(anchor,point)<.05?now:lock?.seen;
-  const fresh=(!horizon||!!measured)&&(!anchor||seen===now&&distance(anchor,p)<.025*candidate.span);
+  const observed=point&&anchor&&point.type===anchor.type&&distance(anchor,point)<.05;
+  const context=match&&(match.region||match.type==='Vertical landmark'||match.type==='Wide landmark'||match.type==='Night lights');
+  const seen=observed||context&&point?now:lock?.seen;
+  const fresh=(!horizon||!!measured)&&(!anchor||(observed||context&&candidate.factor<=1.01)&&distance(anchor,p)<.025*candidate.span);
   const aligned=!!(fresh&&!leveling&&(lock?.plan?.aligned&&error<.055||entered&&now-since>=175));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
   const aim={x:candidate.cx,y:candidate.cy};
   const dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
   const plan={...candidate,aligned,leveling,dot};
-  return {at:now,anchor:p,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since:fresh?since:null};
+  const reference=match&&lock?.reference&&distance(lock.reference.point,match)<.04?
+    lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
+  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since:fresh?since:null};
+}
+
+// Keep the blue point responsive to the subject and damp changes to the
+// requested target when a profile, sleeve or knee flickers at a threshold.
+// This only affects drawing. Recognition and shutter eligibility stay live.
+export function steadySight(last,aim,now){
+  if(!aim)return null;
+  if(!last||now-last.at>350||distance(last,aim)>.18)return {...aim,at:now};
+  const t=Math.min(140,Math.max(0,now-last.at));
+  const smooth=(a,b,tau)=>Math.abs(a-b)<.005?a:mix(a,b,1-Math.exp(-t/tau));
+  const x=smooth(last.x,aim.x,155),y=smooth(last.y,aim.y,155);
+  const target=(old,current,v,neutral)=>{
+    const goal=neutral?v:current;
+    const d=smooth(old,goal,195);
+    if(!neutral&&(d-v)*(current-v)<=0)return current;
+    // At an axis change the ring can be a quarter of the finder away.
+    // Limit only the visual travel, with the same speed at any frame rate.
+    const step=.00032*t;
+    return old+Math.min(step,Math.max(-step,d-old));
+  };
+  return {x,y,tx:target(last.tx,aim.tx,x,aim.x===aim.tx),
+    ty:target(last.ty,aim.ty,y,aim.y===aim.ty),at:now};
 }
 
 // Small, sideways shoulder estimates on text can last two inferences.
@@ -126,6 +171,16 @@ export function liveCue(memory,raw,now,personHeld=false){
   const delay=success(cue)?320:cue.kind==='pose'?540:cue.kind==='light'?450:330;
   if(now-pending.since>=delay)return accept();
   const prior=memory.current;
+  // During an axis change, keep showing the current, measured correction
+  // if it still points in the same direction. Never reuse the old offset.
+  if(!prior.metric&&!cue.metric&&!cue.joint&&cue.kind!=='light'&&
+     ['pan','vertical'].includes(prior.kind)&&prior.guideOffset){
+    const horizontal=prior.kind==='pan',axis=horizontal?'x':'y';
+    const delta=cue.offsets?.[axis]??(horizontal?cue.adjustments?.lateral:cue.adjustments?.vertical)?.delta;
+    if(Number.isFinite(delta)&&delta*prior.guideOffset[axis]>0&&Math.abs(delta)>.018)
+      return {...memory,pending,current:{...prior,center:cue.center,bodyCenter:cue.bodyCenter,
+        guideOffset:{x:0,y:0,[axis]:delta},adjustments:null,metrics:[],ready:false}};
+  }
   // Invalidate a check mark instantly, and never keep sending a subject in
   // the wrong direction after crossing the target.
   if(success(prior)||prior.metric||prior.joint||success(cue)||prior.kind==='settling'||

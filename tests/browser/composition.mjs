@@ -85,6 +85,24 @@ try{
   await cold.waitForSelector('#viewfinder[data-phase=aim] [data-aim=point]');
   assert.equal(await cold.evaluate(()=>window.cameraCalls),1);
   pass('Ambiguous text stays quiet with shutter available, then a clear skyline reacquires automatically');
+  // Observe real SVG positions through the transition. A hidden or frozen
+  // reticle must fail this test even if it registers no jumps.
+  const trace=await cold.evaluate(async()=>{
+    const list=[],f=document.querySelector('#viewfinder');
+    for(let i=0;i<32;i++){
+      window.panX=560+Math.sin(i*1.7)*7+Math.min(96,Math.max(0,i-10)*10);
+      await new Promise(resolve=>setTimeout(resolve,100));
+      const dot=f.querySelector('[data-aim=point]'),ring=f.querySelector('[data-aim=center]');
+      const a=dot?.getBoundingClientRect(),b=ring?.getBoundingClientRect(),r=f.getBoundingClientRect();
+      list.push(f.dataset.phase==='aim'&&a?.width&&b?.width?
+        [(a.x+a.width/2-r.x)/r.width,(a.y+a.height/2-r.y)/r.height]:null);
+    }
+    return list;
+  });
+  assert.ok(trace.every(Boolean),JSON.stringify(trace));
+  assert.ok(trace[0][0]-trace.at(-1)[0]>.035,JSON.stringify(trace));
+  for(let i=1;i<trace.length;i++)assert.ok(Math.hypot(trace[i][0]-trace[i-1][0],trace[i][1]-trace[i-1][1])<.055,JSON.stringify(trace));
+  pass('No taps: the visible city guide rides out shake and follows a deliberate pan');
   await cold.close();
   await page.goto(url);await visible('body[data-camera-mode=camera] #compositionChip');
   await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0);
@@ -195,7 +213,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=23');
+      const w=new Worker('./subject-worker.js?v=24');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{
@@ -242,5 +260,5 @@ try{
   assert.deepEqual(errors,[]);
   await writeFile(out+'/report.json',JSON.stringify({passes,errors,names},null,2));
 }catch(error){
-  await shot('failure');console.log('errors',errors,await loc('#compositionChip').textContent(),await loc('#tipTitle').textContent(),await loc('#compositionSummary').textContent());throw error;
+  await shot('failure');console.log('errors',errors,await page.locator('#compositionChip,#tipTitle,#compositionSummary').allTextContents());throw error;
 }finally{await browser.close();}

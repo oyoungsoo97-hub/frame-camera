@@ -1,8 +1,8 @@
-import {faceOnly,portraitWindow} from './framing.js?v=23';
+import {faceOnly,portraitWindow} from './framing.js?v=24';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=23';
-import {personVisible,recommendPose} from './live-coach.js?v=23';
-import {canAutoShoot} from './photo-analysis.js?v=23';
+import {clamp,relaxedPocket} from './coach.js?v=24';
+import {personVisible,recommendPose} from './live-coach.js?v=24';
+import {canAutoShoot} from './photo-analysis.js?v=24';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -66,7 +66,7 @@ export function closePortrait(p,aspect=.75){
   const frame=portraitWindow(p,aspect);
   if(frame){
     const cue={detected:true,portraitOnly:true,ready:false,metrics:[],adjustments:null,
-      center:frame.anchor,bodyCenter:clamp(p[0].y+.24,.42,.67),metric:null,
+      center:frame.anchor,bodyCenter:clamp(p[0].y+.24,.42,.67),metric:null,offsets:{x:frame.dx,y:frame.dy},
       detail:'Frame the face with a little room above the head.'};
     const {dx,dy}=frame;
     if(frame.oversize)return {...cue,kind:'distance',arrow:'−',instruction:'Move the camera back slowly.'};

@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=23';
+import {clamp} from './coach.js?v=24';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -28,6 +28,17 @@ export function objectsInFrame(detections){
     found.push({type,x:x+w/2,y:y+h/2,w,h,weight:c.score*Math.sqrt(w*h)});
   }
   return found.sort((a,b)=>b.weight-a.weight);
+}
+// A single small person can be recognizable as a box long before joints
+// can be trusted. Offer composition only, never pose, distance or auto shot.
+export function distantSubject(detections){
+  const people=detections.filter(d=>d.categories?.[0]?.categoryName==='person'&&d.categories[0].score>=.48);
+  if(people.length!==1)return null;
+  const {boundingBox:b,sw,sh}=people[0];
+  if(!b||!(sw>0&&sh>0))return null;
+  const w=b.width/sw,h=b.height/sh,x=b.originX/sw+w/2,y=b.originY/sh+h/2;
+  if(h<.065||h>.32||w<.017||w>h||x<.14||x>.86||y<.16||y>.81)return null;
+  return {x,y,w,h,type:'Distant person'};
 }
 
 // Look for a single skyline protrusion or widening arch against a simple sky.
@@ -99,6 +110,56 @@ function structure(tone,w,h,night){
   return null;
 }
 
+// The strongest pixel is often a window, letter or specular reflection.
+// Integrate colour, brightness and texture over neighbourhoods instead.
+// This provides an anchor even without WebGL or a named object, but does
+// not assign a physical size, landmark identity or object-specific zoom.
+function visualRegion(tone,data,w,h,night){
+  if(w<48||h<60)return null;
+  const cols=15,rows=20,n=cols*rows;
+  const cells=new Float32Array(n*4),samples=new Uint16Array(n);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,j=Math.floor(y*rows/h)*cols+Math.floor(x*cols/w);
+    samples[j]++;
+    cells[4*j]+=tone[i];
+    cells[4*j+1]+=data[4*i]-data[4*i+1];
+    cells[4*j+2]+=data[4*i+2]-data[4*i+1];
+    if(x&&y)cells[4*j+3]+=Math.min(55,Math.abs(tone[i]-tone[i-1])+Math.abs(tone[i]-tone[i-w]));
+  }
+  for(let i=0;i<cells.length;i++)cells[i]/=samples[i>>2];
+  // Dense rows of tiny glyphs can have strong texture but no coherent
+  // broad subject. Require contrast between whole cells too.
+  let low=255,high=0,colour=0;
+  for(let i=0;i<cells.length;i+=4){
+    low=Math.min(low,cells[i]);high=Math.max(high,cells[i]);
+    colour=Math.max(colour,Math.abs(cells[i+1]-cells[1])+Math.abs(cells[i+2]-cells[2]));
+  }
+  if(high-low<32&&colour<34)return null;
+  const weights=new Float32Array(n);
+  let peak=0,active=0,lit=0;
+  for(let y=1;y<rows-1;y++)for(let x=1;x<cols-1;x++){
+    const i=y*cols+x;
+    let score=0;
+    for(let k=0;k<4;k++){
+      const j=4*i+k;
+      const surround=(cells[j-4]+cells[j+4]+cells[j-cols*4]+cells[j+cols*4])/4;
+      score+=Math.abs(cells[j]-surround)*[1,.52,.52,1.3][k];
+    }
+    if(cells[i*4]>52)lit++;
+    // Give broad, well-supported features priority over points near an edge.
+    const value=Math.min(75,score)*(1-.7*Math.hypot((x+.5)/cols-.5,(y+.5)/rows-.5));
+    weights[i]=value;peak=Math.max(peak,value);
+    if(value>7)active++;
+  }
+  if(peak<17||active<10||night&&lit<4)return null;
+  let mass=0,mx=0,my=0;
+  for(let i=0;i<n;i++){
+    const a=Math.max(0,weights[i]-.16*peak)**2;
+    mx+=a*(i%cols+.5);my+=a*(Math.floor(i/cols)+.5);mass+=a;
+  }
+  return {type:night?'Night lights':'Scenery',x:mx/mass/cols,y:my/mass/rows,w:.86,h:.86,region:true};
+}
+
 // Contrast of a small region against its surround, with a penalty for a long
 // uninterrupted edge. This fallback does not claim to recognize a landmark.
 export function features(image,horizon,live=false){
@@ -161,14 +222,18 @@ export function features(image,horizon,live=false){
     return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,tone,w,h};
   const kind=dark>n*.65?'Low light':warm>n*.06?'Warm sky':vertical>horizontal*1.35&&vertical>n*.037?'Architecture':
     horizon?'Horizon':sky>n*.055?'Open sky':'Scenery';
+  if(live&&(dark>n*.65||!horizon&&(best<=69||point.w*point.h<.019))){
+    const region=visualRegion(tone,data,w,h,dark>n*.65);
+    if(region)return {kind:region.type==='Night lights'?region.type:kind,point:region,tone,w,h};
+  }
   return {kind,point:best>69?point:null,tone,w,h};
 }
 
 // A small patch on a screen can be a single letter. Prefer a unique match
 // of the surrounding pattern for a hand-picked point under slight motion.
 // Normalize brightness so a change in exposure isn't mistaken for a pan.
-function nearbyPattern(a,b,w,h,cx,cy,p){
-  const radius=Math.min(19,cx-2,cy-2,w-3-cx,h-3-cy);
+function nearbyPattern(a,b,w,h,cx,cy,p,wide=false){
+  const radius=Math.min(wide?48:19,cx-2,cy-2,w-3-cx,h-3-cy);
   if(radius<9)return null;
   // Bound local contrast. A single moving specular edge must not
   // overpower a whole neighbourhood of fine texture.
@@ -183,7 +248,8 @@ function nearbyPattern(a,b,w,h,cx,cy,p){
   a=texture(a);b=texture(b);
   const center=cy*w+cx,indices=[];
   let sum=0,square=0;
-  for(let j=-radius;j<=radius;j+=2)for(let k=-radius;k<=radius;k+=2){
+  const step=wide?4:2;
+  for(let j=-radius;j<=radius;j+=step)for(let k=-radius;k<=radius;k+=step){
     const i=center+j*w+k;
     indices.push(i);sum+=a[i];square+=a[i]*a[i];
   }
@@ -215,13 +281,19 @@ function nearbyPattern(a,b,w,h,cx,cy,p){
 
 // Track an explicit selection by local texture. Ambiguous or lost matches
 // expire instead of continuing to draw an old reticle over a new subject.
-export function trackPoint(start,live,p){
+export function trackPoint(start,live,p,pattern=false){
   if(!start||start===live)return p;
   const {tone:a,w,h}=start,b=live.tone;
   if(w!==live.w||h!==live.h)return null;
   const cx=Math.round(p.x*w),cy=Math.round(p.y*h),r=6;
   if(cx<r||cy<r||cx+r>=w||cy+r>=h)return null;
-  if(p.pinned){
+  if(pattern&&(p.region||['Vertical landmark','Wide landmark','Night lights'].includes(p.type))){
+    // Measure the motion of the scene around a landmark. A featureless
+    // tower shaft by itself is ambiguous along the vertical axis.
+    const wide=nearbyPattern(a,b,w,h,Math.floor(w/2),Math.floor(h/2),p,true);
+    if(wide)return wide;
+  }
+  if(p.pinned||pattern){
     const near=nearbyPattern(a,b,w,h,cx,cy,p);
     if(near)return near;
   }
@@ -285,7 +357,7 @@ export function planScene({scene,profile,point,look='auto',current=1,shortEdge,r
   if(!scene||(!point&&!line)||(scene.lightIssue&&!night))return null;
   const anchor=point??{x:.5,y:line.y,w:0,h:0};
   const named=point&&point.type!=='Detail';
-  const style=lock?.style??(look==='auto'?(!point?'travel':night?'classic':profile==='Architecture'?'travel':line?'cinematic':named?'minimal':'classic'):look);
+  const style=lock?.style??(look==='auto'?(!point?'travel':night||point.region||point.type==='Distant person'?'classic':profile==='Architecture'?'travel':line?'cinematic':named?'minimal':'classic'):look);
   const size=Math.max(anchor.w,anchor.h);
   const target={classic:.48,cinematic:.43,travel:.30,minimal:.68,editorial:.54}[style];
   const protectedShape=point&&['Vertical landmark','Wide landmark','Night lights'].includes(point.type);
@@ -344,6 +416,15 @@ export function halfSample({data,width,height}){
   return {data:pixels,width:w,height:h};
 }
 
+// A tiny incidental pose cannot direct a portrait over the whole scene.
+// MediaPipe can report high visibility for upside-down reflected people.
+export function incidentalPose(p){
+  if(!p?.[0]||!p[11]||!p[12])return false;
+  const span=Math.abs(p[11].x-p[12].x);
+  const rise=(p[11].y+p[12].y)/2-p[0].y;
+  const eyes=Math.abs(p[2]?.x-p[5]?.x);
+  return eyes<.016&&span<.085&&rise<.043;
+}
 export function sceneConflict(feature,p){
   if(feature?.point?.type==='Wide landmark'&&p?.[0]&&p[11]&&p[12]){
     // The hub and spokes of an arch can be returned as a head and shoulders.

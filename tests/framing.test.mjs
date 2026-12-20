@@ -67,6 +67,16 @@ test('an intentional wide arm pose is kept and lateral movement cannot crop visi
     assert.equal(f.dy,0);
   }
 });
+test('a spread-arm pose keeps the vertical correction when shoes wobble on the edge',()=>{
+  const p=body();p[15]=dot(.09,.32);p[16]=dot(.91,.34);
+  for(const height of [.953,.957,.951,.96,.954]){
+    p[27].y=p[28].y=height;
+    const f=framingWindow(p,plan,.75);
+    assert.ok(f.protectedPose);
+    assert.ok(f.dy<0);
+    assert.ok(f.extent+f.dy<=.931);
+  }
+});
 test('center the subject before approaching, and leave the manual target unchanged',()=>{
   const p=body().map(({x,y,visibility})=>dot(.71+.55*(x-.5),.54+.55*(y-.55),visibility));
   const f=framingWindow(p,plan,.75);

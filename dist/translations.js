@@ -42,6 +42,7 @@ export const messages = {
   "Horizon":{"de": "Horizont", "ko": "수평선"},
   "Open sky":{"de": "Freier Himmel", "ko": "하늘"},
   "Scenery":{"de": "Landschaft", "ko": "풍경"},
+  "Distant person":{"de":"Person in der Ferne","ko":"멀리 있는 인물"},
   "Aligned. Tap the suggested zoom.":{"de": "Passt. Tippe auf den Zoomvorschlag.", "ko": "구도가 맞아요. 추천 줌을 누르세요."},
   "Apply zoom":{"de": "Zoom anwenden", "ko": "줌 적용"},
   "Zoom applied":{"de": "Gezoomt", "ko": "줌 적용됨"},

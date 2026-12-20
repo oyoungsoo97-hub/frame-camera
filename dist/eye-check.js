@@ -1,6 +1,6 @@
-import {VisionRunner} from './pose-runner.js?v=23';
-import {qualityStats,eyeState} from './photo-analysis.js?v=23';
-import {clamp} from './coach.js?v=23';
+import {VisionRunner} from './pose-runner.js?v=24';
+import {qualityStats,eyeState} from './photo-analysis.js?v=24';
+import {clamp} from './coach.js?v=24';
 
 // Preserve the composition and take a private copy before any async step.
 // A burst may release its full-size canvas well before the answer comes back.
