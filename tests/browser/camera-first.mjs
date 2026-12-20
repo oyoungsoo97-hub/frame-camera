@@ -33,23 +33,39 @@ await live.addInitScript(()=>{
  window.__cameraRequests=0;window.__testStreams=[];window.__blankScene=false;
  // A strong reference prevents WebKit from discarding its JS wrapper/override.
  window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{
-  window.__cameraRequests++;const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d');const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
-  // Keep submitting fresh frames even on captureStream implementations that
-  // deduplicate a static canvas. The solid field varies by just a few levels.
-  let frame=0;
+  window.__cameraRequests++;
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;
+  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
+  let frame=0,track;
   const draw=()=>{
    frame++;
-   if(window.__blankScene){ctx.fillStyle=frame%2?'#809ba1':'#839ea4';ctx.fillRect(0,0,768,1024);}
-   else{ctx.drawImage(img,0,0,768,1024);ctx.fillStyle=frame%2?'#cbcbc9':'#efefed';ctx.fillRect(0,0,16,16);}
+   if(window.__blankScene){
+    ctx.fillStyle=frame%2?'#809ba1':'#839ea4';ctx.fillRect(0,0,canvas.width,canvas.height);
+   }else{
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    ctx.fillStyle=frame%2?'#cbcbc9':'#efefed';ctx.fillRect(0,0,16,16);
+   }
+   ctx.getImageData(0,0,1,1); // Flush deferred canvas drawing before the capture request.
+   track?.requestFrame?.();
   };
-  window.__videoSpread=()=>{
+  window.__videoSample=()=>{
    const sample=document.createElement('canvas');sample.width=24;sample.height=32;
    const g=sample.getContext('2d');g.drawImage(document.querySelector('#video'),0,0,24,32);
    const v=g.getImageData(0,0,24,32).data.filter((_,i)=>i%4===1);
-   return Math.max(...v)-Math.min(...v);
+   return {spread:Math.max(...v)-Math.min(...v),green:v[300]};
   };
-  draw();const timer=setInterval(draw,100);const stream=canvas.captureStream(10);window.__testStreams.push(stream);
-  window.__changeScene=blank=>{window.__blankScene=blank;draw();stream.getVideoTracks()[0].requestFrame?.();};
+  draw();const stream=canvas.captureStream(10);window.__testStreams.push(stream);
+  track=stream.getVideoTracks()[0];
+  const timer=setInterval(draw,100);
+  window.__changeScene=(blank,resize=false)=>{
+   window.__blankScene=blank;
+   // Linux WebKit can keep emitting the original still after a paint. A
+   // source-size change forces a new buffer without replacing the track.
+   if(resize){canvas.width=canvas.width===768?720:768;canvas.height=canvas.width*4/3;}
+   draw();
+  };
+  window.__sameTrack=()=>document.querySelector('#video').srcObject?.getVideoTracks()[0]===track;
   stream.getTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
  };
 });
@@ -65,17 +81,31 @@ await scenario('Person leaving switches to scenery and removes person measuremen
     window.__changeScene(blank);return frame;
   },blank);
   try{
+   // Verify the camera feed independently of the app's classifier. Only
+   // re-flush the simulated source if the expected pixels never reached video.
+   const pixels=blank=>{
+    const {spread,green}=window.__videoSample();
+    return blank ? spread<11&&green>145&&green<170 : spread>=45;
+   };
+   try{await page.waitForFunction(pixels,blank,{polling:100,timeout:2500});}
+   catch(error){
+    if(error.name!=='TimeoutError')throw error;
+    console.log('Repaint frozen synthetic camera buffer',await page.evaluate(()=>window.__videoSample()));
+    await page.evaluate(blank=>window.__changeScene(blank,true),blank);
+    await page.waitForFunction(pixels,blank,{polling:100,timeout:10000});
+   }
+   expect(await page.evaluate(()=>window.__sameTrack()),'Video track changed during the transition');
    await page.waitForFunction(({before,blank})=>{
     if(Number(document.querySelector('#viewfinder').dataset.trackingFrame)<=before)return false;
     const label=document.querySelector('#liveSceneLabel').textContent;
     const tracked=document.querySelectorAll('#skeleton line').length;
-    if(blank?window.__videoSpread()>10:window.__videoSpread()<45)return false;
+    if(blank?window.__videoSample().spread>10:window.__videoSample().spread<45)return false;
     return blank ? label==='Scenery + light'&&document.querySelector('#movementHud').hidden&&!tracked
                  : label==='Person + background'&&tracked>0;
    },{before,blank},{polling:100,timeout:30000});
   }catch(error){
    console.log('Transition',blank,before,await page.evaluate(()=>({
-    mode:document.body.dataset.cameraMode,visibility:document.visibilityState,spread:window.__videoSpread(),
+    mode:document.body.dataset.cameraMode,visibility:document.visibilityState,sample:window.__videoSample(),
     frames:document.querySelector('#viewfinder').dataset.trackingFrame,video:document.querySelector('#video').readyState,
     label:document.querySelector('#liveSceneLabel').textContent,lines:document.querySelectorAll('#skeleton line').length
    })));

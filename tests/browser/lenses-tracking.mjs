@@ -71,9 +71,16 @@ await scenario('A stalled resume repairs the preview without a second camera req
  await settings('app');await page.locator('#pauseCameraBtn').click();
  const before=await page.evaluate(()=>{
   const v=document.querySelector('#video'),play=v.play.bind(v);
-  window.__plays=0;
+  // Withhold the first attachment from the native decoder, including
+  // autoplay. A pending play() promise alone cannot stop WebKit autoplay.
+  window.__plays=0;let held=null;
+  Object.defineProperty(v,'srcObject',{configurable:true,get(){return held;},set(stream){
+   if(stream){held=stream;return;}
+   delete this.srcObject;this.srcObject=null;
+  }});
   v.play=function(){
-   if(++window.__plays===1){this.autoplay=false;this.pause();return new Promise(()=>{});}
+   if(++window.__plays===1)return new Promise(()=>{});
+   if(!held||held!==this.srcObject)throw Error('Recovery switched streams');
    delete this.play;return play();
   };
   return window.__requests.length;
