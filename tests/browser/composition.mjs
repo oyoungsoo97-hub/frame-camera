@@ -208,7 +208,20 @@ try{
   }
   await page.reload();await visible('body[data-camera-mode=camera] #shutter');
   pass('Return directly to the live camera on reload');
-  const detection=await page.evaluate(async()=>{
+  // The exercise below intentionally loads another copy of MediaPipe.
+  // On WebKit without worker WebGL, running the QA detector in the live
+  // camera document races the pose loader for window.ModuleFactory.
+  // Keep the live page visible, but isolate this probe in its own realm.
+  await page.route('**/detector-qa.html',route=>route.fulfill({
+    contentType:'text/html',body:'<!doctype html><title>Detector QA</title>'
+  }));
+  await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const frame=document.createElement('iframe');
+    frame.name='detector-qa';frame.hidden=true;
+    frame.onload=()=>resolve();frame.onerror=()=>reject(Error('Detector QA frame failed'));
+    frame.src='./detector-qa.html';document.body.append(frame);
+  }));
+  const detection=await page.frame({name:'detector-qa'}).evaluate(async()=>{
     const img=new Image();img.src='./assets/demo-portrait.jpg';await img.decode();
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
@@ -248,6 +261,7 @@ try{
     try{return {worker:false,reason:result.reason,names:model.detect(c).detections.map(d=>d.categories[0].categoryName)};}
     finally{model.close();}
   });
+  await page.evaluate(()=>document.querySelector('iframe[name="detector-qa"]').remove());
   const {names}=detection;
   assert.ok(names.includes('person'),JSON.stringify(detection));
   if(!detection.worker){

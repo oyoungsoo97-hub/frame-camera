@@ -35,7 +35,7 @@ await live.addInitScript(()=>{
  window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{
   window.__cameraRequests++;
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;
-  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  const ctx=canvas.getContext('2d');
   const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
   let frame=0,track;
   const draw=()=>{
@@ -46,8 +46,9 @@ await live.addInitScript(()=>{
     ctx.drawImage(img,0,0,canvas.width,canvas.height);
     ctx.fillStyle=frame%2?'#cbcbc9':'#efefed';ctx.fillRect(0,0,16,16);
    }
-   ctx.getImageData(0,0,1,1); // Flush deferred canvas drawing before the capture request.
-   track?.requestFrame?.();
+   // Keep the synthetic track on one automatic capture clock, just like
+   // the movie runner. A second requestFrame clock can retain the first
+   // surface in Linux WebKit even as the app receives more timestamps.
   };
   window.__videoSample=()=>{
    const sample=document.createElement('canvas');sample.width=24;sample.height=32;
@@ -55,13 +56,12 @@ await live.addInitScript(()=>{
    const v=g.getImageData(0,0,24,32).data.filter((_,i)=>i%4===1);
    return {spread:Math.max(...v)-Math.min(...v),green:v[300]};
   };
-  draw();const stream=canvas.captureStream(10);window.__testStreams.push(stream);
+  draw();const stream=canvas.captureStream(24);window.__testStreams.push(stream);
   track=stream.getVideoTracks()[0];
   const timer=setInterval(draw,100);
   window.__changeScene=(blank,resize=false)=>{
    window.__blankScene=blank;
-   // Linux WebKit can keep emitting the original still after a paint. A
-   // source-size change forces a new buffer without replacing the track.
+   // Reallocate only the source backing store, never the existing track.
    if(resize){canvas.width=canvas.width===768?720:768;canvas.height=canvas.width*4/3;}
    draw();
   };
