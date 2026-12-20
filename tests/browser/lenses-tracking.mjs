@@ -67,6 +67,22 @@ await scenario('Pausing a pending lens request prevents late streams or recovery
  expect(await page.evaluate(()=>window.__requests.length)===requestCount+1,'Expected one deliberate restart');
 
 });
+await scenario('A stalled resume repairs the preview without a second camera request',async()=>{
+ await settings('app');await page.locator('#pauseCameraBtn').click();
+ const before=await page.evaluate(()=>{
+  const v=document.querySelector('#video'),play=v.play.bind(v);
+  window.__plays=0;
+  v.play=function(){
+   if(++window.__plays===1){this.autoplay=false;this.pause();return new Promise(()=>{});}
+   delete this.play;return play();
+  };
+  return window.__requests.length;
+ });
+ await page.locator('#gateStart').click();
+ await active('tele');
+ const after=await page.evaluate(()=>[window.__plays,window.__requests.length,document.querySelector('#video').videoWidth]);
+ expect(after[0]===2&&after[1]===before+1&&after[2]>0,'Missing preview recovery or repeated device request: '+after);
+});
 await scenario('Available lens buttons fit compact and landscape screens in all three languages',async()=>{
  for(const lang of ['de','ko','en']){await settings('app');await page.locator('#controlsDialog .language-picker').selectOption(lang);await close();for(const size of [{width:320,height:568},{width:852,height:393},{width:393,height:852}]){await page.setViewportSize(size);await page.waitForTimeout(120);const box=await page.locator('#lensQuick').boundingBox();expect(box&&box.x>=0&&box.y>=0&&box.x+box.width<=size.width+1&&box.y+box.height<=size.height+1,'Lens control outside viewport');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Lens controls overflow');}}await page.screenshot({path:out+'/lenses-live-final.png'});
 });

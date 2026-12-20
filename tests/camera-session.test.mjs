@@ -64,3 +64,36 @@ test('late video events from another stream cannot complete a cancelled launch',
   video.srcObject={};video.dispatchEvent(new Event('playing'));ctrl.abort();
   await assert.rejects(playback,{name:'AbortError'});
 });
+
+test('stalled preview reuses the granted stream and ignores the obsolete playback rejection',async()=>{
+  const stream={active:true},first=deferred(),v=new EventTarget();
+  let attempts=0;
+  Object.assign(v,{setAttribute(){},readyState:0,paused:true,pause(){first.reject(new DOMException('reset','AbortError'));},
+    play(){
+      assert.equal(this.srcObject,stream);
+      if(++attempts===1)return first.promise;
+      Object.assign(this,{readyState:3,paused:false,videoWidth:540,videoHeight:720});
+      return Promise.resolve();
+    }});
+  await playCamera(v,stream,{retryMs:8,timeoutMs:500});
+  assert.equal(attempts,2);assert.equal(v.srcObject,stream);
+});
+test('stopping a stalled preview prevents a delayed retry or replacement of a different camera',async()=>{
+  for(const action of ['cancel','replace','end']){
+    const ctrl=new AbortController(),s={active:true},next={};
+    let attempts=0;
+    const v={setAttribute(){},play(){attempts++;return new Promise(()=>{});}};
+    const playback=playCamera(v,s,{signal:ctrl.signal,retryMs:8,timeoutMs:40});
+    if(action==='cancel')ctrl.abort();
+    if(action==='replace')v.srcObject=next;
+    if(action==='end')s.active=false;
+    await assert.rejects(playback,{name:action==='cancel'?'AbortError':'CameraPlaybackTimeout'});
+    assert.equal(attempts,1);assert.equal(v.srcObject,action==='replace'?next:s);
+  }
+});
+test('WebKit can deliver a current frame even when its playing event is lost',async()=>{
+  let calls=0;
+  const v={paused:false,videoWidth:720,videoHeight:960,readyState:2,setAttribute(){},play(){calls++;return new Promise(()=>{});}};
+  await playCamera(v,{active:true},{retryMs:8,timeoutMs:250});
+  assert.equal(calls,1);
+});

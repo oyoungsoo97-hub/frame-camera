@@ -34,24 +34,47 @@ export function playCamera(video,stream,options={}) {
   video.setAttribute('playsinline','');
   video.setAttribute('webkit-playsinline','');
   video.setAttribute('muted','');
-  video.srcObject=stream;
-  // A playing video can deliver its first frame before the play() promise
-  // settles. Accept either signal. Never treat metadata alone as a usable frame.
-  let onPlaying,callback;
-  const frame=new Promise(resolve=>{
-    onPlaying=()=>{
-      if(video.srcObject===stream&&!video.paused&&video.readyState>=2&&video.videoWidth&&video.videoHeight)resolve();
-    };
-    video.addEventListener?.('playing',onPlaying);
-    callback=video.requestVideoFrameCallback?.(onPlaying);
-  });
-  const clean=()=>{
-    video.removeEventListener?.('playing',onPlaying);
+  // The preview and the permission request have different lifetimes. After a
+  // pause or lens change WebKit may leave play() pending and emit no event.
+  // Reattach the same granted stream once. Never reopen the device.
+  const {retryMs=1200,signal}=options;
+  let attempt=0,callback,retry,onFrame;
+  const events=['loadeddata','canplay','playing'];
+  const unwatch=()=>{
     if(callback!=null)video.cancelVideoFrameCallback?.(callback);
+    callback=null;
   };
-  try{
-    return withDeadline(Promise.race([video.play(),frame]),{
-      timeoutMs:12000,...options,timeoutName:'CameraPlaybackTimeout'
-    }).finally(clean);
-  }catch(error){clean();throw error;}
+  const clean=()=>{
+    clearTimeout(retry);unwatch();attempt++;
+    for(const name of events)video.removeEventListener?.(name,onFrame);
+  };
+  const playback=new Promise((resolve,reject)=>{
+    const current=()=>video.srcObject===stream&&!signal?.aborted;
+    onFrame=()=>{
+      if(!current()||video.paused||video.readyState<2||!video.videoWidth||!video.videoHeight)return false;
+      resolve();return true;
+    };
+    const start=()=>{
+      const generation=++attempt;
+      video.srcObject=stream;
+      callback=video.requestVideoFrameCallback?.(onFrame);
+      Promise.resolve(video.play()).then(()=>{
+        if(generation!==attempt||!current())return;
+        if(video.readyState===undefined)resolve();
+        else onFrame();
+      },error=>{if(generation===attempt)reject(error);});
+    };
+    if(signal?.aborted){reject(new DOMException('Camera start cancelled','AbortError'));return;}
+    for(const name of events)video.addEventListener?.(name,onFrame);
+    start();
+    retry=setTimeout(()=>{
+      if(!current()||onFrame()||video.hidden||globalThis.document?.hidden||stream.active===false)return;
+      // The first play promise can reject with AbortError on detachment.
+      attempt++;
+      try{
+        unwatch();video.pause?.();video.srcObject=null;video.load?.();start();
+      }catch(error){reject(error);}
+    },retryMs);
+  });
+  return withDeadline(playback,{timeoutMs:12000,...options,timeoutName:'CameraPlaybackTimeout'}).finally(clean);
 }
