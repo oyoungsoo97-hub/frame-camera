@@ -34,7 +34,21 @@ await live.addInitScript(()=>{
  // A strong reference prevents WebKit from discarding its JS wrapper/override.
  window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{
   window.__cameraRequests++;const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d');const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
-  const draw=()=>{if(window.__blankScene){ctx.fillStyle='#809ba1';ctx.fillRect(0,0,768,1024);}else ctx.drawImage(img,0,0,768,1024);};draw();const timer=setInterval(draw,100);const stream=canvas.captureStream(10);window.__testStreams.push(stream);
+  // Keep submitting fresh frames even on captureStream implementations that
+  // deduplicate a static canvas. The solid field varies by just a few levels.
+  let frame=0;
+  const draw=()=>{
+   frame++;
+   if(window.__blankScene){ctx.fillStyle=frame%2?'#809ba1':'#839ea4';ctx.fillRect(0,0,768,1024);}
+   else{ctx.drawImage(img,0,0,768,1024);ctx.fillStyle=frame%2?'#cbcbc9':'#efefed';ctx.fillRect(0,0,16,16);}
+  };
+  window.__videoSpread=()=>{
+   const sample=document.createElement('canvas');sample.width=24;sample.height=32;
+   const g=sample.getContext('2d');g.drawImage(document.querySelector('#video'),0,0,24,32);
+   const v=g.getImageData(0,0,24,32).data.filter((_,i)=>i%4===1);
+   return Math.max(...v)-Math.min(...v);
+  };
+  draw();const timer=setInterval(draw,100);const stream=canvas.captureStream(10);window.__testStreams.push(stream);
   window.__changeScene=blank=>{window.__blankScene=blank;draw();stream.getVideoTracks()[0].requestFrame?.();};
   stream.getTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
  };
@@ -55,12 +69,13 @@ await scenario('Person leaving switches to scenery and removes person measuremen
     if(Number(document.querySelector('#viewfinder').dataset.trackingFrame)<=before)return false;
     const label=document.querySelector('#liveSceneLabel').textContent;
     const tracked=document.querySelectorAll('#skeleton line').length;
+    if(blank?window.__videoSpread()>10:window.__videoSpread()<45)return false;
     return blank ? label==='Scenery + light'&&document.querySelector('#movementHud').hidden&&!tracked
                  : label==='Person + background'&&tracked>0;
    },{before,blank},{polling:100,timeout:30000});
   }catch(error){
    console.log('Transition',blank,before,await page.evaluate(()=>({
-    mode:document.body.dataset.cameraMode,visibility:document.visibilityState,
+    mode:document.body.dataset.cameraMode,visibility:document.visibilityState,spread:window.__videoSpread(),
     frames:document.querySelector('#viewfinder').dataset.trackingFrame,video:document.querySelector('#video').readyState,
     label:document.querySelector('#liveSceneLabel').textContent,lines:document.querySelectorAll('#skeleton line').length
    })));

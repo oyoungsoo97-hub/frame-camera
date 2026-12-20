@@ -65,3 +65,16 @@ export function retryInShadow(light,misses,boosted,history=0){
   return Number.isFinite(light)&&light>=24&&light<(boosted?96:78)&&
     ((boosted&&misses<2)||misses>=2&&misses%5===2||misses===1&&(history&5)===5);
 }
+
+// A covered lens or solid video feed cannot support a pose. Check the current
+// RGB frame (including faces near the edges), not the previous tracking mask.
+export function hasPoseDetail({width,height,data}){
+  const dx=Math.max(1,width>>6),dy=Math.max(1,height>>6);
+  const mid=((height>>1)*width+(width>>1))*4;
+  for(let y=dy>>1;y<height;y+=dy)for(let x=dx>>1;x<width;x+=dx){
+    const i=4*(y*width+x);
+    if(Math.abs(data[i]-data[mid])>6||Math.abs(data[i+1]-data[mid+1])>6||
+       Math.abs(data[i+2]-data[mid+2])>6)return true;
+  }
+  return false;
+}

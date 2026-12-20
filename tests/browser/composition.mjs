@@ -146,24 +146,55 @@ try{
   }
   await page.reload();await visible('body[data-camera-mode=camera] #shutter');
   pass('Return directly to the live camera on reload');
-  const names=await page.evaluate(async()=>{
+  const detection=await page.evaluate(async()=>{
     const img=new Image();img.src='./assets/demo-portrait.jpg';await img.decode();
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
-    return await new Promise((resolve,reject)=>{
+    const result=await new Promise((resolve,reject)=>{
       const w=new Worker('./subject-worker.js?v=21');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{
         if(data.type==='ready'){w.postMessage({id:1,bitmap},[bitmap]);return;}
         clearTimeout(timer);w.terminate();
-        resolve(data.detections?.map(d=>d.categories[0].categoryName)??['unavailable']);
+        resolve(data);
       };
       w.postMessage({type:'start'});
     });
+    if(result.type==='objects')return {worker:true,names:result.detections.map(d=>d.categories[0].categoryName)};
+    // Independently verify whether a worker can upload textures. A missing
+    // asset, runtime error on capable browsers or empty result must still fail.
+    const probe=URL.createObjectURL(new Blob([`onmessage=()=>{
+      try{postMessage(!!new OffscreenCanvas(8,8).getContext('webgl2'));}
+      catch{postMessage(false);}
+    }`],{type:'text/javascript'}));
+    const supported=await new Promise((resolve,reject)=>{
+      const worker=new Worker(probe);
+      worker.onmessage=e=>{worker.terminate();resolve(e.data);};
+      worker.onerror=()=>reject(Error('WebGL capability probe failed'));
+      worker.postMessage(null);
+    });
+    URL.revokeObjectURL(probe);
+    if(supported||result.type!=='unavailable')throw Error('Detector worker failed: '+JSON.stringify(result));
+    // Test the identical weights in a document only on worker-limited engines.
+    // Live production guidance keeps using the nonblocking geometric path.
+    const api=await import('./vendor/vision_bundle.mjs');
+    const vision=await api.FilesetResolver.forVisionTasks(new URL('./vendor/wasm',location.href).href);
+    const model=await api.ObjectDetector.createFromOptions(vision,{baseOptions:{
+      modelAssetPath:new URL('./vendor/efficientdet_lite0.tflite',location.href).href,delegate:'CPU'
+    },runningMode:'IMAGE',scoreThreshold:.48,maxResults:7});
+    try{return {worker:false,reason:result.reason,names:model.detect(c).detections.map(d=>d.categories[0].categoryName)};}
+    finally{model.close();}
   });
-  assert.ok(names.includes('person'),JSON.stringify(names));
-  pass('Local EfficientDet worker loads and detects the demo person');
+  const {names}=detection;
+  assert.ok(names.includes('person'),JSON.stringify(detection));
+  if(!detection.worker){
+    assert.equal(process.env.FRAME_WEBKIT,'1','Chromium must support worker detection');
+    await visible('body[data-camera-mode=camera] #compositionChip');
+    assert.ok(await loc('#shutter').isEnabled());
+  }
+  pass(detection.worker?'Local EfficientDet worker loads and detects the demo person':
+    'Without worker WebGL2: live geometry and shutter stay available, actual model detects a person in document QA');
   assert.deepEqual(errors,[]);
   await writeFile(out+'/report.json',JSON.stringify({passes,errors,names},null,2));
 }catch(error){

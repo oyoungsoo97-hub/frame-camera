@@ -1,7 +1,7 @@
 import {composition} from './composition.js?v=21';
 import {pixelsInBox,halfSample} from './scene-plan.js?v=21';
 import {attachReview,edgeWarning} from './frame-review.js?v=21';
-import {liftShadows,retryInShadow} from './pose-runner.js?v=21';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=21';
 import {framingWindow,faceOnly,bridgeDirection} from './framing.js?v=21';
 import {darkroom,develop} from './darkroom.js?v=21';
 import {filmById} from './film-engine.js?v=21';
@@ -401,10 +401,13 @@ function poseInput(shadows=false){
   if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
   const ctx=c.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(video,0,0,w,h);
-  if(shadows){
-    const pixels=ctx.getImageData(0,0,w,h);
-    liftShadows(pixels.data);ctx.putImageData(pixels,0,0);
-  }
+  // A fresh snapshot keeps WebKit's main-thread fallback from reusing a
+  // previous canvas texture. Only the small tracking input is read back.
+  const pixels=ctx.getImageData(0,0,w,h);
+  if(!state.runner&&!hasPoseDetail(pixels))return null;
+  if(shadows)liftShadows(pixels.data);
+  if(!state.runner)return pixels;
+  ctx.putImageData(pixels,0,0);
   return c;
 }
 function startLoop(){
@@ -427,7 +430,7 @@ function startLoop(){
         const started=performance.now();
         boosted=retryInShadow(state.scene?.brightness,misses,boosted,missHistory);
         const input=boosted?poseInput(true):state.runner?video:poseInput();
-        const result=state.runner?await state.runner.detect(input,now):state.model.detectForVideo(input,now);
+        const result=state.runner?await state.runner.detect(input,now):input?state.model.detectForVideo(input,now):{landmarks:[]};
         if(epoch!==state.epoch)return;
         if(state.lensBusy){state.loop=requestAnimationFrame(tick);return;}
         const points=state.runner?result.landmarks:result.landmarks[0]??null;

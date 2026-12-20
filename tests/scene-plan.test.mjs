@@ -107,3 +107,14 @@ test('a dark featureless frame cannot request a scenic crop, unlike a lit reflec
   const p=planScene({scene,profile:'Night lights',point:{type:'Night lights',x:.46,y:.54,w:.29,h:.62},shortEdge:1440,still:true});
   assert.equal(p.zoom,1.3);assert.ok(p.box.y<.23&&p.box.y+p.box.height>.85);
 });
+
+import {hasPoseDetail} from '../dist/pose-runner.js';
+test('flat camera frames release stale tracks without suppressing low-light color detail',()=>{
+  const width=320,height=480,data=new Uint8ClampedArray(width*height*4);
+  const image={width,height,data};
+  for(let i=0;i<data.length;i+=4)data.set([8+i%5,11,15,255],i);
+  assert.equal(hasPoseDetail(image),false);
+  for(let y=30;y<60;y++)for(let x=26;x<70;x++)data[(width*y+x)*4+2]=27;
+  assert.equal(hasPoseDetail(image),true);
+  assert.equal(hasPoseDetail(sampleScene()),true);
+});
