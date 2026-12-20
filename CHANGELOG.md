@@ -1,5 +1,12 @@
 # Changelog
 
+## Web v26 · Follow moving subjects
+
+- Share the last visible dot and ring geometry between the two guide layers, including the return from a level line. Recompute the action, distance and capture eligibility from current observations.
+- Follow multiple distinct people together when the object detector can see the group. Retain manual subject selection. Allow framing with a verified face in shade, with a light warning and no automatic capture.
+- Continue wide composition guidance during handheld motion when the new frame still has distributed visual structure. A provisional guide cannot suggest a crop or approve alignment.
+- Add [real footage playback and scoring](scripts/qa/virtual-framing/LIVE.md) using local files. Record interruptions, position changes on reappearance, actual video updates and motion of both markers.
+
 ## Web v25 · Refine the handoff to portraits
 
 - Carry the visible position of a nearby scene marker into the first portrait cue. Limit travel along the diagonal as well as each axis.

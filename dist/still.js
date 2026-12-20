@@ -1,6 +1,6 @@
-import {withDeadline} from './camera-session.js?v=25';
-import {cropPhoto,decodePhoto,encodePNG} from './film-process.js?v=25';
-import {cropRect} from './coach.js?v=25';
+import {withDeadline} from './camera-session.js?v=26';
+import {cropPhoto,decodePhoto,encodePNG} from './film-process.js?v=26';
+import {cropRect} from './coach.js?v=26';
 
 // Only explicit single shots can use a separate sensor exposure. Retain the tap
 // frame until a larger, geometrically compatible still is ready on disk.

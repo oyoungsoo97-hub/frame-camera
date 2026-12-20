@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lockScene,liveCue,settleLight,pendingPortrait} from '../dist/guide-lock.js';
-import {planScene,landscapeCue,features} from '../dist/scene-plan.js';
+import {lockScene,liveCue,settleLight,pendingPortrait,resumeSight} from '../dist/guide-lock.js';
+import {planScene,landscapeCue,features,groupSubject} from '../dist/scene-plan.js';
 import {analyzeScene} from '../dist/photo-analysis.js';
 import {settleCue} from '../dist/quality-engine.js';
 
@@ -10,6 +10,94 @@ const sample=(point,look='classic',horizon=null)=>({scene:{horizon,brightness:11
 const blank=()=>({w:70,h:90,tone:new Uint8Array(70*90)});
 const changes=seq=>seq.slice(1).filter((x,i)=>x!==seq[i]).length;
 const shot=(kind,arrow)=>({kind,arrow,detected:true,ready:kind==='ready',metrics:[],instruction:kind});
+
+test('all five v25 discontinuities resume near the last pixels and then reach the new measurement',()=>{
+  const rows=[
+    [.47,.66,.50,.66,208,.50,.67,.50,.54],
+    [.47,.66,.56,.66,400,.50,.67,.50,.54],
+    [.53,.62,.50,.61,200,.52,.62,.52,.54],
+    [.53,.44,.50,.50,416,.47,.52,.50,.50],
+    [.52,.44,.50,.50,400,.47,.52,.50,.50]
+  ];
+  for(const [x,y,tx,ty,delay,a,b,c,d] of rows){
+    const goal={x:a,y:b,tx:c,ty:d};
+    let prev={x,y,tx,ty,at:0};
+    assert.equal(resumeSight(prev,null,delay-30),null);
+    for(let i=0;i<80;i++){
+      const current=resumeSight(prev,goal,delay+i*17);
+      assert.ok(Math.hypot(current.x-prev.x,current.y-prev.y)<.015);
+      assert.ok(Math.hypot(current.tx-prev.tx,current.ty-prev.ty)<.015);
+      prev=current;
+    }
+    for(const k of Object.keys(goal))assert.ok(Math.abs(prev[k]-goal[k])<.004);
+    assert.deepEqual(resumeSight(prev,goal,4000),{...goal,at:4000});
+  }
+});
+
+test('changing axis uses fresh geometry without authorizing the shutter',()=>{
+  const pan={...shot('pan','←'),center:.47,bodyCenter:.66,guideOffset:{x:.08,y:0}};
+  const tilt={...shot('vertical','↓'),center:.50,bodyCenter:.67,guideOffset:{x:0,y:-.13},offsets:{x:.005,y:-.13}};
+  let state=liveCue(null,pan,0);
+  for(const t of [120,240,340]){
+    state=liveCue(state,tilt,t);
+    assert.deepEqual(state.current.guideOffset,tilt.guideOffset);
+    assert.equal(state.current.arrow,'◎');assert.equal(state.current.ready,false);
+  }
+  assert.equal(liveCue(state,tilt,480).current.arrow,'↓');
+  assert.equal(liveCue(state,{...shot('light','☀'),detected:false},510,true).current.kind,'light');
+});
+
+test('a level line can replace the dot for seconds without the dot teleporting on return',()=>{
+  const prev={x:.42,y:.56,tx:.5,ty:.5,at:3500,activeAt:5900};
+  const goal={x:.46,y:.41,tx:.5,ty:.5};
+  const next=resumeSight(prev,goal,6019);
+  assert.ok(Math.hypot(next.x-prev.x,next.y-prev.y)<.015);
+  assert.ok(next.y<prev.y);
+  assert.equal(resumeSight(prev,null,6019),null);
+  assert.deepEqual(resumeSight(prev,goal,8000),{...goal,at:8000});
+});
+
+test('movie QA rejects hidden, frozen, wrong-mode, jumping and tapped guides',async()=>{
+  const {videoScore,verifyVideo,transitions}=await import('../scripts/qa/virtual-framing/score-video.mjs');
+  const base={phase:'aim',subject:'Group',ring:[.5,.5],text:'Frame the group',shown:true};
+  const samples=n=>Array.from({length:n},(_,i)=>({...base,signature:i,t:4000*i/n,dot:[.25+.1*i/n,.42]}));
+  const data={id:'mock',calls:1,taps:0,type:'person',readings:samples(40),detail:samples(120)};
+  const score=overrides=>videoScore({...data,...overrides});
+  verifyVideo(score({}));
+  assert.throws(()=>score({taps:1}));
+  assert.throws(()=>verifyVideo(score({type:'landscape'})));
+  for(const overrides of [{shown:false},{dot:null},{signature:1},{dot:[.4,.4]}]){
+    const readings=data.readings.map(s=>({...s,...overrides}));
+    assert.throws(()=>verifyVideo(score({readings})));
+  }
+  const points=[...data.readings,{...base,t:4000,dot:[.6,.6]}];
+  assert.equal(transitions(points).jumps,1);
+  points.splice(-1,0,{t:3960});
+  assert.equal(transitions(points).jumps,0);
+  assert.equal(transitions(points).relocations,1);
+  assert.throws(()=>verifyVideo(score({readings:points})));
+});
+
+test('a group needs distinct detections, ignores duplicate boxes and yields to a close subject',()=>{
+  const box=(x,h=30)=>({sw:100,sh:100,categories:[{categoryName:'person',score:.8}],
+    boundingBox:{originX:x,originY:30,width:12,height:h}});
+  assert.equal(groupSubject([box(15),box(16)]),null);
+  assert.equal(groupSubject([box(15),box(60,68)]),null);
+  const group=groupSubject([box(12),box(22),box(74)]);
+  assert.equal(group.type,'Group');assert.ok(Math.abs(group.x-.49)<.001);
+  assert.equal(planScene(sample(group,'auto')).factor,1);
+});
+
+test('handheld movement can change a whole scene without dropping the guide or approving a stale crop',()=>{
+  let state=null;
+  for(const [i,x] of [.50,.50,.28,.66,.72,.24].entries()){
+    const p={type:'Scenery',x,y:.5,w:.86,h:.86,region:true};
+    state=lockScene(state,sample(p,'auto'),blank(),i*300);
+    assert.ok(state.plan?.dot);
+    if(i>1)assert.equal(state.plan.aligned,false);
+  }
+  assert.equal(lockScene(state,sample(null,'auto'),blank(),1800).plan,null);
+});
 
 test('brief tiny shoulder detections cannot interrupt an ambiguous scene, clear portraits win immediately',()=>{
   const p=[{x:.6,y:.08}];

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;
 const visibleMarks=r=>!!(r.dot&&r.ring);
-const drawn=r=>r.shown&&!!r.text&&(r.phase==='portrait'?
+export const drawn=r=>r.shown&&!!r.text&&(r.phase==='portrait'?
   r.detected&&['pan','vertical','distance','position','portrait','pose','framed','ready','steady'].includes(r.kind)
     &&(!['pan','vertical'].includes(r.kind)||visibleMarks(r)):
   r.phase==='aim'?visibleMarks(r):['zoom','finish','level'].includes(r.phase)&&r.marks);
@@ -18,7 +18,7 @@ function matches(d,r){
   if(!drawn(r))return false;
   const [dx,dy]=r.off;
   if(d.type==='landscape'){
-    if(r.phase==='portrait'||r.subject==='Distant person')return false;
+    if(r.phase==='portrait'||['Distant person','Group'].includes(r.subject))return false;
     if(!r.focus)return r.subject==='horizon'&&r.phase==='level';
     const [l,h,t,b]=zones[d.id],x=r.focus[0]+dx,y=r.focus[1]+dy;
     return x>=l&&x<=h&&y>=t&&y<=b;

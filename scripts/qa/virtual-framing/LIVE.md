@@ -20,3 +20,22 @@ Set `FRAME_LIVE_ROOT` to an independent built dist directory for a comparison. T
 - Coverage includes startup, interruptions and failures in the denominator. A correct guide needs visible action text, the corresponding on-screen marks for aiming, and the expected target. Light warnings, a prompt to tap, missing tracking and settling are excluded from the numerator. For close-ups the allowed nose-to-annotation displacement is 0.22, otherwise 0.13. Distant-person boxes use 0.10. The nine visual zones in score-live.mjs are approximate crop regions, not pixel masks or a test of photographic taste.
 - A jump is the larger of dot and ring displacement using Euclidean distance after dividing x by finder width and y by finder height. Report both 0.05 and 0.10 thresholds, number of adjacent visible pairs, plus separate loss and reappearance statistics. Missing pairs are unmeasurable. A direction change can legitimately move the ring. Reported changes include entry and transitions to capture readiness.
 - Compare mean target displacement from 1.8–2.95 s to 4.65–5.45 s against the known displacement of the source. Require three usable samples per interval, the same direction and less error than both 0.035 frame widths and 65% of the expected movement. Repeat for the displayed dot when present in both windows. Missing evidence is reported separately. A guide that sticks in place cannot pass this motion test.
+
+## Continuous video protocol
+
+Keep the input movies and screenshots outside the published bundle in a gitignored directory. Set `FRAME_VIDEO_DIR` to a directory with `clips.json` and `frames/<id>/0000.jpg`, `0001.jpg` and so on. The manifest is a JSON array, for example
+
+```json
+[{"id":"walk","name":"Walking","type":"person","duration":9,"fps":16}]
+```
+
+Use real consecutive frames, one fixed 3:4 crop and a constant sampling rate. Use 16 fps for higher-rate sources or native 10 fps. Do not pan a still, stabilize the video, insert repeated frames or supply target coordinates. Choose types and intervals before running. For each clip the runner checks one camera request, zero pointer-down events, advancing playback, changes in the actual preview pixels and no page exceptions.
+
+```sh
+export FRAME_VIDEO_DIR=artifacts/footage
+node scripts/qa/virtual-framing/live.mjs artifacts/playback webkit
+node scripts/qa/virtual-framing/live.mjs artifacts/playback chromium
+FRAME_LIVE_ASSERT=1 node scripts/qa/virtual-framing/score-video.mjs artifacts/playback/webkit artifacts/playback/chromium
+```
+
+The scorer checks a visible cue and the expected category (portrait, distant person or group on people clips, scenic guidance on landscape clips). This checks mode selection, not identity, aesthetics or metric accuracy. Both startup and interruptions count against coverage. A separate position test requires moving markers and checks the larger normalized displacement of dot and ring at approximately 100 ms and 33 ms intervals. It reports consecutive pairs and returns after gaps separately. A missing marker cannot supply a pair. The strict gate rejects freezes, wrong modes, insufficient coverage, gaps over 200 ms between regular samples and jumps over 5% on either timeline. Read the actual timelines before interpreting scene changes.

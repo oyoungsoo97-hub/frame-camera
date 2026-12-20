@@ -1,11 +1,12 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=25';
+import {planScene,trackPoint} from './scene-plan.js?v=26';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
   if(!before||!frame||!old.frame||proposal?.pinned)return null;
+  if(proposal?.type==='Group'||before.type==='Group')return null;
   if(proposal?.type==='Distant person'&&before.type!==proposal.type)return null;
   // Match a neighbourhood, not a local maximum. Keep the original
   // reference for small oscillations to avoid rounded pixel drift.
@@ -50,13 +51,17 @@ export function lockScene(old,input,frame,now){
   const anchor=match??point;
   const idle={at:now,frame,look,plan:null};
   if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights')return idle;
+  // Large supported regions are measured on the whole image. A handheld
+  // sweep can move their centre quickly without introducing a new object.
+  const broad=anchor?.region&&old?.anchor?.region&&anchor.type===old.anchor.type;
   const same=!expired&&old?.plan&&(anchor?
-    old.anchor?.type===anchor.type&&distance(old.anchor,anchor)<.09:
+    old.anchor?.type===anchor.type&&(broad||distance(old.anchor,anchor)<.09):
     !old.anchor&&old.line&&Math.abs(line.y-old.line.y)<.085);
   // An isolated salient patch is only a hypothesis. Confirm it in place.
   // Explicit taps, a clean skyline and the first recognized object can
   // still guide immediately. Replacements must win on repeated frames.
-  if(!same&&!anchor?.pinned&&(anchor?.type==='Detail'||old)){
+  const people=anchor?.type==='Group'||anchor?.type==='Distant person';
+  if(!same&&!anchor?.pinned&&!people&&(anchor?.type==='Detail'||old)){
     const pending=pendingTarget(old,anchor,line,now);
     if(pending)return {...idle,pending};
   }
@@ -69,18 +74,19 @@ export function lockScene(old,input,frame,now){
     {...line,y:mix(oldLine.y,line.y,.45),angle:mix(oldLine.angle,line.angle,.45)}:line;
   const horizon=measured??(lock&&now-lock.lineAt<650?oldLine:null);
   const subject=anchor&&lock?.anchor;
-  const weight=subject&&distance(anchor,subject)<.04 ? .55 : .88;
+  const weight=broad&&subject&&distance(anchor,subject)>.04 ? .38 : subject&&distance(anchor,subject)<.04 ? .55 : .88;
   const p=subject?{...anchor,x:mix(subject.x,anchor.x,weight),y:mix(subject.y,anchor.y,weight)}:anchor;
   const candidate=planScene({...input,point:p,scene:{...scene,horizon},lock:previous});
   if(!candidate)return null;
   // Even an unchanged object can yield a radically different aim point
   // after losing a skyline or changing bounds. Reacquire before drawing.
-  if(previous&&!anchor?.pinned&&Math.hypot(candidate.dx-previous.dx,candidate.dy-previous.dy)>.095)
+  if(previous&&!broad&&!anchor?.pinned&&Math.hypot(candidate.dx-previous.dx,candidate.dy-previous.dy)>.095)
     return {...idle,pending:pendingTarget(null,anchor,line,now)};
   const angle=Math.abs(horizon?.angle??0);
   const leveling=angle>(previous?.leveling?1.05:2.2);
   const error=Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
-  const entered=!leveling&&error<.036;
+  const settled=!broad||distance(anchor,p)<.025;
+  const entered=settled&&!leveling&&error<.036;
   const since=entered?(lock?.since??now):null;
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
@@ -88,7 +94,7 @@ export function lockScene(old,input,frame,now){
   const context=match&&(match.region||match.type==='Vertical landmark'||match.type==='Wide landmark'||match.type==='Night lights');
   const seen=observed||context&&point?now:lock?.seen;
   const fresh=(!horizon||!!measured)&&(!anchor||(observed||context&&candidate.factor<=1.01)&&distance(anchor,p)<.025*candidate.span);
-  const aligned=!!(fresh&&!leveling&&(lock?.plan?.aligned&&error<.055||entered&&now-since>=175));
+  const aligned=!!(settled&&fresh&&!leveling&&(lock?.plan?.aligned&&error<.055||entered&&now-since>=175));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
   const aim={x:candidate.cx,y:candidate.cy};
@@ -104,10 +110,12 @@ export function lockScene(old,input,frame,now){
 // This only affects drawing. Recognition and shutter eligibility stay live.
 export function steadySight(last,aim,now){
   if(!aim)return null;
-  if(!last||now-last.at>350||distance(last,aim)>.18)return {...aim,at:now};
-  const t=Math.min(140,Math.max(0,now-last.at));
-  const smooth=(a,b,tau)=>Math.abs(a-b)<.005?a:mix(a,b,1-Math.exp(-t/tau));
-  const x=smooth(last.x,aim.x,155),y=smooth(last.y,aim.y,155);
+  if(!last||now-last.at>350)return {...aim,at:now};
+  const t=Math.min(100,Math.max(0,now-last.at));
+  const smooth=(a,b,tau)=>Math.abs(a-b)<.001?a:mix(a,b,1-Math.exp(-t/tau));
+  const ux=smooth(last.x,aim.x,115)-last.x,uy=smooth(last.y,aim.y,115)-last.y;
+  const speed=Math.min(1,.00034*t/(Math.hypot(ux,uy)||1));
+  const x=last.x+ux*speed,y=last.y+uy*speed;
   const target=(old,current,v,neutral)=>{
     const goal=neutral?v:current;
     const d=smooth(old,goal,195);
@@ -120,6 +128,32 @@ export function steadySight(last,aim,now){
   const dy=target(last.ty,aim.ty,y,aim.y===aim.ty)-last.ty;
   const fraction=Math.min(1,.00032*t/(Math.hypot(dx,dy)||1));
   return {x,y,tx:last.tx+dx*fraction,ty:last.ty+dy*fraction,at:now};
+}
+
+// Keep the last actually drawn pixels through a short gap (e.g. pan to
+// tilt, an occlusion, or a distant person taking over from a landmark).
+// No old measurement, instruction or authorization to shoot is retained.
+export function resumeSight(last,aim,now){
+  if(!aim)return null;
+  if(!last||now-(last.activeAt??last.at)>1600)return {...aim,at:now};
+  return steadySight({...last,at:Math.max(last.at,now-40)},aim,now);
+}
+
+// The two SVG layers share one visual history. Drive it at display rate,
+// independently of the 3–10 Hz scene/pose inference callbacks.
+export function paintSight(state,aim,dot,ring,w,h,line){
+  cancelAnimationFrame(state.sightFrame);
+  const draw=()=>{
+    if(!dot.isConnected||!ring.isConnected||document.hidden||state.mode!=='camera'||!state.autoCoach)return;
+    const p=state.liveAim=resumeSight(state.liveAim,aim,performance.now());
+    const x=p.x*w,y=p.y*h,tx=p.tx*w,ty=p.ty*h;
+    dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    ring.setAttribute('cx',tx);ring.setAttribute('cy',ty);
+    if(line)line.setAttribute('d','M'+x+' '+y+' L'+tx+' '+ty);
+    if(Math.max(Math.abs(p.x-aim.x),Math.abs(p.y-aim.y),Math.abs(p.tx-aim.tx),Math.abs(p.ty-aim.ty))>.003)
+      state.sightFrame=requestAnimationFrame(draw);
+  };
+  draw();
 }
 
 // Small, sideways shoulder estimates on text can last two inferences.
@@ -147,6 +181,8 @@ function identity(c){
   return c.kind+'|'+c.arrow;
 }
 export function liveCue(memory,raw,now,personHeld=false){
+  if(raw.kind==='light'&&!raw.detected&&personHeld)
+    return {current:{...raw,ready:false,metric:null,adjustments:null},key:identity(raw),shownAt:now,pending:null};
   const priorCue=memory?.current;
   if(personHeld&&!raw.detected&&priorCue&&!priorCue.metric&&!priorCue.joint&&['pan','vertical'].includes(priorCue.kind)){
     const missingAt=memory.missingAt??now;
@@ -181,6 +217,14 @@ export function liveCue(memory,raw,now,personHeld=false){
     if(Number.isFinite(delta)&&delta*prior.guideOffset[axis]>0&&Math.abs(delta)>.018)
       return {...memory,pending,current:{...prior,center:cue.center,bodyCenter:cue.bodyCenter,
         guideOffset:{x:0,y:0,[axis]:delta},adjustments:null,metrics:[],ready:false}};
+  }
+  // Once the first axis is satisfied, show the measured second axis
+  // immediately with a neutral cue until its direction has settled.
+  if(!prior.metric&&!cue.metric&&!cue.joint&&cue.guideOffset&&
+     [cue.center,cue.bodyCenter,cue.guideOffset.x,cue.guideOffset.y].every(Number.isFinite)&&
+     ['pan','vertical'].includes(prior.kind)&&['pan','vertical'].includes(cue.kind)&&
+     (prior.kind!==cue.kind||prior.arrow==='◎')){
+    return {...memory,pending,current:{...cue,ready:false,arrow:'◎',instruction:'Move the dot into the ring.'}};
   }
   // Invalidate a check mark instantly, and never keep sending a subject in
   // the wrong direction after crossing the target.

@@ -1,31 +1,31 @@
-import {liveCue,settleLight,steadySight} from './guide-lock.js?v=25';
-import {composition} from './composition.js?v=25';
-import {pixelsInBox,halfSample} from './scene-plan.js?v=25';
-import {attachReview,edgeWarning} from './frame-review.js?v=25';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=25';
-import {framingWindow,faceOnly} from './framing.js?v=25';
-import {darkroom,develop} from './darkroom.js?v=25';
-import {filmById} from './film-engine.js?v=25';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=25';
-import {photoFile,archive} from './prints.js?v=25';
-import {shootModes} from './shoot.js?v=25';
-import {advanceHold,captureFrames} from './capture-session.js?v=25';
-import {makeStill,takeStill} from './still.js?v=25';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=25';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=25';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=25';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=25';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=25';
-import {withDeadline} from './camera-session.js?v=25';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=25';
-import {EyeCheck} from './eye-check.js?v=25';
-import {frameSize} from './pose-runner.js?v=25';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=25';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=25';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=25';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=25';
-import {SessionDiagnostics} from './diagnostics.js?v=25';
-import {beginCamera} from './startup.js?v=25';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=26';
+import {composition} from './composition.js?v=26';
+import {pixelsInBox,halfSample} from './scene-plan.js?v=26';
+import {attachReview,edgeWarning} from './frame-review.js?v=26';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=26';
+import {framingWindow,faceOnly} from './framing.js?v=26';
+import {darkroom,develop} from './darkroom.js?v=26';
+import {filmById} from './film-engine.js?v=26';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=26';
+import {photoFile,archive} from './prints.js?v=26';
+import {shootModes} from './shoot.js?v=26';
+import {advanceHold,captureFrames} from './capture-session.js?v=26';
+import {makeStill,takeStill} from './still.js?v=26';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=26';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=26';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=26';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=26';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=26';
+import {withDeadline} from './camera-session.js?v=26';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=26';
+import {EyeCheck} from './eye-check.js?v=26';
+import {frameSize} from './pose-runner.js?v=26';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=26';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=26';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=26';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=26';
+import {SessionDiagnostics} from './diagnostics.js?v=26';
+import {beginCamera} from './startup.js?v=26';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -211,7 +211,14 @@ function updateAnalysis(){
   if(state.mode!=='camera'&&!base.detected&&state.scene)state.result=sceneryCue(state.scene);
   if(state.mode==='camera'&&!base.detected){state.result=personVisible(projected)?{...base,actor:'MOVE THE CAMERA',arrow:'−',instruction:'Step back to include your face and hips.',detail:'A person is visible. Show more of the body for position and pose guidance.'}:sceneryCue(state.scene);state.lastPoseSeen=0;}
   if(base.kind==='pose'){const joint=jointCue(projected,state.pose,metric,finder.clientWidth/finder.clientHeight);if(joint)state.result={...state.result,joint,instruction:joint.instruction,detail:joint.detail};}
-  if((base.detected||close)&&state.scene?.lightIssue){state.result={...state.result,kind:'light',ready:false,actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};}
+  if((base.detected||close)&&state.scene?.lightIssue){
+    // A real face can still be framed in shade. Keep the warning, never
+    // infer a distance in the dark or allow a successful/automatic shot.
+    const face=automatic&&close&&faceOnly(projected)&&['position','vertical'].includes(close.kind);
+    state.result=face?{...close,shaded:true,detail:state.scene.lighting,ready:false}:
+      {...(close||state.result),kind:'light',ready:false,metric:null,adjustments:null,guideOffset:null,
+        actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};
+  }
   if(close&&!state.scene?.lightIssue)state.result=close;
   if(automatic&&state.mood==='natural'&&(state.poseCoaching||framing?.protectedPose))
     state.result=visiblePoseCue(state.result,projected,state.pose,framing?.protectedPose);
@@ -230,11 +237,12 @@ function drawMovement(r){
   const rawAim=sight(r);
   const live=state.mode==='camera'&&state.guide&&state.autoCoach;
   const sceneAim=live&&r?.stage==='aim'&&scenery.aim;
-  // Both layers use finder coordinates. Start a nearby portrait at the
-  // position the photographer just saw, without drawing a second marker.
-  state.liveAim=sceneAim?{...sceneAim,tx:.5,ty:.5,at:performance.now()}:
-    live?steadySight(state.liveAim,rawAim,performance.now()):null;
-  const aim=sceneAim?null:state.liveAim??rawAim;
+  if(!live)state.liveAim=null;
+  // Level lines, alignment checks and distance cues temporarily replace
+  // the dot, but the same guide is still active. Remember only its origin.
+  else if(state.liveAim&&(sceneAim||['level','zoom','finish'].includes(r?.stage)||r?.detected))
+    state.liveAim.activeAt=performance.now();
+  const aim=sceneAim?null:rawAim;
   if((!state.guide||(!aim&&!r?.adjustments))&&layer.childElementCount)layer.replaceChildren();
   hud.hidden=!state.guide||!r?.adjustments;
   if(aim&&state.guide){
@@ -249,6 +257,10 @@ function drawMovement(r){
       <circle cx="${tx}" cy="${ty}" r="${radius}" stroke="#fff" stroke-width="3" fill="#06091636"/>
       <circle cx="${x}" cy="${y}" r="6" stroke="#fff" stroke-width="2" fill="#3157ed"/>
     </g>`;
+    if(live){
+      const [ring,dot]=layer.querySelectorAll('circle');
+      paintSight(state,aim,dot,ring,w,h,layer.querySelector('path'));
+    }
     return;
   }
   if(!state.guide||!r?.adjustments)return;
@@ -284,7 +296,8 @@ function renderResult(raw){
   const personHeld=live&&state.poseSource==='auto'&&!state.calibration&&!!state.composition;
   state.cueMemory=live?liveCue(state.cueMemory,raw,performance.now(),personHeld):
     settleCue(state.mode==='camera'?state.cueMemory:null,raw,performance.now());
-  const r=state.cueMemory.current,instruction=r.instruction;
+  const r=state.cueMemory.current,instruction=r.shaded?
+    (r.guideOffset?'Low light. Move the dot into the ring.':r.detail):r.instruction;
   const actor=r.kind==='settling'?'Auto guide':r.kind==='framed'?'Ready to shoot':r.kind==='pan'?'Move the camera':r.kind==='steady'?'Auto capture':r.kind==='portrait'?'Portrait':r.kind==='position'&&state.pose==='wave'&&state.poseCoaching&&state.poseGuide?'Move the person · Hand by your ear':r.kind==='ready'&&state.auto&&state.mode==='camera'?holdText('Auto capture · Hold for 2 seconds'):{match:'Match the background',stand:'Move the person',position:'Move the person',distance:'Move the camera',vertical:'Tilt the camera',pose:'Adjust the pose',ready:'Ready to shoot',scene:'Frame the scenery',light:'Check the light'}[r.kind]??'Your next move';
   writer.text($('#instruction'),instruction);writer.text($('#instructionDetail'),r.detail);writer.text($('#tipTitle'),instruction);writer.text($('#tipIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#instructionIcon'),r.arrow??icons[r.kind]??'◇');writer.text($('#tipWho'),actor);
   writer.text($('#tipDetail'),r.metric&&(r.kind==='position'||(r.kind==='distance'&&Number.isFinite(r.metric.depth)))?(state.mode==='demo'?'Demo estimate · hypothetical height & distance':'Estimate · keep zoom and posture unchanged'):r.detail);
@@ -1238,5 +1251,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=25',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=26',{updateViaCache:'none'}).catch(()=>{});
 }

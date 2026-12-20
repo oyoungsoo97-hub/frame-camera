@@ -1,6 +1,6 @@
 # FRAME Camera
 
-**[Web v25 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=25)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v26 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=26)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -8,7 +8,7 @@
 
 The camera picks a subject automatically. It follows areas of contrast, colour and texture in scenery. A single distant person can receive framing guidance before joints are clear enough for pose advice. Tap to override the selection at any time.
 
-**[Open FRAME web v25](https://oyoungsoo97-hub.github.io/frame-camera/?v=25)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v26](https://oyoungsoo97-hub.github.io/frame-camera/?v=26)** · Native 2.2.0 (20200) release candidate
 
 **Frame a landscape** · Move the blue dot into the white ring in the middle. FRAME keeps the same composition as you pan. When the check appears, tap the suggested zoom if you want it. Tap a different subject to start over.
 
@@ -53,7 +53,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v25 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v26 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 

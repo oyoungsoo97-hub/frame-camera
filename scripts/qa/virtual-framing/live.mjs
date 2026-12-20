@@ -11,10 +11,11 @@ const [folder,engine='webkit',subset='']=process.argv.slice(2);
 assert.ok(folder&&['webkit','chromium'].includes(engine));
 const output=resolve(folder,engine),root=resolve(process.env.FRAME_LIVE_ROOT||'dist');
 await fs.mkdir(output,{recursive:true});
-const manifest=JSON.parse(await fs.readFile((process.env.FRAME_QA_DIR||'artifacts/v19')+'/files.json'));
+const videos=process.env.FRAME_VIDEO_DIR;
+const manifest=JSON.parse(await fs.readFile(videos?videos+'/clips.json':(process.env.FRAME_QA_DIR||'artifacts/v19')+'/files.json'));
 const city=['야간 반영','궁전 야경','관람차 광장','탑 근접','안개 낀 시내','도시와 타워','저녁 방송탑'];
 const urban=[0,1,3,4,5,7,8].map((n,i)=>({name:city[i],id:i+28,type:'landscape',file:'artifacts/v21/stuttgart/'+n+'.jpg',cx:[.46,.5,.5,.72,.5,.47,.35][i]}));
-const cases=[...urban,...inputs.map(c=>({...c,file:manifest[c.id].file}))];
+const cases=videos?manifest:[...urban,...inputs.map(c=>({...c,file:manifest[c.id].file}))];
 const browser=await ({webkit,chromium})[engine].launch({headless:true});
 try{for(const c of cases){
  if(subset&&!subset.split(',').includes(String(c.id)))continue;
@@ -22,13 +23,21 @@ try{for(const c of cases){
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
- const bytes=await fs.readFile(c.file);
+ const bytes=videos?null:await fs.readFile(c.file);
+ if(videos){
+  assert.match(c.id,/^[a-z0-9_-]+$/i);
+  assert.ok(c.duration>=4&&c.duration<=30);
+  c.fps??=16;
+  assert.ok([10,16].includes(c.fps));
+  c.frames=c.duration*c.fps;
+ }
  await ctx.route('**/*',async r=>{
   const path=r.request().url().split('?')[0];if(!path.startsWith(url))return r.abort();
   const k=path.substring(url.length)||'index.html',file=resolve(root,k);
   if(!file.startsWith(root+sep))return r.abort();
   try{
-   if(k==='local.jpg')return r.fulfill({body:bytes,contentType:types[extname(c.file)]});
+   if(videos&&/^\d{4}\.jpg$/.test(k))return r.fulfill({body:await fs.readFile(resolve(videos,'frames',c.id,k)),contentType:'image/jpeg'});
+   if(!videos&&k==='local.jpg')return r.fulfill({body:bytes,contentType:types[extname(c.file)]});
    let body=await fs.readFile(file);
    if(k==='index.html'){
     // Two read-only probes for checking targets against the source crop.
@@ -44,6 +53,25 @@ try{for(const c of cases){
   addEventListener('pointerdown',()=>window.taps++);
   media.getUserMedia=async()=>{
    window.calls++;
+   if(c.frames){
+    const pictures=[];
+    for(let i=0;i<c.frames;i+=12){
+     const batch=Array.from({length:Math.min(12,c.frames-i)},(_,k)=>{
+      const pic=new Image();pic.src='./'+String(i+k).padStart(4,'0')+'.jpg';pictures.push(pic);return pic.decode();
+     });
+     await Promise.all(batch);
+    }
+    const cv=document.createElement('canvas'),g=cv.getContext('2d');
+    cv.width=pictures[0].naturalWidth;cv.height=pictures[0].naturalHeight;
+    window.motion={w:cv.width,h:cv.height};window.sourceFrame=-1;
+    const draw=()=>{
+     const i=window.begin?Math.min(c.frames-1,Math.floor((performance.now()-window.begin)*c.fps/1000)):0;
+     if(i!==window.sourceFrame||!window.begin)g.drawImage(pictures[i],0,0);
+     window.sourceFrame=i;
+    };
+    draw();const timer=setInterval(draw,12),stream=cv.captureStream(24);
+    stream.getVideoTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
+   }
    const image=new Image();image.src='./local.jpg';await image.decode();
    const cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=900;cv.height=1200;
    const clamp=(a,b,z)=>Math.max(b,Math.min(z,a)),w=image.naturalWidth,h=image.naturalHeight;
@@ -69,15 +97,24 @@ try{for(const c of cases){
   const q=s=>document.querySelector(s),f=q('#viewfinder');
   const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).opacity!=='0';
   const position=e=>{if(!vis(e))return null;const p=e.getBoundingClientRect(),r=f.getBoundingClientRect();return [(p.x+p.width/2-r.x)/r.width,(p.y+p.height/2-r.y)/r.height]};
-  window.readings=[];window.begin=performance.now();
+  window.readings=[];window.detail=[];window.begin=performance.now();
+  const check=document.createElement('canvas');check.width=16;check.height=16;
+  const pixels=check.getContext('2d',{willReadFrequently:true});
+  const coords=()=>({dot:position(q('[data-aim=point],.aimMarks circle:last-child')),ring:position(q('[data-aim=center],.aimMarks circle:first-of-type'))});
+  if(window.sourceFrame!=null)window.fast=setInterval(()=>window.detail.push({t:Math.round(performance.now()-begin),...coords()}),33);
   const sample=()=>{
    const state=window.__cameraState??{},m=state.cueMemory?.current||{},p=window.__plan;
    const subject=p?.point;
    const person=f.dataset.phase==='portrait';
    const nose=state.projected?.[0];
-   window.readings.push({t:Math.round(performance.now()-begin),frame:+f.dataset.trackingFrame,
+   let signature;
+   if(window.sourceFrame!=null){
+    pixels.drawImage(q('#video'),0,0,16,16);
+    signature=pixels.getImageData(0,0,16,16).data.reduce((sum,n)=>(sum*31+n)|0,0);
+   }
+   window.readings.push({t:Math.round(performance.now()-begin),frame:+f.dataset.trackingFrame,source:window.sourceFrame,signature,
     phase:f.dataset.phase,kind:m.kind,arrow:m.arrow,shown:!!vis(q('#tipTitle')),text:q('#tipTitle')?.innerText,off:window.offset,
-    dot:position(q('[data-aim=point],.aimMarks circle:last-child')),ring:position(q('[data-aim=center],.aimMarks circle:first-of-type')),
+    ...coords(),
     marks:!!vis(q('#compositionMarks [data-aligned],#sceneGuide path')),body:q('#skeleton line')?.getAttribute?.('x1')||null,
     target:state.composition?.targetX,detected:!!m.detected,
     focus:person&&nose?[nose.x,nose.y]:subject?[subject.x,subject.y]:null,subject:person?'person':subject?.type??(p?.third?'horizon':null),
@@ -85,10 +122,24 @@ try{for(const c of cases){
   };
   sample();window.timer=setInterval(sample,100);
  });
- await page.waitForTimeout(2600);await page.screenshot({path:output+'/'+c.id+'.png'});
- await page.waitForTimeout(2850);
- const d=await page.evaluate(()=>{clearInterval(timer);return {calls,taps,motion,readings}});
+ if(videos){
+  const waitUntil=async ms=>page.evaluate(ms=>new Promise(r=>setTimeout(r,Math.max(0,begin+ms-performance.now()))),ms);
+  for(const fraction of [.2,.5,.8]){
+   await waitUntil(c.duration*1000*fraction);
+   await page.screenshot({path:output+'/'+c.id+'-'+Math.round(fraction*100)+'.png'});
+  }
+  await waitUntil(c.duration*1000-15);
+ }else{
+  await page.waitForTimeout(2600);await page.screenshot({path:output+'/'+c.id+'.png'});
+  await page.waitForTimeout(2850);
+ }
+ const d=await page.evaluate(()=>{clearInterval(timer);clearInterval(window.fast);return {calls,taps,motion,readings,detail:window.detail}});
  assert.equal(d.calls,1);assert.equal(d.taps,0);assert.deepEqual(errors,[]);
+ if(videos){
+  assert.ok(d.readings.at(-1).source>=c.frames-4);
+  const distinct=new Set(d.readings.map(r=>r.signature)).size;
+  assert.ok(distinct>=c.duration*7,'Frozen video input: '+c.id+' '+distinct+' distinct samples');
+ }
  await fs.writeFile(output+'/'+c.id+'.json',JSON.stringify({name:c.name,id:c.id,type:c.type,box:c.box,...d},(k,v)=>typeof v==='number'?+v.toFixed(5):v));
  console.log(engine,c.id,c.name,[...new Set(d.readings.map(r=>r.phase+'-'+r.kind+'-'+r.subject))].join(','));
  }finally{await ctx.close()}

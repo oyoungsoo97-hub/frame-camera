@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=25';
+import {clamp} from './coach.js?v=26';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -39,6 +39,27 @@ export function distantSubject(detections){
   const w=b.width/sw,h=b.height/sh,x=b.originX/sw+w/2,y=b.originY/sh+h/2;
   if(h<.065||h>.32||w<.017||w>h||x<.14||x>.86||y<.16||y>.81)return null;
   return {x,y,w,h,type:'Distant person'};
+}
+
+// Keep a group in one frame. A passerby must not take over just because
+// the single-person pose detector returned their shoulders for one frame.
+export function groupSubject(detections){
+  const boxes=[];
+  for(const {categories,boundingBox:b,sw,sh} of detections){
+    const c=categories?.[0];
+    if(!b||!(sw>0&&sh>0)||c?.categoryName!=='person'||!(c.score>=.48))continue;
+    const w=b.width/sw,h=b.height/sh,x=b.originX/sw+w/2,y=b.originY/sh+h/2;
+    if(!(w>.016&&h>.065&&w<h&&x>.02&&x<.98&&y>.06&&y<.94))continue;
+    if(boxes.some(o=>Math.abs(o.x-x)<.4*Math.min(o.w,w)&&Math.abs(o.y-y)<.3*Math.min(o.h,h)))continue;
+    boxes.push({x,y,w,h});
+  }
+  if(boxes.length<2)return null;
+  const heights=boxes.map(b=>b.h).sort((a,b)=>b-a);
+  if(heights[0]>.56&&heights[0]>heights[1]*1.8)return null;
+  const left=Math.min(...boxes.map(b=>b.x-b.w/2)),right=Math.max(...boxes.map(b=>b.x+b.w/2));
+  const ys=boxes.map(b=>b.y).sort((a,b)=>a-b),mid=ys.length>>1;
+  return {x:clamp((left+right)/2,.12,.88),y:(ys[mid]+ys[(ys.length-1)>>1])/2,
+    w:Math.max(.86,right-left),h:Math.max(.86,heights[0]),type:'Group',region:true};
 }
 
 // Look for a single skyline protrusion or widening arch against a simple sky.
@@ -218,15 +239,17 @@ export function features(image,horizon,live=false){
   // The tower/arch heuristic assumes a simple sky. Rows of text, branches
   // and repeating window frames can also contain long vertical strokes.
   const clearSky=upperEdges<n*.16*.038;
+  // Keep the frame-wide measurement as a separate fallback. A strong
+  // edge entering the frame can briefly compete with it as a horizon.
+  const context=live?visualRegion(tone,data,w,h,dark>n*.65):null;
   if(building&&(!live||clearSky||building.type==='Night lights'))
-    return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,tone,w,h};
+    return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,context,tone,w,h};
   const kind=dark>n*.65?'Low light':warm>n*.06?'Warm sky':vertical>horizontal*1.35&&vertical>n*.037?'Architecture':
     horizon?'Horizon':sky>n*.055?'Open sky':'Scenery';
   if(live&&(dark>n*.65||!horizon&&(best<=69||point.w*point.h<.019))){
-    const region=visualRegion(tone,data,w,h,dark>n*.65);
-    if(region)return {kind:region.type==='Night lights'?region.type:kind,point:region,tone,w,h};
+    if(context)return {kind:context.type==='Night lights'?context.type:kind,point:context,context,tone,w,h};
   }
-  return {kind,point:best>69?point:null,tone,w,h};
+  return {kind,point:best>69?point:null,context,tone,w,h};
 }
 
 // A small patch on a screen can be a single letter. Prefer a unique match

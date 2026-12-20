@@ -1,5 +1,9 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Low light. Move the dot into the ring.":{"de":"Wenig Licht. Punkt in den Kreis bewegen.","ko":"빛이 부족해요. 점을 원에 맞추세요."},
+  "Group":{"de":"Gruppe","ko":"여러 사람"},
+  "Move the dot into the ring.":{"de":"Punkt in den Kreis bewegen.","ko":"점을 원에 맞추세요."},
+  "Frame the group. Bring the dot into the ring.":{"de":"Gruppe im Bild halten und den Punkt in den Kreis führen.","ko":"일행이 다 보이게 점을 원에 맞추세요."},
   "Tap to choose a subject.":{"de":"Motiv durch Antippen wählen.","ko":"탭해서 피사체 선택"},
   "Guidance starts automatically when a subject is clear. You can shoot now.":{"de":"Die Bildhilfe startet bei klarem Motiv automatisch. Du kannst jetzt schon fotografieren.","ko":"피사체가 뚜렷해지면 자동으로 안내해요. 지금 바로 촬영해도 돼요."},
   "Hold still for a moment.":{"de":"Kurz stillhalten.","ko":"잠시 그대로 계세요."},
