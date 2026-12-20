@@ -1,7 +1,7 @@
-import {applyFilmPixels,filmById} from './film-engine.js?v=24';
+import {applyFilmPixels,filmById} from './film-engine.js?v=25';
 let worker=null,requestId=0,pending=new Map(),unavailable=false;
 function fail(){unavailable=true;worker?.terminate();worker=null;for(const job of pending.values()){clearTimeout(job.timer);job.reject(Error('Film worker unavailable'));}pending.clear();}
-async function processStripe(image,id,strength){if(unavailable||typeof Worker==='undefined')throw Error('Use CPU fallback');if(!worker){try{worker=new Worker(new URL('./film-worker.js?v=24',import.meta.url),{type:'module'});worker.onerror=fail;worker.onmessage=({data})=>{const job=pending.get(data.requestId);if(!job)return;clearTimeout(job.timer);pending.delete(data.requestId);data.error?job.reject(Error(data.error)):job.resolve(new Uint8ClampedArray(data.buffer));};}catch{fail();throw Error('Use CPU fallback');}}
+async function processStripe(image,id,strength){if(unavailable||typeof Worker==='undefined')throw Error('Use CPU fallback');if(!worker){try{worker=new Worker(new URL('./film-worker.js?v=25',import.meta.url),{type:'module'});worker.onerror=fail;worker.onmessage=({data})=>{const job=pending.get(data.requestId);if(!job)return;clearTimeout(job.timer);pending.delete(data.requestId);data.error?job.reject(Error(data.error)):job.resolve(new Uint8ClampedArray(data.buffer));};}catch{fail();throw Error('Use CPU fallback');}}
  return new Promise((resolve,reject)=>{const key=++requestId,timer=setTimeout(fail,15000);pending.set(key,{resolve,reject,timer});try{worker.postMessage({requestId:key,buffer:image.data.buffer,id,strength},[image.data.buffer]);}catch{fail();}});
 }
 export const encodePNG=canvas=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?.type==='image/png'?resolve(blob):reject(Error('Lossless image encoding failed')),'image/png'));

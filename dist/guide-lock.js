@@ -1,6 +1,6 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=24';
+import {planScene,trackPoint} from './scene-plan.js?v=25';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 function trackAnchor(old,frame,proposal){
@@ -114,11 +114,12 @@ export function steadySight(last,aim,now){
     if(!neutral&&(d-v)*(current-v)<=0)return current;
     // At an axis change the ring can be a quarter of the finder away.
     // Limit only the visual travel, with the same speed at any frame rate.
-    const step=.00032*t;
-    return old+Math.min(step,Math.max(-step,d-old));
+    return d;
   };
-  return {x,y,tx:target(last.tx,aim.tx,x,aim.x===aim.tx),
-    ty:target(last.ty,aim.ty,y,aim.y===aim.ty),at:now};
+  const dx=target(last.tx,aim.tx,x,aim.x===aim.tx)-last.tx;
+  const dy=target(last.ty,aim.ty,y,aim.y===aim.ty)-last.ty;
+  const fraction=Math.min(1,.00032*t/(Math.hypot(dx,dy)||1));
+  return {x,y,tx:last.tx+dx*fraction,ty:last.ty+dy*fraction,at:now};
 }
 
 // Small, sideways shoulder estimates on text can last two inferences.

@@ -213,7 +213,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=24');
+      const w=new Worker('./subject-worker.js?v=25');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{

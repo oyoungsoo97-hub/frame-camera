@@ -1,11 +1,11 @@
-import {lockScene,pendingPortrait} from './guide-lock.js?v=24';
-import {incidentalPose,distantSubject} from './scene-plan.js?v=24';
-import {cropRect,clamp} from './coach.js?v=24';
-import {zoomRange} from './camera-lenses.js?v=24';
-import {getLanguage,translateText as t} from './i18n.js?v=24';
-import {personVisible} from './live-coach.js?v=24';
-import {faceOnly} from './framing.js?v=24';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=24';
+import {lockScene,pendingPortrait} from './guide-lock.js?v=25';
+import {incidentalPose,distantSubject} from './scene-plan.js?v=25';
+import {cropRect,clamp} from './coach.js?v=25';
+import {zoomRange} from './camera-lenses.js?v=25';
+import {getLanguage,translateText as t} from './i18n.js?v=25';
+import {personVisible} from './live-coach.js?v=25';
+import {faceOnly} from './framing.js?v=25';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=25';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -166,7 +166,9 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     try{
       const bitmap=await createImageBitmap(frameCanvas(400));
       if(owner!==worker||serial!==id||!allowed()){bitmap.close();if(owner===worker)inFlight=false;return;}
-      worker.postMessage({id,bitmap},[bitmap]);timeout=setTimeout(fail,6000);
+      const checkCenter=state.mode==='camera'&&!point?.pinned&&state.inferenceInterval<=180&&
+        state.scene?.brightness>=48&&(acquiring||point?.type==='Distant person');
+      worker.postMessage({id,bitmap,checkCenter},[bitmap]);timeout=setTimeout(fail,6000);
     }catch{if(owner===worker)fail();}
   }
   function schedule(now){
@@ -179,7 +181,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=24',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=25',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -338,6 +340,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   };
   window.addEventListener('frame-languagechange',()=>{if(sheet.open)renderSheet();if(feature)showPlan();});
   return {observe,reset,personSide,cue,
+    get aim(){return plan&&!plan.aligned&&!plan.leveling?plan.dot:null;},
     get stage(){return plan?.leveling?'level':plan?'aim':heldZoom?'finish':locked?'select':null;},
     get horizon(){return locked?.line;},
 

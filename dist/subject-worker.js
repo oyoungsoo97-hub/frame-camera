@@ -1,5 +1,5 @@
 // Optional local detector. Only normalized object boxes leave this worker.
-let model;
+let model,lastCenter=-Infinity;
 self.onmessage=async({data})=>{
   try{
     if(data.type==='start'){
@@ -16,6 +16,25 @@ self.onmessage=async({data})=>{
     }else{
       const {bitmap,id}=data,sw=bitmap.width,sh=bitmap.height;
       const detections=model.detect(bitmap).detections.map(({boundingBox,categories})=>({sw,sh,boundingBox,categories}));
+      // Distant people can occupy fewer than 30 detector pixels. One
+      // bounded second look in the centre helps on an empty full-frame
+      // result. Preserve the original axes, resolution and preview zoom.
+      if(data.checkCenter&&!detections.length&&performance.now()-lastCenter>1100&&
+         typeof createImageBitmap==='function'){
+        lastCenter=performance.now();
+        const x=Math.floor(sw*.23),y=Math.floor(sh*.23);
+        let tile;
+        try{
+          tile=await createImageBitmap(bitmap,x,y,sw-2*x,sh-2*y);
+          const people=model.detect(tile).detections.filter(d=>d.categories?.[0]?.categoryName==='person');
+          if(people.length===1){
+            const {boundingBox:b,categories}=people[0];
+            if(b&&b.originX>1&&b.originY>1&&b.originX+b.width<tile.width-1&&b.originY+b.height<tile.height-1)
+              detections.push({sw,sh,categories,boundingBox:{...b,originX:x+b.originX,originY:y+b.originY}});
+          }
+        }catch{/* Optional crop unsupported. Keep the full-frame result. */}
+        finally{tile?.close();}
+      }
       self.postMessage({type:'objects',id,detections});
     }
   }catch(error){self.postMessage({type:'unavailable',reason:error.name});}

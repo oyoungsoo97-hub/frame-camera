@@ -1,6 +1,6 @@
-import {analyzeScene} from './photo-analysis.js?v=24';
-import {translateText as t} from './i18n.js?v=24';
-import {features,halfSample} from './scene-plan.js?v=24';
+import {analyzeScene} from './photo-analysis.js?v=25';
+import {translateText as t} from './i18n.js?v=25';
+import {features,halfSample} from './scene-plan.js?v=25';
 
 // Store only a margin warning, never pose landmarks in the review.
 export function edgeWarning(points){

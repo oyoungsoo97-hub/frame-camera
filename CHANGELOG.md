@@ -1,5 +1,10 @@
 # Changelog
 
+## Web v25 · Refine the handoff to portraits
+
+- Carry the visible position of a nearby scene marker into the first portrait cue. Limit travel along the diagonal as well as each axis.
+- Let the optional object detector recheck the centre of an empty scan for a single distant person. Run this in the worker at a limited rate and map the result back to the full view without changing camera zoom.
+
 ## Web v24 · Automatic subject guidance
 
 - Follow larger areas of contrast, colour and texture in landscapes and night scenes. Compare nearby patterns with a reference frame as the camera moves.

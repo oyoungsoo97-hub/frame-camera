@@ -1,8 +1,8 @@
-import {faceOnly,portraitWindow} from './framing.js?v=24';
+import {faceOnly,portraitWindow} from './framing.js?v=25';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=24';
-import {personVisible,recommendPose} from './live-coach.js?v=24';
-import {canAutoShoot} from './photo-analysis.js?v=24';
+import {clamp,relaxedPocket} from './coach.js?v=25';
+import {personVisible,recommendPose} from './live-coach.js?v=25';
+import {canAutoShoot} from './photo-analysis.js?v=25';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;

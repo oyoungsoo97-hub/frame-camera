@@ -241,6 +241,17 @@ test('the portrait ring resists single-frame side changes and follows sustained 
   assert.equal(steadySight(view,null,1100),null);
   assert.equal(steadySight(view,aim,1500).x,.64);
 });
+test('a nearby portrait takes over a scenic marker without teleporting the ring diagonally',async()=>{
+  const {steadySight}=await import('../dist/guide-lock.js');
+  let prev={x:.558,y:.568,tx:.5,ty:.5,at:0};
+  const portrait={x:.58,y:.62,tx:.42,ty:.62};
+  for(let i=1;i<=12;i++){
+    const next=steadySight(prev,portrait,i*100);
+    assert.ok(Math.hypot(next.tx-prev.tx,next.ty-prev.ty)<.033);
+    prev=next;
+  }
+  assert.ok(Math.abs(prev.tx-portrait.tx)<.01&&Math.abs(prev.ty-portrait.ty)<.01);
+});
 test('while changing axis the old instruction needs a new, same-sign measurement',()=>{
   const a=liveCue(null,{...shot('pan','→'),guideOffset:{x:-.2,y:0}},100);
   const cue={...shot('vertical','↓'),offsets:{x:-.06,y:-.09},guideOffset:{x:0,y:-.09}};
