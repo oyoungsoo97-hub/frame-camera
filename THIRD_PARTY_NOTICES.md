@@ -8,6 +8,7 @@ Official model assets:
 
 - [Pose Landmarker Lite, float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)
 - [Face Landmarker, float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)
+- [EfficientDet Lite0, int8 v1](https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite) · [Object Detector documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector) · [Model card](https://www.kaggle.com/models/tensorflow/efficientdet/tfLite/lite0-detection-metadata/1). Local optional inference. SHA-256 `0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb`.
 
 [Pose documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) · [Face documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
 
@@ -22,3 +23,11 @@ Generated platform projects include the official Gradle wrapper and platform sca
 The example portrait was generated for FRAME with an image-generation tool, not taken from the user's camera. The original prompt is retained in `IMAGE-PROMPT.txt`. FRAME's original icon is used for web and native launcher assets. Native icon sizing is generated from the existing icon.
 
 No additional open-source license is assigned to the original project code by this release. Public source visibility is separate from a redistribution license. Do not remove bundled third-party notices when repackaging.
+
+## Scene test photographs
+
+The repository includes these unchanged files as browser test inputs only. They are excluded from the web and native bundles.
+
+- [Stuttgarter Fernsehturm](https://commons.wikimedia.org/wiki/File:Stuttgarter_Fernsehturm.jpg) © Roger Kreja, Stuttgart, 2007. [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). File `tests/fixtures/scene/stuttgart-view.jpg`. The browser tests produce alternate crops. Our adaptations of this photograph, including the cropped versions in screenshots, are offered under the same license. Retain the author, source, license and description of changes if sharing adaptations.
+- [Neues Schloss mit Riesenrad Stuttgart-Mitte](https://commons.wikimedia.org/wiki/File:Landappbw_516610_1818_Neues_Schloss_mit_Riesenrad_Stuttgart-Mitte.jpg) by wkrauth, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). File `tests/fixtures/scene/stuttgart-square.jpg`.
+- [Neues Schloss Stuttgart](https://commons.wikimedia.org/wiki/File:Landappbw_545751_1818_Neues_Schloss_Stuttgart.jpg) by Martin Hahn, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). File `tests/fixtures/scene/stuttgart-night.jpg`.

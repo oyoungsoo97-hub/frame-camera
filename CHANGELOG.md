@@ -1,5 +1,16 @@
 # Changelog
 
+## Web v21 · Live scene and portrait guidance
+
+- Start the camera and pose worker in parallel. Use the first available frame for light and composition while the models load. Switch to portrait guidance as soon as the person is visible.
+- Offer an optional local object detector, a tap target and five framing styles. Compare the suggested crop with the current view before changing zoom. The usual 0.5×, 1×, 2× and 4× controls remain available according to device capabilities.
+- Keep the wider frame with a guided digital crop, preserve imported originals and add a composition review to the gallery. No new permissions or external image processing.
+- Run the live camera by default. Keep the scenic photos exclusively in the browser test suite. [Usage and limitations in Korean](docs/SCENE-GUIDE-v21.ko.md)
+
+## Web v20 · Local data controls
+
+- Add support and privacy information, local data controls and a link preview.
+
 ## Web v19 · Adaptive framing
 
 - Protect visible hands, shoes and seated gestures. Account for the direction of a profile and limit unnecessary changes in camera distance.

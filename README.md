@@ -1,12 +1,14 @@
 # FRAME Camera
 
-**[Web v20 · Kontakt, Datenschutz und lokale Daten](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v21 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=21)** · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
 **Gib dein Handy weiter.** Der Auto-Guide zeigt, wohin du schwenkst und wann du auslöst. Folge jeweils einem Hinweis und bringe den blauen Punkt in den weißen Kreis.
 
-**[FRAME Web v20 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=20)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v21 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=21)** · Native Testversion 2.2.0 (20200)
+
+Die Kamera prüft Licht und Bildaufbau ab dem ersten verfügbaren Bild. Sobald eine Person sichtbar ist, stehen Haltung und Position im Vordergrund. Bei Landschaften kannst du den vorgeschlagenen Ausschnitt vergleichen und mit **Zoom anwenden** übernehmen. [Anleitung und Tests auf Koreanisch](docs/SCENE-GUIDE-v21.ko.md)
 
 Tippe über dem Auslöser auf **Auto-Guide**. Wähle, wer sich seitlich bewegt, richte cm-Angaben ein oder aktiviere Sprachhinweise und automatisches Auslösen. Der Guide lässt Platz für sitzende Personen und ausgestreckte Arme. Bei Nahporträts löst du selbst aus. [Konzept und Tests auf Koreanisch](docs/reports/AUTO-GUIDE-V19.ko.md)
 
@@ -47,7 +49,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v19 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v21 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

@@ -20,7 +20,7 @@
 <meta name="twitter:image:alt" content="FRAME camera with a white viewfinder on blue.">
 
 <script>/* frame:early */</script><meta name="description" content="Find your best angle. Live framing and pose guidance, right in your camera. All on your device.">
-<link rel="icon" href="assets/icon.svg?v=20" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=20"><link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="icon" href="assets/icon.svg?v=21" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=21"><link rel="manifest" href="manifest.webmanifest?v=21">
 <style>/* frame:css */</style>
 </head><body class="shooting camera-first" data-frame="crop">
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -71,6 +71,8 @@
      <button id="shootStatus" hidden aria-haspopup="dialog"><span></span><b></b></button>
      <div id="cameraGate" hidden class="camera-gate"><div class="gate-symbol"><svg><use href="#i-camera"/></svg></div><strong id="gateTitle">Opening your camera…</strong><p id="gateDetail">Allow camera access to see your live guide.</p><button id="gateStart" class="primary" type="button">Enable camera</button><button id="gateDemo" class="text-button" type="button">Try demo</button></div><span id="previewMode" class="preview-mode" hidden>Demo photo</span><div id="grid" class="grid-overlay"><i></i><i></i><i></i><i></i></div>
      <svg id="guideSvg" viewBox="0 0 300 400" preserveAspectRatio="none" class="guide-overlay" aria-hidden="true"><g id="sceneGuide"></g><g id="targetGuide"></g><g id="skeleton"></g><g id="movementGuide"></g></svg>
+     <svg id="compositionMarks" aria-hidden="true"></svg>
+     <button type="button" id="compositionChip" data-no-translate aria-haspopup="dialog" hidden>Composition</button>
      <div class="frame-corner tl"></div><div class="frame-corner tr"></div><div class="frame-corner bl"></div><div class="frame-corner br"></div>
      <div class="finder-top"><span class="finder-badge"><svg><use href="#i-spark"/></svg><span id="engineLabel">Ready when you are</span></span><button id="guideBtn" class="finder-toggle" aria-label="Show pose guide" aria-pressed="true"><svg><use href="#i-person"/></svg></button></div>
      <button id="liveScaleBtn" class="live-scale" type="button">Add height for cm</button><div id="movementHud" class="movement-hud" aria-label="Live movement measurements" hidden></div>
@@ -120,6 +122,19 @@
 <dialog id="ratioDialog" class="ratio-dialog" aria-labelledby="ratioTitle"><div class="sheet-handle" aria-hidden="true"></div><div class="dialog-head"><h2 id="ratioTitle">Photo format</h2><button class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div class="ratio-options" role="group" aria-label="Photo format"><button data-ratio="portrait" aria-pressed="true"><i style="aspect-ratio:3/4"></i><span data-no-translate>3:4</span></button><button data-ratio="wide" aria-pressed="false"><i style="aspect-ratio:9/16"></i><span data-no-translate>9:16</span></button><button data-ratio="square" aria-pressed="false"><i style="aspect-ratio:1"></i><span data-no-translate>1:1</span></button><button data-ratio="full" aria-pressed="false"><i style="aspect-ratio:9/19.5"></i><span>Full</span></button></div><p class="settings-note">Your photo matches this frame.</p></dialog>
 <dialog id="sceneDialog" class="scene-dialog"><div class="dialog-head"><span class="eyebrow">COMPOSITION ASSIST</span><button class="icon-btn close-dialog" aria-label="Close composition"><svg><use href="#i-x"/></svg></button></div><h2 id="sceneSummary">Analyze your scene.</h2><p id="sceneReason"></p><div class="scene-finding"><b>Light</b><p id="sceneLight"></p></div><div class="scene-finding"><b>Level</b><p id="sceneLevel"></p></div><p class="scale-help">Based on visible brightness, background edges and possible horizon lines. Suggestions are a starting point, not an aesthetic rating.</p><button id="applySceneBtn" class="primary">Use this framing <span>→</span></button></dialog>
 <dialog id="scaleDialog" class="scale-dialog"><div class="dialog-head"><span class="eyebrow">MOVEMENT IN CM &amp; M</span><button type="button" class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><h2>Set your scale.</h2><p id="scaleContext">Show the entire person, stand upright and hold still.</p><form id="scaleForm" novalidate><label for="heightCm">Person’s height <span>cm</span></label><input id="heightCm" name="height" inputmode="decimal" type="text" placeholder="e.g. 170" autocomplete="off" required aria-describedby="scaleHelp scaleError"><label for="distanceM">Camera distance (optional) <span>m</span></label><input id="distanceM" name="distance" inputmode="decimal" type="text" placeholder="e.g. 3.0" autocomplete="off" aria-describedby="scaleHelp scaleError"><p id="scaleHelp" class="scale-help">Height enables sideways estimates. Add a measured camera distance for forward/backward estimates. These are approximate, not sensor measurements. Keep the person upright and zoom unchanged.</p><p id="scaleError" class="scale-error" role="alert"></p><button type="submit" class="primary">Calibrate this position <span>→</span></button></form><button id="clearScaleBtn" type="button" class="text-button" hidden>Clear calibration</button></dialog>
+<dialog class="studioSheet" id="compositionDialog" aria-labelledby="compositionTitle">
+  <header><h2 id="compositionTitle">Scene framing</h2><button class="close-dialog" type="button" aria-label="Close">×</button></header>
+  <strong id="compositionSummary"></strong>
+  <div id="compositionCompare" hidden>
+    <figure><canvas id="compositionBefore"></canvas><figcaption><span>Current</span> · <span id="compositionBeforeLabel" data-no-translate></span></figcaption></figure>
+    <figure><canvas id="compositionPreview"></canvas><figcaption><span>Suggested</span> · <span id="compositionAfterLabel" data-no-translate></span></figcaption></figure>
+  </div>
+  <div id="compositionLooks" role="group" aria-label="Framing style"></div>
+  <p id="compositionReason" role="status"></p><p id="compositionNote"></p><p id="compositionLight"></p>
+  <p id="compositionHelp">Tap a subject in the viewfinder. Swipe sideways to try another framing.</p>
+  <button type="button" id="compositionReset" class="quietAction">Reset framing</button>
+  <button type="button" id="compositionApply" class="mainAction" data-no-translate>Done</button>
+</dialog>
 <dialog class="studioSheet" id="quickGuideDialog" aria-labelledby="quickGuideTitle">
   <header><h2 id="quickGuideTitle">Auto guide</h2><button class="close-dialog" type="button" aria-label="Close">×</button></header>
   <button type="button" id="quickReset" class="quietAction" hidden>Restore automatic framing</button>
@@ -132,6 +147,7 @@
     <p id="guideRoleHint" role="status"></p>
   </div>
   <div class="guideOptions">
+    <button id="quickComposition" type="button" aria-haspopup="dialog"><span>Scene framing</span><span aria-hidden="true">›</span></button>
     <button id="quickScale" type="button" aria-haspopup="dialog"><span>Set cm / m</span><span aria-hidden="true">›</span></button>
     <button id="quickVoice" role="switch" aria-checked="false"><span>Voice guidance</span><i aria-hidden="true"></i></button>
     <button id="quickAuto" role="switch" aria-checked="false" aria-labelledby="quickAutoLabel" aria-describedby="quickAutoHint"><span><span id="quickAutoLabel">Auto capture</span><small id="quickAutoHint"></small></span><i aria-hidden="true"></i></button>
@@ -163,7 +179,7 @@
 <dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoDialogTitle"><div class="dialog-head"><span id="photoDialogTitle" class="eyebrow">YOUR FRAME</span><button id="favoriteBtn" aria-pressed="false" aria-label="Favorite">♡</button><button class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><img id="capturedPreview" alt="Captured photo"><div id="photoVersions" class="switcher" hidden><button id="gradedBtn" aria-pressed="true">Film</button><button id="rawBtn" aria-pressed="false">Original</button></div>
 <p id="sourceNotice" hidden>Imported originals can contain location data.</p>
 <div id="photoTools"><button id="editFilmBtn">Edit film</button><button id="repeatBtn">Match this shot</button><button id="copyFilmBtn">Use in camera</button><button id="makeStoryBtn">Story print</button></div>
-<p class="photo-quality" id="photoOutput" hidden></p><p id="photoQuality" class="photo-quality"></p><p id="photoStorageWarning" class="storage-warning" role="status" hidden>This photo is only saved for this session. Export it now to keep it.</p><div id="burstFrames" class="burst-frames"></div><div class="photo-dialog-actions"><button id="sharePhotoBtn" class="primary"><svg><use href="#i-upload"/></svg>Share / Save</button><button id="downloadPhotoBtn" class="secondary"><svg><use href="#i-download"/></svg>Download</button><button id="pairBtn" hidden>Export both</button><button id="deletePhotoBtn" class="delete-button">Delete photo</button></div></dialog>
+<p class="photo-quality" id="photoOutput" hidden></p><p id="photoQuality" class="photo-quality"></p><details id="frameReview"><summary>Composition review</summary><canvas id="reviewCanvas" aria-hidden="true"></canvas><p id="reviewText" data-no-translate role="status"></p></details><p id="photoStorageWarning" class="storage-warning" role="status" hidden>This photo is only saved for this session. Export it now to keep it.</p><div id="burstFrames" class="burst-frames"></div><div class="photo-dialog-actions"><button id="sharePhotoBtn" class="primary"><svg><use href="#i-upload"/></svg>Share / Save</button><button id="downloadPhotoBtn" class="secondary"><svg><use href="#i-download"/></svg>Download</button><button id="pairBtn" hidden>Export both</button><button id="deletePhotoBtn" class="delete-button">Delete photo</button></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <dialog class="studioSheet" id="filmDialog" aria-labelledby="filmTitle">

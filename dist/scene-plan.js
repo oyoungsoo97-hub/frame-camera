@@ -1,0 +1,305 @@
+// Display coordinates throughout: already cropped to the finder and mirrored.
+// No category, subject position or horizon is treated as a distance measurement.
+import {clamp} from './coach.js?v=21';
+export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
+export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
+export const lookReasons={
+  classic:'Center the subject for a balanced frame.',
+  cinematic:'Leave open space on one side and keep the horizon on a third.',
+  travel:'Keep more of the surroundings in the shot.',
+  minimal:'Crop peripheral detail without cutting into the subject.',
+  editorial:'Place the subject off center for an asymmetric frame.'
+};
+const types={
+  'Boat':['boat'], 'Vehicle':['car','bus','train','truck','motorcycle','bicycle','airplane'],
+  'Animal':['bird','dog','cat','horse','sheep','cow','elephant','bear','zebra','giraffe'],
+  'Food & drink':['cup','bowl','bottle','wine glass','pizza','apple','banana','orange','broccoli','carrot','sandwich','hot dog','donut','cake'],
+  'Object':['vase','backpack','bench','potted plant','sports ball','umbrella','suitcase','surfboard','skateboard','clock','book','chair','kite','teddy bear']
+};
+export function objectsInFrame(detections){
+  const found=[];
+  for(const d of detections??[]){
+    const c=d.categories?.[0],b=d.boundingBox;
+    const type=Object.keys(types).find(k=>types[k].includes(c?.categoryName));
+    if(!b||!type||!(c.score>=.48))continue;
+    const x=clamp(b.originX/d.sw),y=clamp(b.originY/d.sh);
+    const w=clamp((b.originX+b.width)/d.sw)-x,h=clamp((b.originY+b.height)/d.sh)-y;
+    if(!(w>.026&&h>.026))continue;
+    found.push({type,x:x+w/2,y:y+h/2,w,h,weight:c.score*Math.sqrt(w*h)});
+  }
+  return found.sort((a,b)=>b.weight-a.weight);
+}
+
+// Look for a single skyline protrusion or widening arch against a simple sky.
+// This is geometry, not landmark identification. All dimensions are fractions
+// of the preview, and no location, address or EXIF is needed.
+function structure(tone,w,h,night){
+  if(w<48||h<60)return null;
+  if(night){
+    // Concentrated highlights in both halves can be a reflection. Preserve
+    // both clusters, even if the brightest specular pixels are at an edge.
+    const counts=new Uint16Array(w),upper=new Uint16Array(w),lower=new Uint16Array(w);
+    for(let i=0;i<tone.length;i++)if(tone[i]>148){
+      const x=i%w,y=i/w;counts[x]++;
+      if(y<h*.42)upper[x]++;if(y>h*.64)lower[x]++;
+    }
+    let peak=0,cx=0;
+    for(let x=3;x<w-3;x++){
+      let total=0,a=0,b=0;
+      for(let j=x-3;j<=x+3;j++){total+=counts[j];a+=upper[j];b+=lower[j];}
+      if(Math.min(a,b)>h*.18&&total>peak){peak=total;cx=x;}
+    }
+    if(peak<h*.75)return null;
+    let top=h,bottom=0;
+    for(let y=0;y<h;y++){
+      let n=0;for(let x=cx-3;x<=cx+3;x++)if(tone[y*w+x]>128)n++;
+      if(n>=2){top=Math.min(top,y);bottom=y;}
+    }
+    if(bottom-top<h*.35)return null;
+    return {type:'Night lights',x:cx/w,y:(top+bottom)/2/h,w:.32,h:Math.min(1,(bottom-top+2)/h)};
+  }
+  let best=0,tower=null,first=null,widest=0,axis=0,end=0;
+  const cols=new Int16Array(w),start=new Int16Array(w);
+  for(let y=0;y<h*.52;y++){
+    let left=w,right=0,n=0;
+    for(let x=4;x<w-4;x++){
+      const i=y*w+x,v=tone[i],a=tone[i-4]-v,b=tone[i+4]-v;
+      if(Math.abs(a)>22){n++;left=Math.min(left,x);right=x;}
+      if(Math.min(a,b)>8){
+        if(!cols[x])start[x]=y;
+        cols[x]++;
+        if(start[x]<h*.23&&cols[x]>best&&x>w*.08&&x<w*.92){
+          best=cols[x];tower={x,top:start[x],base:y};
+        }
+      }else cols[x]=0;
+    }
+    if(n>w*.04&&first===null)first={y,width:right-left,x:(right+left)/2};
+    if(first&&y-first.y<h*.28&&n>w*.09&&right-left>widest){
+      widest=right-left;axis=(right+left)/2;end=y;
+    }
+  }
+  if(best>h*.085){
+    const {x,top,base}=tower;
+    let bottom=base,gap=0;
+    for(let y=base+1;y<h*.94;y++){
+      const k=y*w+x;
+      const hit=[3,6,9].some(r=>x>r&&x+r<w&&Math.min(tone[k-r],tone[k+r])-tone[k]>12);
+      if(hit){bottom=y;gap=0;}else if(++gap>h*.03)break;
+    }
+    // A tall shaft or spire needs headroom, including a fine antenna.
+    const high=Math.max(0,top/h-.045),low=Math.min(1,bottom/h+.045);
+    return {type:'Vertical landmark',x:x/w,y:(high+low)/2,w:.14,h:low-high};
+  }
+  if(first&&first.y>h*.052&&first.y<h*.35&&first.width<w*.42&&widest>w*.62&&
+      end-first.y>h*.09&&Math.abs(first.x-axis)<w*.19){
+    const height=Math.min(.85,widest/h*1.12);
+    return {type:'Wide landmark',x:axis/w,y:Math.min(1-height/2,first.y/h+height/2),
+      w:Math.min(1,widest/w*1.13),h:height};
+  }
+  return null;
+}
+
+// Contrast of a small region against its surround, with a penalty for a long
+// uninterrupted edge. This fallback does not claim to recognize a landmark.
+export function features(image,horizon){
+  const {data,width:w,height:h}=image;
+  const tone=new Uint8Array(w*h);
+  let vertical=0,horizontal=0,sky=0,warm=0,dark=0;
+  let best=0,point=null;
+  for(let i=0;i<tone.length;i++){
+    const r=data[4*i],g=data[4*i+1],b=data[4*i+2];
+    const l=tone[i]=(r*2+g*5+b)>>3;
+    if(l<62)dark++;
+    if(i<tone.length*.45){
+      if(b-r>18&&b>115)sky++;
+      if(r-b>47&&r>160)warm++;
+    }
+    if(i>w && i%w){
+      if(Math.abs(l-tone[i-1])>32)vertical++;
+      if(Math.abs(l-tone[i-w])>32)horizontal++;
+    }
+  }
+  // Multiple patch sizes keep both a small boat and a larger building
+  // detectable. Require opposing boundaries on both axes to reject long lines.
+  for(const scale of [.06,.105,.15]){
+    const r=Math.max(3,Math.round(Math.min(w,h)*scale)),step=Math.max(2,Math.floor(r/4));
+    for(let y=r;y<h-r;y+=step)for(let x=r;x<w-r;x+=step){
+      const i=y*w+x;
+      const diff=j=>Math.abs(tone[i]-tone[i+j])+.23*Math.abs(data[i*4]-data[(i+j)*4])+.23*Math.abs(data[i*4+2]-data[(i+j)*4+2]);
+      const a=Math.min(diff(-r),diff(r)),b=Math.min(diff(-w*r),diff(w*r));
+      const score=(Math.min(a,b)+Math.min(90,Math.max(a,b))*.18)*(1-.36*Math.hypot(x/w-.5,y/h-.5));
+      if(score>best){best=score;point={x:x/w,y:y/h,w:2*r/w,h:2*r/h,type:'Detail'};}
+    }
+  }
+  // The maximum contrast can occur just inside the leading edge. Refine
+  // around the connected row/column so a broad silhouette has a stable center.
+  if(best>69&&point){
+    const x=Math.round(point.x*w),y=Math.round(point.y*h),v=tone[y*w+x];
+    const walk=(dx,dy)=>{
+      let k=0;
+      while(k<Math.ceil(Math.min(w,h)*.15)){
+        const u=x+(k+1)*dx,t=y+(k+1)*dy;
+        if(u<0||t<0||u>=w||t>=h||Math.abs(tone[t*w+u]-v)>28)break;
+        k++;
+      }
+      return k;
+    };
+    const l=walk(-1,0),r=walk(1,0),a=walk(0,-1),b=walk(0,1);
+    point.x+=(r-l)/(2*w);point.y+=(b-a)/(2*h);
+    point.w=Math.max(.12,(r+l+1)/w);point.h=Math.max(.10,(a+b+1)/h);
+  }
+  const n=tone.length;
+  const building=structure(tone,w,h,dark>n*.65);
+  if(building)return {kind:building.type==='Night lights'?building.type:'Architecture',point:building,tone,w,h};
+  const kind=dark>n*.65?'Low light':warm>n*.06?'Warm sky':vertical>horizontal*1.35&&vertical>n*.037?'Architecture':
+    horizon?'Horizon':sky>n*.055?'Open sky':'Scenery';
+  return {kind,point:best>69?point:null,tone,w,h};
+}
+
+// Track an explicit selection by local texture. Ambiguous or lost matches
+// expire instead of continuing to draw an old reticle over a new subject.
+export function trackPoint(start,live,p){
+  if(!start||start===live)return p;
+  const {tone:a,w,h}=start,b=live.tone;
+  if(w!==live.w||h!==live.h)return null;
+  const cx=Math.round(p.x*w),cy=Math.round(p.y*h),r=6;
+  if(cx<r||cy<r||cx+r>=w||cy+r>=h)return null;
+  let best=Infinity,other=Infinity,bx=0,by=0,lo=255,hi=0;
+  const scores=[];
+  for(let dy=-r;dy<=r;dy+=2)for(let dx=-r;dx<=r;dx+=2){
+    const v=a[cx+dx+(cy+dy)*w];lo=Math.min(lo,v);hi=Math.max(hi,v);
+  }
+  if(hi-lo<18){
+    // Widen the template once when the selected point is inside a flat object.
+    if(!p.w||p.w>1)return null;
+    const spread=Math.min(23,Math.max(9,Math.ceil(Math.min(w,h)*.13)));
+    let anchor,contrast=18;
+    for(let j=-spread;j<=spread;j+=2)for(let k=-spread;k<=spread;k+=2){
+      const x=cx+k,y=cy+j;if(x<r||y<r||x+r>=w||y+r>=h)continue;
+      const v=Math.abs(a[y*w+x+1]-a[y*w+x-1])+Math.abs(a[(y+1)*w+x]-a[(y-1)*w+x]);
+      if(v>contrast){contrast=v;anchor={x:x/w,y:y/h};}
+    }
+    const match=anchor&&trackPoint(start,live,anchor);
+    if(!match)return null;
+    const x=p.x+match.x-anchor.x,y=p.y+match.y-anchor.y;
+    return x>0&&x<1&&y>0&&y<1?{...p,x,y}:null;
+  }
+  for(let y=Math.max(r,cy-24);y<=Math.min(h-r-1,cy+24);y++){
+    for(let x=Math.max(r,cx-24);x<=Math.min(w-r-1,cx+24);x++){
+      let total=0;
+      for(let j=-r;j<=r;j+=2)for(let k=-r;k<=r;k+=2)total+=Math.abs(a[(cy+j)*w+cx+k]-b[(y+j)*w+x+k]);
+      const value=total/49;
+      if(value<best){best=value;bx=x;by=y;}
+      scores.push(value,x,y);
+    }
+  }
+  for(let i=0;i<scores.length;i+=3)if(Math.abs(scores[i+1]-bx)+Math.abs(scores[i+2]-by)>5)other=Math.min(other,scores[i]);
+  if(best>25||other<best+2)return null;
+  return {...p,x:bx/w,y:by/h};
+}
+export function selectedSubject(objects,tap){
+  const box=objects.find(o=>Math.abs(o.x-tap.x)<=o.w/2+.015&&Math.abs(o.y-tap.y)<=o.h/2+.015);
+  return {...(box||{...tap,w:.16,h:.16,type:'Selected point'}),pinned:true};
+}
+export function backgroundSide(point,person){
+  // Keep the selected background feature visible beside the person. Do
+  // not override pose safety, explicit distance calibration or a close-up.
+  if(!point||!person?.[0]||Math.abs(person[0].x-point.x)<.09)return null;
+  return point.x<person[0].x?2/3:1/3;
+}
+export function suggestedZoom(request,current,shortEdge,range,base=1){
+  const desired=Math.floor(Math.min(4,request*current)*10+.0001)/10;
+  const cap=shortEdge<720?1:Math.min(2.2,shortEdge/720);
+  // A camera capability is not proof of optical zoom. Only rely on what
+  // the track can apply, and require a readback after the change.
+  const ceiling=range?Math.min(desired,range.max/base):0;
+  const hardware=range?(range.min+Math.floor((ceiling*base-range.min)/range.step+1e-5)*range.step)/base:0;
+  const digital=Math.floor(Math.min(desired,current*cap)*10+1e-5)/10;
+  const zoom=Math.max(hardware>=1?hardware:0,digital>=1?digital:0,current);
+  return {zoom:+zoom.toFixed(4),camera:hardware>=zoom-.001,limited:zoom<desired-.01};
+}
+export function planScene({scene,profile,point,look='auto',current=1,shortEdge,range=null,base=1,still=false}){
+  const line=scene?.horizon;
+  const night=profile==='Night lights'&&scene?.brightness<48;
+  if(!scene||(!point&&!line)||(scene.lightIssue&&!night))return null;
+  const anchor=point??{x:.5,y:line.y,w:0,h:0};
+  const named=point&&point.type!=='Detail';
+  const style=look==='auto'?(!point?'travel':night?'classic':profile==='Architecture'?'travel':line?'cinematic':named?'minimal':'classic'):look;
+  const size=Math.max(anchor.w,anchor.h);
+  const target={classic:.48,cinematic:.43,travel:.30,minimal:.68,editorial:.54}[style];
+  const protectedShape=point&&['Vertical landmark','Wide landmark','Night lights'].includes(point.type);
+  const desired=!point?1:protectedShape?Math.min(style==='travel'?1.4:2.2,.83/size):Math.min(style==='travel'?1.4:named?2.2:1.5,target/Math.max(.15,size));
+  const preserveLine=line&&point&&['travel','cinematic','editorial'].includes(style);
+  const limit=preserveLine ? .82/(Math.abs(anchor.y-line.y)+anchor.h/2):Infinity;
+  const proposal=suggestedZoom(Math.max(1,Math.min(desired,limit)),current,shortEdge,range,base);
+  const factor=proposal.zoom/current,span=1/factor;
+  const side=anchor.x<.5?1/3:2/3;
+  const tx=!point||style==='classic'||style==='minimal' ? .5 : style==='editorial' ? (side<.5 ? .28 : .72) : side;
+  const third=line?(point&&Math.abs(line.y-anchor.y)>.055?(anchor.y>line.y?1/3:2/3):(line.y<.5?1/3:2/3)):null;
+  let cx=anchor.x+(.5-tx)*span,cy=anchor.y;
+  if(line&&style!=='minimal'&&style!=='classic')cy=line.y+(.5-third)*span;
+  if(point?.type==='Vertical landmark'&&style==='travel')cy=anchor.y+span*.18;
+  // Constrain the crop by the subject's bounds first. For live panning a
+  // target may lie beyond the preview. Never invent pixels for a saved crop.
+  if(point){
+    const safe=(v,a,s)=>{const slack=Math.max(0,span*.435-s/2);return clamp(v,a-slack,a+slack);};
+    cx=safe(cx,anchor.x,anchor.w);cy=safe(cy,anchor.y,anchor.h);
+  }
+  const clip=v=>clamp(v,span/2,1-span/2);
+  if(still){cx=clip(cx);cy=clip(cy);}
+  const dx=cx-.5,dy=cy-.5;
+  const aligned=Math.max(Math.abs(dx),Math.abs(dy))<.036*span;
+  return {...proposal,style,point,third,factor,span,cx,cy,dx,dy,aligned,
+    box:{x:clip(cx)-span/2,y:clip(cy)-span/2,width:span,height:span}};
+}
+
+export function pixelsInBox(crop,box){
+  return {x:crop.x+crop.width*box.x,y:crop.y+crop.height*box.y,width:crop.width*box.width,height:crop.height*box.height};
+}
+export function landscapeCue(plan,base,mirror=false){
+  if(!plan)return base;
+  const {dx,dy,aligned,style,factor}=plan;
+  const x=mirror?-dx:dx;
+  const [arrow,instruction]=aligned?['✓',factor>1.01?'Aligned. Tap the suggested zoom.':'Framing looks good. Tap the shutter.']:
+    Math.abs(dx)>Math.abs(dy)?(x>0?['→','Pan right a little.']:['←','Pan left a little.']):
+    dy>0?['↓','Tilt down a little.']:['↑','Tilt up a little.'];
+  return {...base,ready:false,kind:'scene',arrow,instruction,detail:lookReasons[style]};
+}
+
+// Browser canvas downsampling differs for thin antennae. Average a 2×2
+// neighborhood before extracting structure, without resampling the saved image.
+export function halfSample({data,width,height}){
+  const w=Math.floor(width/2),h=Math.floor(height/2);
+  if(w<40||h<40)return {data,width,height};
+  const pixels=new Uint8ClampedArray(w*h*4),stride=width*4;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=2*y*stride+8*x,j=4*(y*w+x);
+    for(let k=0;k<3;k++)pixels[j+k]=(data[i+k]+data[i+k+4]+data[i+k+stride]+data[i+k+stride+4]+2)>>2;
+    pixels[j+3]=255;
+  }
+  return {data:pixels,width:w,height:h};
+}
+
+export function sceneConflict(feature,p){
+  if(feature?.point?.type==='Wide landmark'&&p?.[0]&&p[11]&&p[12]){
+    // The hub and spokes of an arch can be returned as a head and shoulders.
+    // Accept a matching person box from the independent object detector.
+    const {x,y,h}=feature.point;
+    return Math.abs(x-p[0].x)<.13&&Math.abs(y-p[0].y)<h*.23&&
+      Math.abs((p[11].x+p[12].x)/2-x)<.13;
+  }
+  if(feature?.kind!=='Night lights'||!feature.point||!p?.[0]||!p[11]||!p[12])return false;
+  const x=p[0].x,y=p[0].y;
+  const span=Math.abs(p[11].x-p[12].x);
+  // Only ignore small incidental poses coincident with reflected highlights.
+  return Math.abs(x-feature.point.x)<.11&&y>.60&&span<.12&&Math.abs((p[11].y+p[12].y)/2-y)<.09;
+}
+
+export function matchingPerson(detections,p){
+  if(!p?.[0])return false;
+  return (detections??[]).some(({categories,boundingBox:b,sw,sh})=>{
+    if(!b||!(sw>0&&sh>0)||categories?.[0]?.categoryName!=='person'||categories[0].score<.48)return false;
+    const x=p[0].x*sw,y=p[0].y*sh;
+    return x>=b.originX&&x<=b.originX+b.width&&y>=b.originY&&y<=b.originY+b.height*.55;
+  });
+}

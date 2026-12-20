@@ -204,3 +204,30 @@ html[data-boot] .viewfinder{--preview-height:min(calc(100vh - 250px),133.333vw);
 }
 
 .support-links{display:flex;flex-wrap:wrap;gap:8px 14px}.support-links a{overflow-wrap:anywhere;min-height:44px;display:inline-flex;align-items:center}
+
+/* The framing suggestion stays inside the actual photo area. */
+#viewfinder{touch-action:pan-y pinch-zoom}
+#compositionMarks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;filter:drop-shadow(0 1px 2px #0006)}
+#compositionChip{position:absolute;top:10px;right:12px;max-width:60%;min-height:44px;background:rgba(9,15,28,.76);border:1px solid #ffffff3b;border-radius:26px;padding:8px 15px;color:white;font:600 .85rem/1.26 system-ui;font-variant-numeric:tabular-nums;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:6}
+#compositionChip.action{background:#234bd9}
+#compositionChip:active{border-color:white}
+body[data-frame=full] #compositionChip{top:calc(64px + env(safe-area-inset-top))}
+#compositionLooks,#compositionCompare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+#compositionCompare{grid-template-columns:1fr 1fr}
+#compositionCompare figure{margin:0;display:grid;align-content:end;gap:8px;text-align:center}
+#compositionCompare canvas,#reviewCanvas{display:block;width:100%;height:auto;max-height:30vh;object-fit:contain}
+#compositionCompare figcaption{font-size:.8125rem;font-variant-numeric:tabular-nums;color:#c5c6cf}
+#compositionCompare figure:last-child figcaption{color:#bacaff;font-weight:650}
+#compositionLooks button{background:#2b2c31;border:1px solid transparent;border-radius:14px;padding:6px;color:#fafafa}
+#compositionLooks button[aria-pressed=true]{background:#203775;border-color:#96b3ff;font-weight:700}
+#compositionDialog #compositionReason{font-size:1rem;color:#fff}
+#compositionNote:empty{display:none}
+#frameReview{margin:8px 0 16px;text-align:left;background:#232429;border-radius:16px;padding:0 16px;color:#f8f8ff}
+#frameReview summary{font-weight:550;line-height:1.4;padding:14px 0;cursor:pointer}
+#frameReview p{margin:0;padding:12px 0 16px;font-size:.875rem;line-height:1.5;color:#e0e5f4}
+#frameReview summary:focus-visible,#compositionChip:focus-visible,#compositionDialog button:focus-visible{outline:3px solid #abc5ff;outline-offset:2px}
+@media (orientation:landscape) and (max-height:600px){body[data-frame=full] #compositionChip,#compositionChip{top:56px}}
+@media(prefers-reduced-transparency:reduce){#compositionChip{background:#121621}}
+#compositionLight:empty{display:none}
+
+#viewfinder #compositionChip.belowLandmark{top:32%}

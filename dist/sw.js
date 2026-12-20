@@ -1,20 +1,20 @@
 // Public, version-scoped resources only. Photos live in a separate IndexedDB.
 const scope=self.registration.scope;
 const prefix='frame-shell:'+scope+':';
-const version=20,cacheName=prefix+'v'+version+'-launch';
+const version=21,cacheName=prefix+'v'+version+'-live';
 const url=file=>new URL(file,scope).href;
-const entry=url('./?v=20');
+const entry=url('./?v=21');
 const shell=[
-  './?v=20','./pose-worker.js?v=20','./film-worker.js?v=20','./film-engine.js?v=20',
-  './help-language.js?v=20','./locale.js?v=20','./privacy.html','./support.html','./terms.html','./clear-local.js?v=20','./unsupported.html','./manifest.webmanifest?v=20',
-  './assets/demo-portrait.jpg','./assets/icon.svg?v=20','./assets/icon-192.png?v=20','./assets/icon-512.png?v=20'
+  './?v=21','./subject-worker.js?v=21','./pose-worker.js?v=21','./film-worker.js?v=21','./film-engine.js?v=21',
+  './help-language.js?v=21','./locale.js?v=21','./privacy.html','./support.html','./terms.html','./clear-local.js?v=21','./unsupported.html','./manifest.webmanifest?v=21',
+  './assets/demo-portrait.jpg','./assets/icon.svg?v=21','./assets/icon-192.png?v=21','./assets/icon-512.png?v=21'
 ].map(url);
 const vision=simd=>{
   const base='./vendor/wasm/vision_wasm_'+(simd?'':'nosimd_')+'internal';
   return ['./vendor/vision_bundle.mjs','./vendor/pose_landmarker_lite.task',
     './vendor/face_landmarker.task',base+'.js',base+'.wasm'].map(url);
 };
-const publicAssets=new Set([...shell,...vision(true),...vision(false)]);
+const publicAssets=new Set([...shell,...vision(true),...vision(false),url('./vendor/efficientdet_lite0.tflite')]);
 function canCache(response){
   return response.status===200&&!response.redirected&&
     !/\b(?:private|no-store|no-cache)\b/i.test(response.headers.get('Cache-Control')||'')&&

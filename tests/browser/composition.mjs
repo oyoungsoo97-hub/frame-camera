@@ -1,0 +1,171 @@
+import {fileURLToPath} from 'node:url';
+import {chromium,webkit} from 'playwright';
+import {writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const url=process.env.FRAME_TEST_URL,out=process.env.FRAME_TEST_OUTPUT;
+const engine=process.env.FRAME_WEBKIT==='1'?webkit:chromium;
+const browser=await engine.launch({headless:true});
+const ctx=await browser.newContext({locale:'ko-KR',viewport:{width:393,height:852},serviceWorkers:'block'});
+const fixture=id=>fileURLToPath(new URL('../fixtures/scene/stuttgart-'+id+'.jpg',import.meta.url));
+await ctx.route('**/__fixture__/skyline.jpg',route=>route.fulfill({path:fixture('view'),contentType:'image/jpeg'}));
+await ctx.addInitScript(()=>{
+  window.cameraCalls=0;
+  navigator.mediaDevices.getUserMedia=async()=>{
+    window.cameraCalls++;
+    const c=document.createElement('canvas');c.width=1080;c.height=1440;
+    const g=c.getContext('2d');window.frameCanvasFixture=c;
+    const skyline=new Image();skyline.src=new URL('__fixture__/skyline.jpg',location.href);await skyline.decode();
+    // Pan a 3:4 camera window across the real Stuttgart cityscape.
+    function draw(){g.drawImage(skyline,window.panX??560,0,1440,1920,0,0,1080,1440);}
+    draw();setInterval(draw,100);return c.captureStream(10);
+  };
+});
+const page=await ctx.newPage(),errors=[],passes=[];
+page.setDefaultTimeout(12500);page.on('pageerror',e=>errors.push(e.message));
+const pass=name=>{console.log('PASS',name);passes.push(name);};
+const loc=s=>page.locator(s),click=s=>loc(s).click(),visible=s=>loc(s).waitFor({state:'visible'});
+const shot=name=>page.screenshot({path:out+'/'+name+'.png'});
+const waitImage=async()=>page.waitForFunction(()=>{const i=document.querySelector('#capturedPreview');return i.complete&&i.naturalWidth>0;});
+async function axe(){
+  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:createRequire(import.meta.url).resolve('axe-core/axe.min.js')});
+  const result=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]));
+  assert.deepEqual(result,[]);
+}
+try{
+  // Stall every model. The real live guide must still run from pixels.
+  const cold=await ctx.newPage();
+  await cold.addInitScript(()=>{
+    window.Worker=class{postMessage(){}terminate(){}};
+    window.firstFrameTimes={};
+    const o=new MutationObserver(()=>{
+      const photo=document.querySelector('#viewfinder');
+      if(!photo||document.body?.dataset.cameraMode!=='camera')return;
+      const t=window.firstFrameTimes;
+      t.video??=performance.now();
+      if(document.querySelector('#compositionChip')?.hidden===false){
+        t.cue=performance.now();t.tracking=photo.dataset.trackingFrame;o.disconnect();
+      }
+    });
+    o.observe(document,{subtree:true,attributes:true,childList:true});
+  });
+  await cold.goto(url);await cold.waitForSelector('body[data-camera-mode=camera] #compositionChip',{timeout:15000});
+  const times=await cold.evaluate(()=>window.firstFrameTimes);
+  assert.equal(times.tracking,'0');assert.ok(times.cue-times.video<400,JSON.stringify(times));
+  assert.equal(await cold.evaluate(()=>window.cameraCalls),1);
+  assert.equal(await cold.locator('dialog[open],#quickCity,#cityDialog').count(),0);
+  assert.ok(await cold.locator('#shutter').isEnabled());
+  console.log('Mock stream, blocked workers',times);
+  pass('First live scenic cue and shutter work even with both models pending');
+  await cold.close();
+  await page.goto(url);await visible('body[data-camera-mode=camera] #compositionChip');
+  await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0);
+  assert.equal(await page.evaluate(()=>window.cameraCalls),1);
+  pass('Normal link enters the camera once, with tracking and automatic scenery guidance');
+  await shot('scene');
+  const box=await loc('#viewfinder').boundingBox();
+  const tap=async(x,y)=>page.mouse.click(box.x+box.width*x,box.y+box.height*y);
+  await tap(.246,.496);
+  await visible('#compositionMarks circle[stroke-dasharray]');
+  await page.mouse.move(box.x+box.width*.73,box.y+box.height*.52);
+  await page.mouse.down();await page.mouse.move(box.x+box.width*.4,box.y+box.height*.52,{steps:5});await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('[data-look=classic]').getAttribute('aria-pressed')==='true'||document.querySelector('#compositionChip').innerText.includes('클래식'));
+  await shot('pan');assert.equal(await loc('#viewfinder').getAttribute('data-capture-zoom'),'1');
+  pass('Tap locks a subject, swipe changes framing, camera zoom remains untouched');
+  await click('#photoMode');await click('#quickComposition');await visible('#compositionDialog');
+  await click('[data-look=minimal]');await visible('#compositionCompare');
+  assert.match(await loc('#compositionTitle').innerText(),/풍경/);
+  assert.equal(await loc('#compositionLooks button').count(),6);
+  await axe();await shot('compare');await click('#compositionApply');
+  assert.equal(await loc('#viewfinder').getAttribute('data-capture-zoom'),'1');
+  pass('Korean comparison sheet, accessible alternatives, off-center zoom blocked');
+  await page.evaluate(()=>window.panX=200);
+  await page.waitForTimeout(600);await tap(.5,.498);
+  await visible('#compositionChip[data-apply=true]');
+  await shot('aligned');await click('#compositionChip');
+  await visible('#viewfinder[data-capture-zoom="1.5"]');
+  assert.equal(await loc('#lensQuick [data-capture-zoom]').count(),4);
+  await click('#shutter');await visible('#photoDialog');await visible('#rawBtn');await waitImage();
+  const width=()=>loc('#capturedPreview').evaluate(i=>i.naturalWidth);
+  const cropped=await width();assert.equal(cropped,720);
+  await click('#frameReview summary');await visible('#reviewCanvas');await shot('review');
+  await click('#rawBtn');await waitImage();assert.equal(await width(),1080);
+  await visible('#reviewCanvas');assert.ok((await loc('#reviewText').innerText()).length>4);
+  await click('#gradedBtn');await waitImage();assert.equal(await width(),cropped);
+  pass('Aligned 1.5x digital capture keeps a wider frame, with review for both versions');
+  await click('#photoDialog .close-dialog');
+  await page.evaluate(()=>window.panX=560);await page.waitForTimeout(400);
+  const source=await page.evaluate(()=>window.frameCanvasFixture.toDataURL('image/png').split(',')[1]);
+  await loc('#fileInput').setInputFiles({name:'stuttgart.png',mimeType:'image/png',buffer:Buffer.from(source,'base64')});
+  await visible('body[data-camera-mode=upload] #compositionChip');await tap(.23,.495);
+  await click('#compositionChip');await click('[data-look=classic]');await visible('#compositionCompare');await shot('import');
+  await click('#compositionApply');await visible('#photoDialog');await visible('#rawBtn');await waitImage();
+  assert.equal(await width(),720);
+  const error=await loc('#capturedPreview').evaluate(i=>{
+    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
+    const ctx=c.getContext('2d');
+    ctx.drawImage(i,0,0);const data=ctx.getImageData(0,0,c.width,c.height).data;
+    const im=document.querySelector('#sampleImage');
+    let best=Infinity;
+    for(let y=224;y<=244;y++){
+      ctx.drawImage(im,0,y,720,960,0,0,720,960);
+      const ref=ctx.getImageData(0,0,c.width,c.height).data;
+      let total=0;for(let j=0;j<data.length;j+=52)total+=Math.abs(data[j]-ref[j]);
+      best=Math.min(best,total*52/data.length);
+    }
+    return best;
+  });
+  assert.ok(error<9,'Saved source-space crop error: '+error);
+  await click('#rawBtn');await waitImage();assert.equal(await width(),1080);
+  pass('Off-center saved import matches source pixels, unmodified original retained');
+  await click('#photoDialog .close-dialog');
+  for(const [id,title] of [['view','높은 건축물'],['square','넓은 피사체'],['night','야경']]){
+    await loc('#fileInput').setInputFiles(fixture(id));
+    await visible('body[data-camera-mode=upload] #compositionChip');
+    await page.waitForTimeout(600);await shot('stuttgart-'+id);
+    await click('#compositionChip');await visible('#compositionDialog');
+    await page.waitForFunction(title=>document.querySelector('#compositionSummary').innerText===title,title);
+    assert.equal(await loc('[data-look=auto]').getAttribute('aria-pressed'),'true');
+    await shot('compare-'+id);
+    assert.equal(await loc('#skeleton line').count(),0);
+    if(id==='square'){
+      assert.ok(await loc('#compositionCompare').isHidden());
+      await click('#compositionApply');
+    }else{
+      await visible('#compositionCompare');
+      assert.match(await loc('#compositionAfterLabel').innerText(),id==='night'?/1[.,]3/:/1[.,]4/);
+      await click('#compositionApply');await visible('#photoDialog');await waitImage();
+      assert.equal(await width(),id==='night'?1108:1029);
+      assert.ok(await loc('#sourceNotice').isVisible());
+      assert.doesNotMatch(await loc('#photoQuality').innerText(),/눈 상태|Eye check/);
+      await click('#frameReview summary');await visible('#reviewCanvas');await shot('saved-'+id);
+      await click('#rawBtn');await waitImage();assert.equal(await width(),id==='night'?1440:2560);
+      await click('#photoDialog .close-dialog');
+    }
+    pass('Real scene fixture: '+id+' — '+title);
+  }
+  await page.reload();await visible('body[data-camera-mode=camera] #shutter');
+  pass('Return directly to the live camera on reload');
+  const names=await page.evaluate(async()=>{
+    const img=new Image();img.src='./assets/demo-portrait.jpg';await img.decode();
+    const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
+    const bitmap=await createImageBitmap(c);
+    return await new Promise((resolve,reject)=>{
+      const w=new Worker('./subject-worker.js?v=21');
+      const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
+      w.onerror=()=>reject(Error('worker load failed'));
+      w.onmessage=({data})=>{
+        if(data.type==='ready'){w.postMessage({id:1,bitmap},[bitmap]);return;}
+        clearTimeout(timer);w.terminate();
+        resolve(data.detections?.map(d=>d.categories[0].categoryName)??['unavailable']);
+      };
+      w.postMessage({type:'start'});
+    });
+  });
+  assert.ok(names.includes('person'),JSON.stringify(names));
+  pass('Local EfficientDet worker loads and detects the demo person');
+  assert.deepEqual(errors,[]);
+  await writeFile(out+'/report.json',JSON.stringify({passes,errors,names},null,2));
+}catch(error){
+  await shot('failure');console.log('errors',errors,await loc('#compositionChip').textContent(),await loc('#tipTitle').textContent(),await loc('#compositionSummary').textContent());throw error;
+}finally{await browser.close();}
