@@ -33,9 +33,9 @@
     "node": ">=22.12.0"
   },
   "overrides": {
+    "plist": "5.0.1",
     "@capacitor/cli": {
-      "tar": "8.1.4",
-      "plist": "5.0.1"
+      "tar": "8.1.4"
     }
   }
 }
