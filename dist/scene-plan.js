@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=26';
+import {clamp} from './coach.js?v=28';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -11,21 +11,22 @@ export const lookReasons={
   editorial:'Place the subject off center for an asymmetric frame.'
 };
 const types={
+  'Table item':['cell phone','laptop','keyboard','mouse','remote','scissors','fork','knife','spoon','handbag'],
   'Boat':['boat'], 'Vehicle':['car','bus','train','truck','motorcycle','bicycle','airplane'],
   'Animal':['bird','dog','cat','horse','sheep','cow','elephant','bear','zebra','giraffe'],
   'Food & drink':['cup','bowl','bottle','wine glass','pizza','apple','banana','orange','broccoli','carrot','sandwich','hot dog','donut','cake'],
   'Object':['vase','backpack','bench','potted plant','sports ball','umbrella','suitcase','surfboard','skateboard','clock','book','chair','kite','teddy bear']
 };
-export function objectsInFrame(detections){
+export function objectsInFrame(detections,minimum=.48){
   const found=[];
   for(const d of detections??[]){
     const c=d.categories?.[0],b=d.boundingBox;
     const type=Object.keys(types).find(k=>types[k].includes(c?.categoryName));
-    if(!b||!type||!(c.score>=.48))continue;
+    if(!b||!type||!(c.score>=minimum)||!(d.sw>0&&d.sh>0))continue;
     const x=clamp(b.originX/d.sw),y=clamp(b.originY/d.sh);
     const w=clamp((b.originX+b.width)/d.sw)-x,h=clamp((b.originY+b.height)/d.sh)-y;
     if(!(w>.026&&h>.026))continue;
-    found.push({type,x:x+w/2,y:y+h/2,w,h,weight:c.score*Math.sqrt(w*h)});
+    found.push({type,label:c.categoryName,score:c.score,x:x+w/2,y:y+h/2,w,h,weight:c.score*Math.sqrt(w*h)});
   }
   return found.sort((a,b)=>b.weight-a.weight);
 }
@@ -375,7 +376,7 @@ export function suggestedZoom(request,current,shortEdge,range,base=1){
   return {zoom:+zoom.toFixed(4),camera:hardware>=zoom-.001,limited:zoom<desired-.01};
 }
 export function planScene({scene,profile,point,look='auto',current=1,shortEdge,range=null,base=1,still=false,lock=null}){
-  const line=scene?.horizon;
+  const line=point?.arranged?null:scene?.horizon;
   const night=profile==='Night lights'&&scene?.brightness<48;
   if(!scene||(!point&&!line)||(scene.lightIssue&&!night))return null;
   const anchor=point??{x:.5,y:line.y,w:0,h:0};
@@ -384,12 +385,12 @@ export function planScene({scene,profile,point,look='auto',current=1,shortEdge,r
   const size=Math.max(anchor.w,anchor.h);
   const target={classic:.48,cinematic:.43,travel:.30,minimal:.68,editorial:.54}[style];
   const protectedShape=point&&['Vertical landmark','Wide landmark','Night lights'].includes(point.type);
-  const desired=!point?1:protectedShape?Math.min(style==='travel'?1.4:2.2,.83/size):Math.min(style==='travel'?1.4:named?2.2:1.5,target/Math.max(.15,size));
+  const desired=!point?1:point.arranged?Math.min(1.6,.68/size):protectedShape?Math.min(style==='travel'?1.4:2.2,.83/size):Math.min(style==='travel'?1.4:named?2.2:1.5,target/Math.max(.15,size));
   const preserveLine=line&&point&&['travel','cinematic','editorial'].includes(style);
   const limit=preserveLine ? .82/(Math.abs(anchor.y-line.y)+anchor.h/2):Infinity;
   // A tilt or crossing the midpoint must not change the composition. New
   // subject bounds and device resolution can still reduce an unsafe crop.
-  const goal=lock?Math.min(lock.factor,point?.h>0 ? .87/point.h:Infinity,point?.w>0 ? .87/point.w:Infinity):desired;
+  const goal=point?.noZoom?1:lock?Math.min(lock.factor,point?.h>0 ? .87/point.h:Infinity,point?.w>0 ? .87/point.w:Infinity):desired;
   const proposal=suggestedZoom(Math.max(1,Math.min(goal,limit)),current,shortEdge,range,base);
   const factor=proposal.zoom/current,span=1/factor;
   const side=lock?.side??(anchor.x<.5?1/3:2/3);

@@ -1,11 +1,13 @@
-import {lockScene,pendingPortrait,paintSight} from './guide-lock.js?v=26';
-import {incidentalPose,distantSubject,groupSubject} from './scene-plan.js?v=26';
-import {cropRect,clamp} from './coach.js?v=26';
-import {zoomRange} from './camera-lenses.js?v=26';
-import {getLanguage,translateText as t} from './i18n.js?v=26';
-import {personVisible} from './live-coach.js?v=26';
-import {faceOnly} from './framing.js?v=26';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=26';
+import {lockScene,pendingPortrait,paintSight} from './guide-lock.js?v=28';
+import {incidentalPose,distantSubject,groupSubject} from './scene-plan.js?v=28';
+import {cropRect,clamp} from './coach.js?v=28';
+import {zoomRange} from './camera-lenses.js?v=28';
+import {getLanguage,translateText as t} from './i18n.js?v=28';
+import {personVisible} from './live-coach.js?v=28';
+import {faceOnly,faceAnchor} from './framing.js?v=28';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=28';
+import {trackShape} from './subject-regions.js?v=28';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=28';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -23,6 +25,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   let lastFrame=0,heldZoom=false,press=null,baseline=null,missed=0;
   let priorMarkup='',confirmed=[],checked=-Infinity,distantAt=-Infinity;
   let group=null,groupAt=-Infinity,wideUntil=-Infinity;
+  let table=null,advice=null,animalAt=-Infinity;
   const allowed=()=>state.view==='studio'&&state.autoCoach&&!shoot.active()&&
     ['camera','upload'].includes(state.mode)&&!state.cameraStarting&&!state.lensBusy;
   const portrait=()=>subjectInView(state.projected)||state.mode==='camera'&&state.composition!=null;
@@ -33,7 +36,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     const dot=marks.querySelector('[data-aim=point]');
     if(!dot)return;
     const w=finder.clientWidth,h=finder.clientHeight;
-    const aim={x:Number(dot.getAttribute('cx'))/w,y:Number(dot.getAttribute('cy'))/h,tx:.5,ty:.5};
+    const aim={x:Number(dot.getAttribute('cx'))/w,y:Number(dot.getAttribute('cy'))/h,tx:.5,ty:.5,
+      scenic:!point?.pinned&&look==='auto'};
     paintSight(state,aim,dot,marks.querySelector('[data-aim=center]'),w,h);
   }
   function stopWorker(){
@@ -41,7 +45,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   }
   function reset({keepZoom=false,newSource=false}={}){
     cancelAnimationFrame(state.sightFrame);state.liveAim=null;
-    group=null;groupAt=wideUntil=-Infinity;
+    group=null;table=advice=null;groupAt=wideUntil=animalAt=-Infinity;
     if(newSource)look='auto';
     locked=null;lostUntil=0;personCandidate=null;if(!keepZoom)finalThird=null;
     ++serial;confirmed=[];checked=distantAt=-Infinity;feature=previous=point=plan=baseline=null;objects=[];missed=0;
@@ -51,7 +55,12 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(!keepZoom)stopWorker();
   }
   function personSide(projected){
-    if(!allowed()||!point||state.calibration||!point.pinned||missed)return null;
+    if(!allowed()||state.calibration)return null;
+    if(!point?.pinned){
+      const prop=table?.items.find(o=>o.score>=.56&&o.y>.5&&Math.abs(o.x-.5)>.14);
+      return prop&&performance.now()-prop.seen<1500?backgroundSide(prop,projected):null;
+    }
+    if(missed)return null;
     return backgroundSide(point,projected);
   }
   function modeParams(){
@@ -63,28 +72,53 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   }
   function decide(){
     if(!allowed()||!feature||portrait()||heldZoom||state.calibration||lastFrame<lostUntil){locked=null;return null;}
-    const input={scene:state.scene,profile:feature.kind,point,look,...modeParams()};
+    const target=!point?.pinned&&!group&&!point?.featured&&look==='auto'&&table?.target||point;
+    const closeTable=!target?.pinned&&look==='auto'&&lastFrame-table?.propAt<1150;
+    const input={scene:closeTable?{...state.scene,horizon:null}:state.scene,profile:feature.kind,point:target,look,...modeParams()};
     if(input.still)return planScene(input);
     const age=performance.now()-state.previewAt;
     if(!point?.pinned&&age<650&&Number(finder.dataset.trackingFrame)<2&&
        (age<290||state.tracking||point?.region))return null;
-    if(locked?.frame!==feature||locked.look!==look)locked=lockScene(locked,input,feature,lastFrame);
+    if(locked?.frame!==feature||locked.look!==look||target?.arranged&&locked.measured!==target)
+      locked=lockScene(locked,input,feature,lastFrame);
     if(locked?.plan){
       wideUntil=lastFrame+1500;
+      if(locked.plan.point?.arranged&&(table?.warning||locked.plan.point.uncertain))return {...locked.plan,aligned:false};
       return locked.plan;
     }
-    if(!feature.context||!locked?.pending)wideUntil=-Infinity;
+    if(!feature.context||!locked?.pending&&target)wideUntil=-Infinity;
     // While an object or skyline is being confirmed, guide on the current
     // background when it is independently supported by visible texture.
     // Never let this provisional guide approve alignment, crop or zoom.
-    if(lastFrame<wideUntil&&locked?.pending&&look==='auto'&&!point?.pinned&&feature.context?.type==='Scenery'){
+    if((lastFrame<wideUntil||closeTable)&&
+       (locked?.pending||!target)&&look==='auto'&&!point?.pinned&&feature.context?.type==='Scenery'){
       const wide=planScene({...input,point:feature.context,scene:{...input.scene,horizon:null},look:'classic'});
-      if(wide&&wide.factor===1)return {...wide,aligned:false,dot:{x:wide.cx,y:wide.cy}};
+      if(wide&&wide.factor===1){
+        wideUntil=lastFrame+1500;
+        return {...wide,aligned:false,dot:{x:wide.cx,y:wide.cy}};
+      }
     }
     return null;
   }
   function showPlan(){
     plan=decide();
+    // Let geometry follow live pixels. Change a table instruction only after
+    // repeated evidence, and never hold a success message through a loss.
+    const subjectSet=plan?.point?.arranged;
+    if(plan?.point?.type==='Animal')animalAt=lastFrame;
+    if(subjectSet){
+      const item=plan.point,edge=item.members.some(o=>o.label!=='region'&&o.score>=.48&&
+        Math.min(o.x-o.w/2,1-o.x-o.w/2,o.y-o.h/2,1-o.y-o.h/2)<.016);
+      const basic='Frame the set. Match the dot to the ring.';
+      const centred=item.uncertain&&Math.hypot(plan.dx,plan.dy)<.036*plan.span;
+      const key=table?.warning||(item.clipped&&(!item.uncertain||edge)?tableCue(item):
+        centred?'Keep all the items inside the frame.':basic);
+      if(!advice||lastFrame-advice.at>950)advice={key:basic};
+      if(advice.key===key)advice.pending=null;
+      else if(advice.pending!==key){advice.pending=key;advice.since=lastFrame;}
+      else if(lastFrame-advice.since>=(table?.warning?380:900))advice={key};
+      advice.at=lastFrame;
+    }
     const pin=point?.pinned&&allowed(),person=portrait();
     for(const b of controls.children){
       const on=String(b.dataset.look===look);
@@ -98,7 +132,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(!visible){paint('');return;}
     const live=state.mode==='camera'&&!person;
     const quick=live&&plan?.aligned&&plan?.factor>1.01;
-    const label=quick?t('Apply zoom'):heldZoom?t('Zoom applied')+' · '+zoomLabel(modeParams().current):person?t('Background'):t(nameOf(plan?.style||look));
+    const label=quick?t('Apply zoom'):heldZoom?t('Zoom applied')+' · '+zoomLabel(modeParams().current):person?t('Background'):t(subject?.arranged?subject.type:nameOf(plan?.style||look));
     const text=live&&(look==='auto'||quick)&&plan?.factor>1.01?(quick?t('Apply zoom')+' · ':'')+zoomLabel(plan.zoom)+(quick?'':' ›'):label+(plan?.factor>1.01?' · '+zoomLabel(plan.zoom):'')+(quick?'':' ›');
     if(chip.textContent!==text)chip.textContent=text;
     chip.setAttribute('aria-haspopup',quick?'false':'dialog');
@@ -116,7 +150,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       const left=x*w,top=y*h,right=(x+width)*w,bottom=(y+height)*h;
       const length=Math.min(19,width*w*.16);
       if(plan.factor>1.01&&(!live||!plan.leveling)){
-        if(!live)mark+='<path fill="#030820" fill-rule="evenodd" opacity=".22" d="M0 0H'+w+'V'+h+'H0Z M'+left+' '+top+'H'+right+'V'+bottom+'H'+left+'Z"/>';
+        if(!live||!plan.aligned)mark+='<path data-crop-shade="" fill="#030820" fill-rule="evenodd" opacity="'+(live?'.18':'.22')+'" d="M0 0H'+w+'V'+h+'H0Z M'+left+' '+top+'H'+right+'V'+bottom+'H'+left+'Z"/>';
         for(const [u,v,i,j] of [[left,top,1,1],[right,top,-1,1],[left,bottom,1,-1],[right,bottom,-1,-1]]){
           mark+='<path data-corner="" d="M'+(u+i*length)+' '+v+'H'+u+'v'+j*length+'" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>';
         }
@@ -153,10 +187,21 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(base.kind==='light'&&plan&&feature?.kind==='Night lights'&&state.mode==='upload')
       return {...base,kind:'scene',instruction:'Keep the lights and their reflection.',detail:state.scene.lighting,arrow:'◇'};
     if(state.mode==='camera'&&plan&&(base.kind==='scene'||(base.kind==='light'&&plan.point?.type==='Night lights'))){
-      const guide={...base,kind:'scene',ready:false,detail:lookReasons[plan.style]};
+      const item=plan.point,arranged=item?.arranged;
+      const guide={...base,kind:'scene',ready:false,detail:arranged?tableCue(item,table?.warning):lookReasons[plan.style]};
       if(plan.leveling)return {...guide,stage:'level',arrow:'↻',instruction:'Level the horizon.'};
       if(plan.aligned)return {...guide,stage:plan.factor>1.01?'zoom':'finish',arrow:'✓',
         instruction:plan.factor>1.01?'Aligned. Tap the suggested zoom.':'Framing looks good. Tap the shutter.'};
+      if(arranged)return {...guide,stage:'aim',arrow:'◎',instruction:advice.key,
+        detail:guide.detail===advice.key?'Keep all the items inside the frame.':guide.detail};
+      if(item?.type==='Animal'||item?.type==='Scenery'&&!item.pinned&&lastFrame-animalAt<1200&&!table?.target)
+        return {...guide,stage:'aim',arrow:'◎',instruction:'Get to eye level. Match the dot.'};
+      if(item?.type==='Vehicle')return {...guide,stage:'aim',arrow:'◎',instruction:'Try a lower angle. Match the dot.'};
+      if(item?.label==='vase'||item?.label==='potted plant')return {...guide,stage:'aim',arrow:'◎',instruction:'Find a clean background. Match the dot.'};
+      if(item?.type==='Scenery'&&!item.pinned&&lastFrame-advice?.at<850){
+        const fresh=lastFrame-advice.at<460&&tableContext(table,lastFrame);
+        return {...guide,stage:'aim',arrow:'◎',instruction:fresh?advice.key:'Frame the set. Match the dot to the ring.'};
+      }
       return {...guide,stage:'aim',arrow:'◎',instruction:plan.point?.type==='Group'?
         'Frame the group. Bring the dot into the ring.':'Bring the blue dot into the ring.'};
     }
@@ -168,10 +213,14 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   function fail(){unavailable=true;stopWorker();}
   // Run a single low-rate inference after the viewfinder is usable. Never
   // queue multiple bitmaps or run inference on the UI thread.
+  function needsContext(){
+    return state.mode==='camera'&&state.poseSource==='auto'&&!state.calibration&&
+      (!state.projected||!faceAnchor(state.projected)||!state.composition||performance.now()-started<1800);
+  }
   async function detect(){
-    if(!allowed()||!active||inFlight||portrait()||heldZoom||document.hidden||state.busy||sheet.open)return;
+    if(!allowed()||!active||inFlight||(portrait()&&!needsContext())||heldZoom||document.hidden||state.busy||sheet.open)return;
     const now=performance.now();
-    const acquiring=now-started<1600||point?.type==='Distant person'&&now-distantAt>900||!!group;
+    const acquiring=now-started<1600||point?.type==='Distant person'&&now-distantAt>900||!!group||!!table?.items.length||point?.featured;
     if(now-lastTask<(state.inferenceInterval<=120?(acquiring?470:900):1450))return;
     inFlight=true;lastTask=now;
     const id=serial,owner=worker;
@@ -184,7 +233,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     }catch{if(owner===worker)fail();}
   }
   function schedule(now){
-    if(unavailable||loading||portrait()||heldZoom||sheet.open)return;
+    if(unavailable||loading||(portrait()&&!needsContext())||heldZoom||sheet.open)return;
     // Geometry works from the very first frame. Allow the pose worker the
     // first sample before spending memory on a second detector. Never wait
     // indefinitely for pose assets on a slow connection.
@@ -193,7 +242,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=26',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=28',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -202,11 +251,17 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
         if(data.type==='unavailable'){fail();return;}
         if(data.type==='ready'){loading=false;active=true;detect();return;}
         inFlight=false;
-        if(data.id!==serial||!allowed()||document.hidden||portrait()||sheet.open||state.busy||heldZoom||performance.now()-lastTask>1300)return;
+        if(data.id!==serial||!allowed()||document.hidden||sheet.open||state.busy||heldZoom||performance.now()-lastTask>1300)return;
         confirmed=data.detections;checked=performance.now();
         objects=objectsInFrame(data.detections);
         if(!point?.pinned){
-          const nextGroup=state.mode==='camera'?groupSubject(confirmed):null;
+          const animal=objects.some(o=>o.type==='Animal'&&o.score>.52&&o.w*o.h>.055);
+          table=animal?null:updateTable(table,feature,checked,data.detections);
+          if(portrait()){
+            if(tableContext(table,checked))updateAnalysis();
+            return;
+          }
+          const nextGroup=state.mode==='camera'&&!preferTable(table,confirmed,checked)?groupSubject(confirmed):null;
           if(nextGroup){
             group=nextGroup;groupAt=checked;
             point=group;previous=feature;missed=0;return;
@@ -218,9 +273,16 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
           // A single missed person box must not select the background
           // instead. The live patch still has to match on every frame.
           if(!distant&&point?.type==='Distant person'&&checked-distantAt<1900)return;
-          const best=distant??(structure(feature?.point)?feature.point:objects[0]);
+          const named=objects[0];
+          const featured=named&&named.score>=.54&&named.w*named.h>.035&&
+            (['Animal','Vehicle'].includes(named.type)||['vase','potted plant'].includes(named.label));
+          if(!distant&&!featured&&point?.featured&&!table?.target&&checked-point.lastSeen<1120)return;
+          const best=distant??(featured?{...named,featured:true,lastSeen:checked}:structure(feature?.point)?feature.point:named);
           if(best){point=best;previous=feature;missed=0;}
           else if(++missed>=2){point=feature?.point??null;}
+          if(state.mode==='camera'&&table?.target&&performance.now()-lastTask<400){
+            showPlan();updateAnalysis();
+          }
           if(state.mode!=='camera'){showPlan();updateAnalysis();}
         }
       };
@@ -235,18 +297,20 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(portrait()){
       objects=[];
       if(!point?.pinned)point=null;locked=null;
-      if(worker&&now-started>3500)stopWorker();
+      if(worker&&now-started>3500&&!needsContext())stopWorker();
     }
     feature=features(image,state.scene?.horizon,state.mode==='camera');lastFrame=now;
+    if(table)table=updateTable(table,feature,now);
     if(look==='auto'&&locked?.anchor?.type==='Scenery'&&feature.context?.type==='Scenery'&&
        (!feature.point||feature.point.type==='Detail'))feature.point=feature.context;
     if(point?.type==='Distant person'&&now-distantAt>=1900)point=null;
     if(group&&now-groupAt>1300)group=null;
     const grouped=group&&!point?.pinned&&!portrait()&&(feature.point||feature.context);
     if(grouped)point=group;
-    if(!grouped&&!point?.pinned&&point?.type!=='Distant person'&&(structure(point)||structure(feature.point)))point=feature.point;
+    if(!grouped&&!point?.pinned&&!point?.featured&&point?.type!=='Distant person'&&(structure(point)||structure(feature.point)))point=feature.point;
     if(point&&!point.region&&(point.pinned||point.type!=='Detail'&&!structure(point))&&previous&&state.mode==='camera'){
-      const tracked=trackPoint(previous,feature,point,point.type==='Distant person');
+      const tracked=point.featured&&now-point.lastSeen>1300?null:
+        (point.featured?trackShape(previous,feature,point):null)??trackPoint(previous,feature,point,point.type==='Distant person');
       if(tracked)point=tracked;
       else if(point.pinned&&feature.w===previous.w&&feature.h===previous.h&&
         feature.tone.every((v,i)=>Math.abs(v-previous.tone[i])<5)){missed=0;}
@@ -273,7 +337,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(!feature)return;
     if(portrait()&&state.mode==='upload'){toast('Tap a subject in the live camera.');return;}
     locked=null;lostUntil=0;heldZoom=false;point=selectedSubject(objects,{x,y});previous=feature;missed=0;
-    group=null;state.liveAim=null;
+    group=null;table=null;state.liveAim=null;
     state.composition=null;state.cueMemory=null;state.readySince=0;
     showPlan();updateAnalysis();
     if(portrait())toast('Keep the landmark beside the person.');
@@ -307,6 +371,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     $('#compositionReset').hidden=!point?.pinned&&!heldZoom&&look==='auto';
     $('#compositionSummary').textContent=person?'Person + background':plan?.point?.type||point?.type||feature?.kind||'Scenery';
     $('#compositionReason').textContent=person?'Tap a landmark beside the person. The guide leaves room on that side.':heldZoom?'Zoom applied. Use the shutter when ready.':plan?lookReasons[plan.style]:'Tap a subject to place it in the frame.';
+    if(!person&&plan?.point?.arranged)$('#compositionReason').textContent=tableCue(plan.point,table?.warning);
     if(plan&&point?.type==='Night lights'&&!point.region)$('#compositionReason').textContent='Keep the lights and their reflection.';
     if(plan&&point?.type==='Wide landmark'&&!valid)$('#compositionReason').textContent='Leave room for both edges of the landmark.';
     if(person&&state.mode==='upload')$('#compositionReason').textContent='Tap a subject in the live camera.';
@@ -353,7 +418,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   }
   chip.onclick=e=>chip.dataset.apply==='true'?commit(plan):open(e);
   $('#compositionReset').onclick=()=>{
-    locked=null;point=feature?.point??null;objects=[];look='auto';heldZoom=false;missed=0;
+    locked=null;point=feature?.point??null;objects=[];table=null;look='auto';heldZoom=false;missed=0;
     state.composition=null;showPlan();renderSheet();updateAnalysis();
   };
   sheet.addEventListener('close',()=>{baseline=null;for(const c of [preview,$('#compositionBefore')])c.width=1;});
@@ -365,6 +430,10 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   };
   window.addEventListener('frame-languagechange',()=>{if(sheet.open)renderSheet();if(feature)showPlan();});
   return {observe,reset,personSide,cue,
+    get reference(){
+      if(!plan?.point?.arranged||performance.now()-lastFrame>550||portrait()||!table?.target)return null;
+      return {frame:feature,members:table.target.members};
+    },
     get aim(){return plan&&!plan.aligned&&!plan.leveling?plan.dot:null;},
     get stage(){return plan?.leveling?'level':plan?'aim':heldZoom?'finish':locked?'select':null;},
     get horizon(){return locked?.line;},
@@ -373,6 +442,31 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(!allowed()||state.calibration||state.poseSource!=='auto')return false;
       if(state.mode==='camera'&&!point?.pinned&&group&&performance.now()-groupAt<1300)return true;
       if(state.mode==='camera'&&incidentalPose(p))return true;
+      // Specular highlights near the bottom edge can look like a face
+      // below both shoulders. Wait for a person box or an upright pose.
+      if(state.mode==='camera'&&!state.composition&&!point?.pinned&&p?.[0]?.y>.72&&
+        (p[11]?.y+p[12]?.y)/2-p[0].y<.024&&!matchingPerson(confirmed,p)&&!faceOnly(p))return true;
+      if(state.mode==='camera'&&!state.composition&&!point?.pinned&&p?.[0]&&
+        performance.now()-state.previewAt<1150&&!matchingPerson(confirmed,p)){
+        const head=faceAnchor(p),rise=(p[11]?.y+p[12]?.y)/2-p[0].y;
+        const torso=[11,12,23,24].every(i=>(p[i]?.visibility??0)>.74);
+        const upright=torso&&rise>.063&&(p[23].y+p[24].y-p[11].y-p[12].y)/2>.09;
+        if(!upright&&(!head||!(rise>.04)||(!faceOnly(p)&&(!torso||head.width<.038||rise<Math.abs(p[11].x-p[12].x)*.19))))return true;
+      }
+      // Hands pouring a drink can produce an isolated pose. Give a clear,
+      // upright face or a matching person with a torso immediate priority.
+      if(state.mode==='camera'&&!point?.pinned&&tableContext(table,performance.now())){
+        if(!p?.[0])return false;
+        const face=faceAnchor(p),rise=(p[11]?.y+p[12]?.y)/2-p[0].y;
+        const human=tablePortrait(confirmed,p,table.items);
+        const body=human&&[11,12,23,24].every(i=>(p[i]?.visibility??0)>.7)&&rise>.035;
+        if(!body&&!(face&&rise>.025&&(human||faceOnly(p)&&!table?.target))){
+          if(!human&&state.composition&&performance.now()-state.previewAt<2000){
+            state.composition=null;state.cueMemory=null;
+          }
+          return true;
+        }
+      }
       // Only a weak first detection on an ambiguous scene needs confirmation.
       // Redrawing the UI must not count as another camera observation.
       const uncertain=state.mode==='camera'&&!state.composition&&

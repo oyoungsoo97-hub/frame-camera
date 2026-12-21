@@ -1,5 +1,30 @@
 # Automatic guide checks
 
+## Table and object scenes in v27 and v28
+
+For the v28 release check, run the same scorer with `FRAME_TABLE_RELEASE=1` after replay. This enables failure exits, preserves all earlier checks, requires all three checkpoints in each positive run and fails on a single false person sample, small reversal or quick cue return. Run both browsers on all 15 clips. Two successive dot displacements greater than 0.01 with a negative dot product count as a reversal. A return to the preceding cue within 900 ms of a change counts as a switchback. Both metrics use the regular timeline. The faster timeline also measures large jumps and relocations. See the [v28 results](../../../docs/TABLE-GUIDE-v28.ko.md).
+
+Use the 12 entries in `table-clips.json` and the three additional entries in `table-extra.json`. Source pages, offsets, horizontal crop centres, durations and rates are in the manifests. The second set exposed further defects and was used for refinement. It is not a blind benchmark. Test only with authorized local footage. Do not copy clips or reports containing screenshots to the public app.
+
+Place the combined manifest at `artifacts/table/clips.json`. For each local movie, prepare JPEGs in `artifacts/table/frames/<id>/` using its manifest parameters. The crop is fixed for the duration. Substitute the numeric value of x, the centre fraction, for X.
+
+```sh
+ffmpeg -ss START -i INPUT -an -t DURATION -vf "fps=16,crop='min(iw,ih*3/4)':'min(ih,iw*4/3)':iw*X-ow/2:(ih-oh)/2,scale=540:720" -q:v 2 -start_number 0 OUTPUT/%04d.jpg
+node scripts/build-native-bridge.mjs
+export FRAME_VIDEO_DIR=artifacts/table
+node scripts/qa/virtual-framing/live.mjs artifacts/table/run webkit
+node scripts/qa/virtual-framing/live.mjs artifacts/table/run chromium
+FRAME_LIVE_ASSERT=1 node scripts/qa/virtual-framing/score-objects.mjs artifacts/table/run/webkit artifacts/table/run/chromium
+FRAME_BURST_TEST=1 node scripts/qa/virtual-framing/live.mjs artifacts/table/burst webkit waffle,breakfast
+FRAME_BURST_TEST=1 node scripts/qa/virtual-framing/live.mjs artifacts/table/burst chromium waffle,breakfast
+```
+
+The test substitutes only the camera stream, exposes internal values for observation and samples rendered elements. `table-scenes.json` is read by the offline scorer only. The three checks per engine use the nearest regular observation at 20%, 50% and 80% of a clip. Target regions are coarse and a match requires distinct centres. Names are not checked. Two model proposals, a proposal plus visual support, and visual support alone are tallied separately. A short tracked match retains its origin. A cut or a lost observation is not a valid match.
+
+Each run requires one camera call, zero pointer presses, changing video signatures, at least 70% coverage, at least ten visible position pairs and no jump or reappearance over 0.05 normalized distance on either timeline. Positive clips must also have two regions for at least 50% of samples, a moving dot and at least one successful checkpoint. Controls require zero grouped samples. Review the full checkpoint count, gaps, small reversals and short text returns even on a passing run. Capture tests use a fresh playback and one shutter click. They must not contribute to zero-input totals.
+
+Playback timing begins when preview is available. It excludes permission and model download latency. Playwright WebKit can reject playback of a canvas stream with NotAllowedError before any user activation. A successful delayed-stream test cannot establish cold launch on a physical iPhone.
+
 The required browser test in `tests/browser/composition.mjs` uses the repository cityscape with the model workers stalled. It requires a visible ring and dot on all 32 readings, limited movement between samples and measurable progress in the direction of the pan. A hidden or stationary target fails. This runs alongside the portrait, camera recovery and capture tests.
 
 ## Optional photo sweep

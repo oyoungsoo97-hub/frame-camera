@@ -1,31 +1,32 @@
-import {liveCue,settleLight,paintSight} from './guide-lock.js?v=26';
-import {composition} from './composition.js?v=26';
-import {pixelsInBox,halfSample} from './scene-plan.js?v=26';
-import {attachReview,edgeWarning} from './frame-review.js?v=26';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=26';
-import {framingWindow,faceOnly} from './framing.js?v=26';
-import {darkroom,develop} from './darkroom.js?v=26';
-import {filmById} from './film-engine.js?v=26';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=26';
-import {photoFile,archive} from './prints.js?v=26';
-import {shootModes} from './shoot.js?v=26';
-import {advanceHold,captureFrames} from './capture-session.js?v=26';
-import {makeStill,takeStill} from './still.js?v=26';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=26';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=26';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=26';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=26';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=26';
-import {withDeadline} from './camera-session.js?v=26';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=26';
-import {EyeCheck} from './eye-check.js?v=26';
-import {frameSize} from './pose-runner.js?v=26';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=26';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=26';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=26';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=26';
-import {SessionDiagnostics} from './diagnostics.js?v=26';
-import {beginCamera} from './startup.js?v=26';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=28';
+import {composition} from './composition.js?v=28';
+import {pixelsInBox,halfSample,features} from './scene-plan.js?v=28';
+import {compositionQuality} from './arrangement.js?v=28';
+import {attachReview,edgeWarning} from './frame-review.js?v=28';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=28';
+import {framingWindow,faceOnly} from './framing.js?v=28';
+import {darkroom,develop} from './darkroom.js?v=28';
+import {filmById} from './film-engine.js?v=28';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=28';
+import {photoFile,archive} from './prints.js?v=28';
+import {shootModes} from './shoot.js?v=28';
+import {advanceHold,captureFrames} from './capture-session.js?v=28';
+import {makeStill,takeStill} from './still.js?v=28';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=28';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=28';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=28';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=28';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=28';
+import {withDeadline} from './camera-session.js?v=28';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=28';
+import {EyeCheck} from './eye-check.js?v=28';
+import {frameSize} from './pose-runner.js?v=28';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=28';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=28';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=28';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=28';
+import {SessionDiagnostics} from './diagnostics.js?v=28';
+import {beginCamera} from './startup.js?v=28';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -508,7 +509,7 @@ async function capture(useTimer=true,proposal=null){
     const live=state.mode==='camera',count=live&&state.bestShot?3:1;
     const burstId=count>1?(crypto.randomUUID?.()??Date.now().toString()):null;
     const active=()=>epoch===state.epoch&&!document.hidden&&state.view==='studio';
-    const eyeChecks=[];
+    const eyeChecks=[],reference=live&&count>1?scenery.reference:null;
     let previous=null,still=null,geometry;
     const {frames,error,interrupted}=await captureFrames({
       count,active,checkpoint:storeFrame,pause:()=>new Promise(r=>setTimeout(r,300)),
@@ -525,6 +526,19 @@ async function capture(useTimer=true,proposal=null){
         }
         try{
           const {gray,...quality}=inspectQuality(c,previous);previous=gray;
+          if(reference){
+            // Never delay the first exposure for another detection. Score the
+            // actual frozen frame; losing the review must never lose a shot.
+            try{
+              const sample=document.createElement('canvas');
+              sample.width=reference.frame.w;sample.height=reference.frame.h;
+              const ctx=sample.getContext('2d',{willReadFrequently:true});
+              ctx.drawImage(c,0,0,sample.width,sample.height);
+              const image=ctx.getImageData(0,0,sample.width,sample.height);
+              const framing=compositionQuality(reference,features(image,null));
+              if(framing)quality.framing=framing;
+            }catch{/* Sharpness scoring still applies. */}
+          }
           if(count>1&&state.faceStatus==='ready'){
             // Never delay the tap, PNG or first durable write for inference.
             const check=state.faceModel.check(c,state.projected).catch(()=>null);
@@ -574,7 +588,8 @@ async function capture(useTimer=true,proposal=null){
         }catch{/* use the committed viewfinder frame */}
       }
       if(!active())break;
-      if(frames.length===count&&count>1&&i===winner)next={...next,bestPick:true};
+      if(frames.length===count&&count>1&&i===winner)next={...next,bestPick:true,
+        comparedFraming:frames.every(f=>Number.isFinite(f.quality.framing?.score))};
       if(look.id!=='original'){
         $('#burstStatus').hidden=false;
         try{
@@ -797,6 +812,7 @@ function openPhoto(photo,trigger=$('#shutter')){
   $('#photoStorageWarning').textContent='This photo is only saved for this session. Export it now to keep it.';
   $('#photoQuality').textContent=photo.quality?`${photo.quality.eyes==='open'?'Eyes appear open':photo.quality.eyes==='closed'?'Blink detected':'Eye check unavailable'} · Sharpness estimate ${Math.round(photo.quality.sharpness)}${photo.bestPick?' · Best of this burst':''}`:'';
   if(photo.hasPerson===false&&photo.quality)$('#photoQuality').textContent='Sharpness estimate '+Math.round(photo.quality.sharpness)+(photo.bestPick?' · Best of this burst':'');
+  if(photo.bestPick&&photo.comparedFraming)$('#photoQuality').textContent+=' · Framing compared';
   state.burstPreviewUrls.forEach(URL.revokeObjectURL);state.burstPreviewUrls=[];$('#burstFrames').innerHTML='';
   const group=photo.burstId?state.photos.filter(p=>p.burstId===photo.burstId).sort((a,b)=>a.burstIndex-b.burstIndex):[];
   for(const item of group){const url=URL.createObjectURL(item.blob);state.burstPreviewUrls.push(url);const button=document.createElement('button');button.className=item.id===photo.id?'active':'';button.setAttribute('aria-label',`Frame ${item.burstIndex+1}${item.bestPick?', best pick':''}`);button.innerHTML=`<img src="${url}" alt="Burst frame ${item.burstIndex+1}"><span>${item.bestPick?'★ Best':'Frame '+(item.burstIndex+1)}</span>`;button.onclick=()=>openPhoto(item);$('#burstFrames').append(button);}
@@ -1251,5 +1267,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=26',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=28',{updateViaCache:'none'}).catch(()=>{});
 }

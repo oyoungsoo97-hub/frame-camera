@@ -40,13 +40,14 @@ try{for(const c of cases){
    if(!videos&&k==='local.jpg')return r.fulfill({body:bytes,contentType:types[extname(c.file)]});
    let body=await fs.readFile(file);
    if(k==='index.html'){
-    // Two read-only probes for checking targets against the source crop.
-    const html=body.toString().replace('function showPlan(){plan=decide();','function showPlan(){plan=decide();window.__plan=plan;')
+    // Read-only probes for checking targets against the source crop.
+    const html=body.toString().replace('plan=decide()','plan=window.__plan=decide()')
+      .replace('objects=objectsInFrame(data.detections)','objects=objectsInFrame(window.__detections=data.detections)')
       .replace('function renderResult(raw){','function renderResult(raw){window.__cameraState=state;');
     assert.ok(html.includes('window.__cameraState')&&html.includes('window.__plan'));body=html;
    }
    await r.fulfill({body,contentType:types[extname(k)]||'application/octet-stream'});
-  }catch{await r.abort();}
+  }catch(error){if(k==='index.html')console.error(error);await r.abort();}
  });
  await ctx.addInitScript(c=>{
   window.media=navigator.mediaDevices;window.calls=0;window.taps=0;
@@ -118,12 +119,42 @@ try{for(const c of cases){
     marks:!!vis(q('#compositionMarks [data-aligned],#sceneGuide path')),body:q('#skeleton line')?.getAttribute?.('x1')||null,
     target:state.composition?.targetX,detected:!!m.detected,
     focus:person&&nose?[nose.x,nose.y]:subject?[subject.x,subject.y]:null,subject:person?'person':subject?.type??(p?.third?'horizon':null),
-    zoom:p?.zoom,light:Math.round(state.scene?.brightness??0)});
+    ...(window.sourceFrame==null?{}:{
+      subjects:subject?.members?.map(o=>[o.label,o.x,o.y,o.w,o.h,o.source,!!o.lost]),
+      boxes:window.__detections?.map(({categories:[c],boundingBox:b,sw,sh})=>[c.categoryName,c.score,(b.originX+b.width/2)/sw,(b.originY+b.height/2)/sh,b.width/sw,b.height/sh]),
+      cue:m.stage,crop:p&&[p.cx,p.cy,p.span],corners:!!vis(q('[data-corner]'))
+    }),zoom:p?.zoom,light:Math.round(state.scene?.brightness??0)});
   };
   sample();window.timer=setInterval(sample,100);
  });
  if(videos){
   const waitUntil=async ms=>page.evaluate(ms=>new Promise(r=>setTimeout(r,Math.max(0,begin+ms-performance.now()))),ms);
+  if(process.env.FRAME_BURST_TEST==='1'){
+   // A separate playback with a real shutter press. No subject selection.
+   // Never include it in the zero-input motion scores.
+   await waitUntil(c.duration*550);
+   assert.equal(await page.evaluate(()=>window.taps),0);
+   await page.click('#shutter');
+   await page.waitForSelector('#photoDialog[open]',{timeout:10000});
+   const check=await page.evaluate(()=>{
+    const state=window.__cameraState;
+    return {calls:window.calls,taps:window.taps,caption:document.querySelector('#photoQuality').textContent,
+      shots:state.photos.filter(p=>p.burstId===state.photo.burstId).map(p=>({
+        index:p.burstIndex,best:!!p.bestPick,compared:!!p.comparedFraming,score:p.quality.framing?.score,
+        size:p.blob.size,stored:p.persisted!==false
+      }))};
+   });
+   await fs.writeFile(output+'/'+c.id+'-burst.json',JSON.stringify(check,null,2));
+   await page.screenshot({path:output+'/'+c.id+'-burst.png'});
+   assert.deepEqual(errors,[]);
+   assert.equal(check.calls,1);
+   assert.equal(check.shots.length,3);
+   assert.equal(check.shots.filter(s=>s.best).length,1);
+   assert.ok(check.shots.some(s=>s.best&&s.compared));
+   assert.ok(check.shots.every(s=>s.stored&&s.size>0&&Number.isFinite(s.score)));
+   console.log(engine,c.id,check.caption);
+   continue;
+  }
   for(const fraction of [.2,.5,.8]){
    await waitUntil(c.duration*1000*fraction);
    await page.screenshot({path:output+'/'+c.id+'-'+Math.round(fraction*100)+'.png'});

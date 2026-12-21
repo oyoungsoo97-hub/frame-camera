@@ -26,7 +26,9 @@ export function qualityScore(q){
 }
 export function chooseBest(frames){
   if(!frames.length)return -1;
-  return frames.reduce((best,frame,i)=>qualityScore(frame.quality)>qualityScore(frames[best].quality)?i:best,0);
+  const compare=frames.every(f=>Number.isFinite(f.quality.framing?.score));
+  const rank=q=>qualityScore(q)+(compare?70*q.framing.score:0);
+  return frames.reduce((best,frame,i)=>rank(frame.quality)>rank(frames[best].quality)?i:best,0);
 }
 export function canAutoShoot(poseReady,q,now){
   return !!poseReady&&!!q&&now-q.at<1000&&now-(q.eyeAt??q.at)<1000&&q.eyes==='open'&&q.motion!==null&&q.motion<7&&q.sharpness>18;

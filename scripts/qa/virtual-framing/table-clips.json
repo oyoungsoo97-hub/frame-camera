@@ -1,0 +1,122 @@
+[
+  {
+    "id": "tea",
+    "name": "차와 케이크, 손 가림",
+    "type": "landscape",
+    "start": 0,
+    "duration": 7,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/table-of-a-coffee-shop-a-girl-preparing-tea-41864/"
+  },
+  {
+    "id": "waffle",
+    "name": "와플과 커피, 우유 붓기",
+    "type": "landscape",
+    "start": 2,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.625,
+    "url": "https://mixkit.co/free-stock-video/breakfast-at-the-table-4895/"
+  },
+  {
+    "id": "breakfast",
+    "name": "빵과 과일, 컵",
+    "type": "landscape",
+    "start": 1,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.38,
+    "url": "https://mixkit.co/free-stock-video/breakfast-at-a-table-with-bread-coffee-and-fruit-4866/"
+  },
+  {
+    "id": "pour",
+    "name": "카페 테이블과 커피 포트",
+    "type": "landscape",
+    "start": 1,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/a-waiter-serves-coffee-to-a-customer-205/"
+  },
+  {
+    "id": "phone",
+    "name": "휴대폰과 머그컵",
+    "type": "landscape",
+    "start": 1,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.53,
+    "url": "https://mixkit.co/free-stock-video/person-on-social-media-while-serving-coffee-4919/"
+  },
+  {
+    "id": "orange",
+    "name": "주스와 오렌지",
+    "type": "landscape",
+    "start": 1,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/serving-juice-in-a-glass-with-some-oranges-on-a-10428/"
+  },
+  {
+    "id": "fruit",
+    "name": "과일 모음",
+    "type": "landscape",
+    "start": 0,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/fresh-sliced-fruit-placed-on-a-table-10419/"
+  },
+  {
+    "id": "books",
+    "name": "펼쳐진 책들",
+    "type": "landscape",
+    "start": 0,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/books-open-wide-for-reading-on-a-table-21594/"
+  },
+  {
+    "id": "desk",
+    "name": "공책과 필기구",
+    "type": "landscape",
+    "start": 0,
+    "duration": 9,
+    "fps": 16,
+    "x": 0.49,
+    "url": "https://mixkit.co/free-stock-video/college-study-desk-with-supplies-101311/"
+  },
+  {
+    "id": "study",
+    "name": "카메라가 이동하는 책상",
+    "type": "landscape",
+    "start": 0,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/panning-shot-of-college-study-desk-101309/"
+  },
+  {
+    "id": "pet",
+    "name": "강아지와 장난감",
+    "type": "landscape",
+    "start": 0,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/dog-playing-with-toy-on-floor-101218/"
+  },
+  {
+    "id": "pizza",
+    "name": "피자 한 판",
+    "type": "landscape",
+    "start": 0,
+    "duration": 5,
+    "fps": 16,
+    "x": 0.5,
+    "url": "https://mixkit.co/free-stock-video/pizza-while-someone-takes-a-slice-42487/"
+  }
+]

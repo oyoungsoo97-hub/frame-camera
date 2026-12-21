@@ -1,6 +1,6 @@
-import {analyzeScene} from './photo-analysis.js?v=26';
-import {translateText as t} from './i18n.js?v=26';
-import {features,halfSample} from './scene-plan.js?v=26';
+import {analyzeScene} from './photo-analysis.js?v=28';
+import {translateText as t} from './i18n.js?v=28';
+import {features,halfSample} from './scene-plan.js?v=28';
 
 // Store only a margin warning, never pose landmarks in the review.
 export function edgeWarning(points){
@@ -41,13 +41,15 @@ export function attachReview(state,original){
           else if(Math.min(Math.abs(x-1/3),Math.abs(x-2/3))<.055)notes.push('Subject near a third.');
           ctx.beginPath();ctx.moveTo(w*x,h*.92);ctx.lineTo(w*x,h*.98);ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.stroke();
         }
+      }else if(framed&&saved.quality?.framing){
+        notes.push(saved.quality.framing.warning||'Check the spacing between items.');
       }else if(!saved.hasPerson){
         const {point,kind}=features(data,line);
         if(point?.type==='Vertical landmark')notes.push('Leave space above the skyline.');
         else if(point?.type==='Wide landmark')notes.push('Leave room for both edges of the landmark.');
         else if(kind==='Night lights')notes.push('Keep the lights and their reflection.');
       }
-      if(line){
+      if(line&&!(framed&&saved.quality?.framing)){
         const dy=Math.tan(line.angle*Math.PI/180)*w/2;
         ctx.beginPath();ctx.moveTo(0,line.y*h-dy);ctx.lineTo(w,line.y*h+dy);
         ctx.strokeStyle='#8bcaff';ctx.lineWidth=3;ctx.stroke();

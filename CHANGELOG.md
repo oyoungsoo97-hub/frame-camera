@@ -1,5 +1,18 @@
 # Changelog
 
+## Web v28 · Steadier automatic framing
+
+- Keep the main dish in the composition even when the detector finds several smaller bowls first. Seek distinct edges on flat surfaces and use nearby food and table evidence through brief occlusions.
+- Brake short reversals of the automatic scene marker. Keep current measurements for camera actions. Require 900 ms of stable framing for a set and restart the timer when coverage is uncertain.
+- Check every annotated pair, small reversals, rapid cue returns and false portraits in the optional strict [video audit](scripts/qa/virtual-framing/LIVE.md). See the [retest notes](docs/TABLE-GUIDE-v28.ko.md).
+
+## Web v27 · Local candidate for tabletop composition
+
+- Group related subjects and follow the set through movement and brief occlusions. Keep a single instruction, separate recognition from shape support and preserve manual subject selection.
+- Suggest height, arrangement or lighting changes when the frame provides evidence. Preview supported crops. Uncertain regions cannot authorize zoom or alignment.
+- Compare coverage, balance, edge space and lighting in Best of 3 only if all three exposures have usable measurements. Preserve existing storage checkpoints and fallback ranking.
+- Add repeatable local camera playback checks, target-zone scoring and separate burst verification. See [the video protocol](scripts/qa/virtual-framing/LIVE.md) and [Korean test notes](docs/TABLE-GUIDE.ko.md).
+
 ## Web v26 · Follow moving subjects
 
 - Share the last visible dot and ring geometry between the two guide layers, including the return from a level line. Recompute the action, distance and capture eligibility from current observations.

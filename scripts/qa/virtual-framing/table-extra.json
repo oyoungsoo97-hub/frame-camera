@@ -1,0 +1,32 @@
+[
+  {
+    "id": "yogurt",
+    "name": "요거트 그릇과 자른 과일",
+    "type": "landscape",
+    "start": 0,
+    "duration": 7,
+    "fps": 16,
+    "x": 0.49,
+    "url": "https://mixkit.co/free-stock-video/preparing-a-bowl-with-yogurt-and-fruit-43925/"
+  },
+  {
+    "id": "greens",
+    "name": "채소를 늘어놓은 도마",
+    "type": "landscape",
+    "start": 0,
+    "duration": 8,
+    "fps": 16,
+    "x": 0.46,
+    "url": "https://mixkit.co/free-stock-video/fresh-vegetables-on-a-wooden-board-close-up-view-10420/"
+  },
+  {
+    "id": "pens",
+    "name": "필통과 노트, 위에서 촬영",
+    "type": "landscape",
+    "start": 0,
+    "duration": 5,
+    "fps": 16,
+    "x": 0.434,
+    "url": "https://mixkit.co/free-stock-video/overhead-shot-of-desk-essentials-101312/"
+  }
+]

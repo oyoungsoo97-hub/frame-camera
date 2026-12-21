@@ -1,10 +1,11 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=26';
+import {planScene,trackPoint} from './scene-plan.js?v=28';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
+  if(proposal?.arranged||before?.arranged||proposal?.featured)return null;
   if(!before||!frame||!old.frame||proposal?.pinned)return null;
   if(proposal?.type==='Group'||before.type==='Group')return null;
   if(proposal?.type==='Distant person'&&before.type!==proposal.type)return null;
@@ -45,7 +46,7 @@ export function lockScene(old,input,frame,now){
   const {scene,look,point}=input;
   if(input.still)return {plan:planScene(input)};
   if(!scene||old&&(now-old.at>1100||old.look!==look||old.frame?.w!==frame?.w||old.frame?.h!==frame?.h))old=null;
-  const line=scene?.horizon;
+  const line=point?.arranged?null:scene?.horizon;
   const expired=old?.anchor&&!point?.pinned&&now-old.seen>1100;
   const match=expired?null:trackAnchor(old,frame,point);
   const anchor=match??point;
@@ -53,15 +54,16 @@ export function lockScene(old,input,frame,now){
   if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights')return idle;
   // Large supported regions are measured on the whole image. A handheld
   // sweep can move their centre quickly without introducing a new object.
-  const broad=anchor?.region&&old?.anchor?.region&&anchor.type===old.anchor.type;
+  const sameSet=anchor?.arranged&&old?.anchor?.arranged;
+  const broad=anchor?.region&&old?.anchor?.region&&(sameSet||anchor.type===old.anchor.type);
   const same=!expired&&old?.plan&&(anchor?
-    old.anchor?.type===anchor.type&&(broad||distance(old.anchor,anchor)<.09):
+    (sameSet||old.anchor?.type===anchor.type)&&(broad||distance(old.anchor,anchor)<.09):
     !old.anchor&&old.line&&Math.abs(line.y-old.line.y)<.085);
   // An isolated salient patch is only a hypothesis. Confirm it in place.
   // Explicit taps, a clean skyline and the first recognized object can
   // still guide immediately. Replacements must win on repeated frames.
-  const people=anchor?.type==='Group'||anchor?.type==='Distant person';
-  if(!same&&!anchor?.pinned&&!people&&(anchor?.type==='Detail'||old)){
+  const confirmed=anchor?.type==='Group'||anchor?.type==='Distant person'||anchor?.arranged||anchor?.featured;
+  if(!same&&!anchor?.pinned&&!confirmed&&(anchor?.type==='Detail'||old)){
     const pending=pendingTarget(old,anchor,line,now);
     if(pending)return {...idle,pending};
   }
@@ -76,6 +78,9 @@ export function lockScene(old,input,frame,now){
   const subject=anchor&&lock?.anchor;
   const weight=broad&&subject&&distance(anchor,subject)>.04 ? .38 : subject&&distance(anchor,subject)<.04 ? .55 : .88;
   const p=subject?{...anchor,x:mix(subject.x,anchor.x,weight),y:mix(subject.y,anchor.y,weight)}:anchor;
+  if(subject&&anchor.arranged){
+    p.w+=2*Math.abs(p.x-anchor.x);p.h+=2*Math.abs(p.y-anchor.y);
+  }
   const candidate=planScene({...input,point:p,scene:{...scene,horizon},lock:previous});
   if(!candidate)return null;
   // Even an unchanged object can yield a radically different aim point
@@ -86,7 +91,10 @@ export function lockScene(old,input,frame,now){
   const leveling=angle>(previous?.leveling?1.05:2.2);
   const error=Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
   const settled=!broad||distance(anchor,p)<.025;
-  const entered=settled&&!leveling&&error<.036;
+  // Frames with partial coverage or weak shape support do not contribute
+  // to a later success. Keep measuring even during this dwell interval.
+  const eligible=!anchor?.clipped&&!anchor?.uncertain&&!anchor?.members?.some(o=>o.lost);
+  const entered=settled&&eligible&&!leveling&&error<.036;
   const since=entered?(lock?.since??now):null;
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
@@ -94,11 +102,17 @@ export function lockScene(old,input,frame,now){
   const context=match&&(match.region||match.type==='Vertical landmark'||match.type==='Wide landmark'||match.type==='Night lights');
   const seen=observed||context&&point?now:lock?.seen;
   const fresh=(!horizon||!!measured)&&(!anchor||(observed||context&&candidate.factor<=1.01)&&distance(anchor,p)<.025*candidate.span);
-  const aligned=!!(settled&&fresh&&!leveling&&(lock?.plan?.aligned&&error<.055||entered&&now-since>=175));
+  const dwell=anchor?.type==='Animal'?1050:anchor?.arranged?900:anchor?.featured?560:175;
+  const aligned=!!(settled&&fresh&&!leveling&&eligible&&
+    (lock?.plan?.aligned&&error<.055||entered&&now-since>=dwell));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
   const aim={x:candidate.cx,y:candidate.cy};
-  const dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
+  let dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
+  if(anchor?.arranged&&previous?.dot&&dot===aim&&!aligned){
+    const k=1-Math.exp(-Math.max(0,now-lock.at)/205);
+    dot={x:mix(previous.dot.x,aim.x,k),y:mix(previous.dot.y,aim.y,k)};
+  }
   const plan={...candidate,aligned,leveling,dot};
   const reference=match&&lock?.reference&&distance(lock.reference.point,match)<.04?
     lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
@@ -115,7 +129,23 @@ export function steadySight(last,aim,now){
   const smooth=(a,b,tau)=>Math.abs(a-b)<.001?a:mix(a,b,1-Math.exp(-t/tau));
   const ux=smooth(last.x,aim.x,115)-last.x,uy=smooth(last.y,aim.y,115)-last.y;
   const speed=Math.min(1,.00034*t/(Math.hypot(ux,uy)||1));
-  const x=last.x+ux*speed,y=last.y+uy*speed;
+  // Brake a reversal in the displayed scenic marker. A one-frame outlier
+  // should not send the user back the way they just came. Keep the last
+  // confirmed heading only briefly and never alter the measured target.
+  let heading=aim.scenic&&now-last.heading?.at<300?last.heading:null;
+  let turn=null,step=speed,restart=last.restart;
+  if(aim.scenic&&Math.hypot(ux,uy)>0){
+    if(heading&&ux*heading.x+uy*heading.y<0){
+      turn=last.turn??now;
+      if(now-turn<190)step=0;
+      else restart=now;
+    }
+    // Ease back into motion instead of restarting at maximum speed.
+    if(restart!=null&&now-restart<90)step*=.3+.7*(now-restart)/90;
+    else restart=null;
+    if(step&&t>0){heading={x:ux,y:uy,at:now};turn=null;}
+  }
+  const x=last.x+ux*step,y=last.y+uy*step;
   const target=(old,current,v,neutral)=>{
     const goal=neutral?v:current;
     const d=smooth(old,goal,195);
@@ -127,7 +157,8 @@ export function steadySight(last,aim,now){
   const dx=target(last.tx,aim.tx,x,aim.x===aim.tx)-last.tx;
   const dy=target(last.ty,aim.ty,y,aim.y===aim.ty)-last.ty;
   const fraction=Math.min(1,.00032*t/(Math.hypot(dx,dy)||1));
-  return {x,y,tx:last.tx+dx*fraction,ty:last.ty+dy*fraction,at:now};
+  return {x,y,tx:last.tx+dx*fraction,ty:last.ty+dy*fraction,at:now,
+    ...(aim.scenic?{heading,turn,restart}:{})};
 }
 
 // Keep the last actually drawn pixels through a short gap (e.g. pan to
