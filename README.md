@@ -1,8 +1,8 @@
 # FRAME Camera
 
-**Web v28** erfasst Getränke, Speisen und Gegenstände gemeinsam. Der blaue Punkt reagiert ruhiger auf kurze Richtungswechsel. Die Bestätigung erscheint erst bei stabiler Bildkomposition. [Testverfahren und Grenzen](scripts/qa/virtual-framing/LIVE.md)
+**Web v29** verfolgt beim Schwenken dieselben Strukturen im Bild, auch in schwach beleuchteten Räumen. Halte das Handy kurz still, sobald der blaue Punkt den weißen Kreis in der Mitte erreicht. Das Häkchen bestätigt den Bildausschnitt. [Testverfahren und Grenzen](scripts/qa/virtual-framing/LIVE.md)
 
-**[Web v28 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=28)** · [QR-Code fürs iPhone](docs/FRAME-v28-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v29 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · [QR-Code fürs iPhone](docs/FRAME-v29-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -10,7 +10,7 @@
 
 FRAME wählt das Motiv automatisch aus. Bei Landschaften folgt die Kamera Bereichen mit auffälligen Farben, Kontrasten und Strukturen. Bei einer einzelnen Person in der Ferne kann FRAME schon den Bildausschnitt empfehlen, bevor sich die Haltung beurteilen lässt. Tippe auf das gewünschte Motiv, um die Auswahl zu ändern.
 
-**[FRAME Web v28 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=28)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v29 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · Native Testversion 2.2.0 (20200)
 
 **Landschaft aufnehmen** · Bring den blauen Punkt in den weißen Kreis in der Bildmitte. Der Bildausschnitt bleibt während des Schwenks auf dasselbe Motiv ausgerichtet. Sobald das Häkchen erscheint, kannst du den vorgeschlagenen Zoom übernehmen. Tippe auf ein anderes Motiv, um neu zu beginnen.
 
@@ -55,7 +55,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v28 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v29 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

@@ -300,6 +300,104 @@ test('automatic regions work on distributed colour and night texture, not a curs
     assert.ok(plan.plan);assert.equal(plan.plan.zoom,1);
   }
 });
+
+// Slowly pan a dark room. New areas entering the view can move the
+// brightest region in the opposite direction from the actual walls.
+function room(shift=0,tilt=0,light=0){
+  const w=135,h=180,tone=new Uint8Array(w*h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=i-shift,y=j-tilt;
+    tone[j*w+i]=light+22+(x>23+y*.13&&x<59?15:0)+
+      (x>76&&y>65+x*.15&&y<152?26:0)+(x<66&&y>102&&y<115?20:0);
+  }
+  return {w,h,tone};
+}
+const dimInput=(x,y=.5)=>({
+  ...sample(x==null?null:{x,y,type:'Night lights',w:.86,h:.86,region:true},'auto'),
+  scene:{brightness:38,lightIssue:true},profile:x==null?'Low light':'Night lights'
+});
+test('dim room follows real movement into the ring despite a competing highlight, then releases',()=>{
+  let state=lockScene(null,dimInput(.36,.56),room(),0);
+  const read=(x,y,t,proposal=.25)=>{
+    state=lockScene(state,dimInput(proposal,.64),room(x,y,3),t);
+    return state.plan;
+  };
+  const a=read(6,-3,135);
+  assert.ok(a.dot.x>.39&&a.dot.y<.56&&!a.aligned);
+  assert.ok(read(12,-6,270,.72).dot.x>.44);
+  const b=read(16,-9,405);
+  assert.ok(b.holding&&!b.aligned);
+  assert.deepEqual(b.dot,{x:.5,y:.5});
+  for(let i=0;i<9;i++){
+    const plan=read(18+i%2,-10,540+i*135,i%2?.2:.8);
+    assert.ok(plan.aligned);assert.equal(plan.factor,1);
+  }
+  assert.equal(read(25,-10,1800).aligned,true);
+  const moved=read(31,-10,1935);
+  assert.ok(!moved.aligned&&!moved.holding&&moved.dot.x>.57);
+});
+test('a flyby, a blank frame and a long observation gap cannot approve framing',()=>{
+  const start=lockScene(null,dimInput(.44),room(),0);
+  const pass=lockScene(start,dimInput(.5),room(8),140);
+  assert.equal(pass.plan.holding,true);
+  assert.equal(pass.plan.aligned,false);
+  assert.equal(lockScene(pass,dimInput(.58),room(19),280).plan.aligned,false);
+  assert.equal(lockScene(pass,dimInput(null),blank(),280).plan,null);
+  assert.equal(lockScene(pass,dimInput(.5),room(8),900).plan.aligned,false);
+  const dark={...room(8),tone:new Uint8Array(135*180).fill(17)};
+  assert.equal(lockScene(pass,dimInput(null),dark,280).plan,null);
+});
+test('the scene ring stays exactly centered throughout the final approach on either axis',()=>{
+  let view={x:.38,y:.61,tx:.5,ty:.5,at:0};
+  for(let t=16;t<900;t+=16){
+    const aim={x:.5,y:t<300?.54:.5,tx:.5,ty:.5,fixed:true,scenic:true,backdrop:true,holding:t>=300};
+    view=resumeSight(view,aim,t);
+    assert.equal(view.tx,.5);assert.equal(view.ty,.5);
+  }
+  assert.ok(Math.hypot(view.x-.5,view.y-.5)<.002);
+});
+test('a tracked low-light dip requires live texture and expires without a new observation',()=>{
+  let state=lockScene(null,dimInput(.32),room(),0);
+  state=lockScene(state,dimInput(null),room(6),150);
+  assert.ok(state.plan.dot.x>.35&&!state.plan.aligned);
+  for(const time of [390,650,950,1250])state=lockScene(state,dimInput(null),room(8),time);
+  assert.equal(state.plan,null);
+});
+test('a long sweep cannot send a background across the ring to chase an opposite highlight',()=>{
+  const frame=offset=>{
+    const w=135,h=180,tone=new Uint8Array(w*h);
+    for(let i=0;i<tone.length;i++){
+      const x=i%w-offset+135,y=Math.floor(i/w);
+      tone[i]=18+((x*43+y*83+x*y*17)%47);
+    }
+    return {tone,w,h};
+  };
+  let state=lockScene(null,dimInput(.6),frame(0),0);
+  for(let i=1;i<=12;i++){
+    state=lockScene(state,dimInput(.18),frame(6*i),i*140);
+    assert.ok(state.plan.dot.x>.6&&state.plan.dot.x<=2/3);
+    assert.ok(!state.plan.holding&&!state.plan.aligned);
+  }
+  const turn=lockScene(state,dimInput(.18),frame(66),1820);
+  assert.ok(turn.plan.dot.x<state.plan.dot.x-.03);
+  const tapped={...dimInput(.78).point,pinned:true};
+  assert.equal(lockScene(turn,{...dimInput(.78),point:tapped},frame(66),1960).measured.x,.78);
+});
+test('a changing surround cannot steal the aim from a clearly tracked local patch',()=>{
+  const patch=(shift,seed)=>{
+    const w=135,h=180,tone=new Uint8Array(w*h);
+    for(let i=0;i<tone.length;i++){
+      const x=i%w-shift,y=Math.floor(i/w);
+      const local=Math.abs(x-48)<24&&Math.abs(y-88)<24;
+      tone[i]=14+(local?(x*31+y*73+x*y*113)%48:(x*seed+y*73+x*y*seed)%89);
+    }
+    return {tone,w,h};
+  };
+  const start=lockScene(null,dimInput(.36),patch(0,37),0);
+  const after=lockScene(start,dimInput(.8),patch(4,17),140);
+  assert.ok(Math.abs(after.measured.x-(.36+4/135))<.001);
+  assert.ok(after.plan.dot.x<.4&&!after.plan.aligned);
+});
 test('a single distant person supports framing but a crowd or incidental pose cannot take over',async()=>{
   const {incidentalPose,distantSubject}=await import('../dist/scene-plan.js');
   const p=[];

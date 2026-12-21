@@ -1,9 +1,9 @@
 // Coordinates are fractions of the actual finder. Track props locally between
 // detector results, never assume a physical distance, gaze or phone attitude.
-import {objectsInFrame,trackPoint} from './scene-plan.js?v=28';
-import {clamp} from './coach.js?v=28';
-import {faceOnly} from './framing.js?v=28';
-import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=28';
+import {objectsInFrame,trackPoint} from './scene-plan.js?v=29';
+import {clamp} from './coach.js?v=29';
+import {faceOnly} from './framing.js?v=29';
+import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=29';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const props=new Set(['book','clock','potted plant','vase','backpack','teddy bear','sports ball','suitcase']);
 const food=o=>o.type==='Food & drink';

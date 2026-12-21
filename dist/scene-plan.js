@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=28';
+import {clamp} from './coach.js?v=29';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -173,7 +173,10 @@ function visualRegion(tone,data,w,h,night){
     weights[i]=value;peak=Math.max(peak,value);
     if(value>7)active++;
   }
-  if(peak<17||active<10||night&&lit<4)return null;
+  // Dark rooms often have a well-defined doorway or cabinet without any
+  // bright specular points. Require distributed contrast and lit cells.
+  const dimEdges=night&&high-low>=48&&lit>=12;
+  if(peak<(dimEdges?12:17)||active<10||night&&lit<4)return null;
   let mass=0,mx=0,my=0;
   for(let i=0;i<n;i++){
     const a=Math.max(0,weights[i]-.16*peak)**2;
@@ -256,16 +259,20 @@ export function features(image,horizon,live=false){
 // A small patch on a screen can be a single letter. Prefer a unique match
 // of the surrounding pattern for a hand-picked point under slight motion.
 // Normalize brightness so a change in exposure isn't mistaken for a pan.
-function nearbyPattern(a,b,w,h,cx,cy,p,wide=false){
+function nearbyPattern(a,b,w,h,cx,cy,p,wide=false,pan=false){
   const radius=Math.min(wide?48:19,cx-2,cy-2,w-3-cx,h-3-cy);
   if(radius<9)return null;
+  // A broad composition needs the movement of the background, including in
+  // a dim room where a two-pixel high-pass filter loses almost all contrast.
+  const gap=pan?4:2,cap=pan?24:18,minEnergy=pan?2:8;
+  const reach=pan?Math.min(16,Math.floor(Math.min(w,h)*.1)):Math.min(12,Math.ceil(Math.min(w,h)*.07));
   // Bound local contrast. A single moving specular edge must not
   // overpower a whole neighbourhood of fine texture.
   const texture=g=>{
     const out=new Int8Array(g.length);
-    for(let i=2*w;i<g.length-2*w;i++){
-      const delta=g[i]-(g[i-2]+g[i+2]+g[i-2*w]+g[i+2*w])/4;
-      out[i]=Math.max(-18,Math.min(18,delta));
+    for(let i=gap*w;i<g.length-gap*w;i++){
+      const delta=g[i]-(g[i-gap]+g[i+gap]+g[i-gap*w]+g[i+gap*w])/4;
+      out[i]=Math.max(-cap,Math.min(cap,delta));
     }
     return out;
   };
@@ -273,17 +280,17 @@ function nearbyPattern(a,b,w,h,cx,cy,p,wide=false){
   const center=cy*w+cx,indices=[];
   let sum=0,square=0;
   const step=wide?4:2;
-  for(let j=-radius;j<=radius;j+=step)for(let k=-radius;k<=radius;k+=step){
+  const rx=pan?cx-reach-gap-1:radius,ry=pan?cy-reach-gap-1:radius;
+  for(let j=-ry;j<=ry;j+=step)for(let k=-rx;k<=rx;k+=step){
     const i=center+j*w+k;
     indices.push(i);sum+=a[i];square+=a[i]*a[i];
   }
   const n=indices.length,va=square-sum*sum/n;
-  if(va<8*n)return null;
-  const reach=Math.min(12,Math.ceil(Math.min(w,h)*.07));
+  if(va<minEnergy*n)return null;
   let best=-1,bx=0,by=0;
   const scores=[];
   for(let y=-reach;y<=reach;y++)for(let x=-reach;x<=reach;x++){
-    if(cx+x<radius+2||cx+x+radius>=w-2||cy+y<radius+2||cy+y+radius>=h-2)continue;
+    if(cx+x<rx+gap||cx+x+rx>=w-gap||cy+y<ry+gap||cy+y+ry>=h-gap)continue;
     const offset=y*w+x;
     let total=0,sq=0,product=0;
     for(let k=0;k<n;k++){
@@ -291,7 +298,7 @@ function nearbyPattern(a,b,w,h,cx,cy,p,wide=false){
       total+=v;sq+=v*v;product+=a[i]*v;
     }
     const vb=sq-total*total/n;
-    if(vb<8*n)continue;
+    if(vb<minEnergy*n)continue;
     const score=(product-sum*total/n)/Math.sqrt(va*vb);
     if(score>best){best=score;bx=x;by=y;}
     if(score>.36)scores.push({x,y,score});
@@ -301,6 +308,14 @@ function nearbyPattern(a,b,w,h,cx,cy,p,wide=false){
   if(Math.max(Math.abs(bx),Math.abs(by))===reach||best<.44||
      scores.some(s=>s.score>best-.085&&Math.abs(s.x-bx)+Math.abs(s.y-by)>4))return null;
   return {...p,x:p.x+bx/w,y:p.y+by/h};
+}
+
+// Keep a chosen position in the scene attached to the same image content.
+// The brightest or busiest area can change even during a very small pan.
+export function trackScenery(start,live,p){
+  const {w,h,tone}=start;
+  if(w!==live.w||h!==live.h||Math.min(w,h)<60)return null;
+  return nearbyPattern(tone,live.tone,w,h,Math.floor(w/2),Math.floor(h/2),p,true,true);
 }
 
 // Track an explicit selection by local texture. Ambiguous or lost matches

@@ -1,5 +1,19 @@
 # Automatic guide checks
 
+## Following the dot in v29
+
+The browser composition suite now includes a dark synthetic room with a competing highlight. It starts a fresh stream with the model workers stalled, reads the positions of both rendered circles and pans the camera toward the visible correction every 100 ms. It uses no detector output, target coordinates, taps or camera motion injected into application state.
+
+The check requires visible travel from an off-center start, ten consecutive observations with a visible check mark, continued confirmation during six small perturbations and a return to the guide after a larger pan. The separate skyline sequence covers switching between a scene and ambiguous content. The unit tests cover a long sweep, exposure changes, a short detection gap, a blank frame, a flyby and ring placement.
+
+```sh
+npm run build
+node --test tests/guide-lock.test.mjs
+FRAME_ONLY_SUITE=composition npm run test:browser
+```
+
+Video playback with a predetermined path tests motion and visibility. It cannot test how a person responds to a different cue. Use the feedback test above for that purpose. Keep local recordings, image crops and replay traces outside the repository. See the [Korean test notes](../../../docs/AIM-v29.ko.md).
+
 ## Table and object scenes in v27 and v28
 
 For the v28 release check, run the same scorer with `FRAME_TABLE_RELEASE=1` after replay. This enables failure exits, preserves all earlier checks, requires all three checkpoints in each positive run and fails on a single false person sample, small reversal or quick cue return. Run both browsers on all 15 clips. Two successive dot displacements greater than 0.01 with a negative dot product count as a reversal. A return to the preceding cue within 900 ms of a change counts as a switchback. Both metrics use the regular timeline. The faster timeline also measures large jumps and relocations. See the [v28 results](../../../docs/TABLE-GUIDE-v28.ko.md).

@@ -1,8 +1,26 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint} from './scene-plan.js?v=28';
+import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=29';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
+const backdrop=p=>p?.region&&!p.pinned&&!p.arranged&&!p.featured&&
+  (p.type==='Scenery'||p.type==='Night lights');
+function followBackground(old,frame){
+  if(!old.frame||!frame||!old.reference)return null;
+  const ref=old.reference;
+  // Return to the same keyframe for small movements. Accumulating one
+  // rounded pixel per observation makes a stationary target slowly drift.
+  return trackScenery(ref.frame,frame,ref.point)??
+    (ref.frame!==old.frame?trackScenery(old.frame,frame,old.measured):null);
+}
+function boundBackground(p){
+  // An unnamed wide view has no single object to keep at the edge. Rebase
+  // a long sweep within the middle third before the old target leaves the
+  // frame and a new highlight pulls the dot through the center from afar.
+  const dx=p.x-.5,dy=p.y-.5,r=Math.hypot(dx,dy);
+  if(r<=1/6)return p;
+  return {...p,x:.5+dx/(6*r),y:.5+dy/(6*r)};
+}
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
   if(proposal?.arranged||before?.arranged||proposal?.featured)return null;
@@ -48,10 +66,23 @@ export function lockScene(old,input,frame,now){
   if(!scene||old&&(now-old.at>1100||old.look!==look||old.frame?.w!==frame?.w||old.frame?.h!==frame?.h))old=null;
   const line=point?.arranged?null:scene?.horizon;
   const expired=old?.anchor&&!point?.pinned&&now-old.seen>1100;
-  const match=expired?null:trackAnchor(old,frame,point);
-  const anchor=match??point;
+  const following=!expired&&look==='auto'&&backdrop(old?.anchor)&&
+    (!point||backdrop(point))&&old.plan?.factor===1;
+  let motion=following?followBackground(old,frame):null;
+  if(following&&!motion&&point&&distance(point,old.measured)>.045){
+    // A bright object entering one edge can obscure the full-frame match.
+    // Try the patch around the original subject before changing direction.
+    const local=trackPoint(old.frame,frame,old.measured,true);
+    if(local&&distance(local,old.measured)<.085)motion=local;
+  }
+  const match=expired?null:following?motion:trackAnchor(old,frame,point);
+  const raw=match??point;
+  const anchor=look==='auto'&&backdrop(raw)?boundBackground(raw):raw;
   const idle={at:now,frame,look,plan:null};
-  if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights')return idle;
+  // A brief dip below the night-region detector threshold is harmless if
+  // the same real texture is still measurable. Never bridge a blank frame.
+  const dimTrack=motion&&!point&&motion.type==='Night lights'&&scene.brightness<48;
+  if(!scene||(!anchor&&!line)||scene.lightIssue&&input.profile!=='Night lights'&&!dimTrack)return idle;
   // Large supported regions are measured on the whole image. A handheld
   // sweep can move their centre quickly without introducing a new object.
   const sameSet=anchor?.arranged&&old?.anchor?.arranged;
@@ -76,12 +107,14 @@ export function lockScene(old,input,frame,now){
     {...line,y:mix(oldLine.y,line.y,.45),angle:mix(oldLine.angle,line.angle,.45)}:line;
   const horizon=measured??(lock&&now-lock.lineAt<650?oldLine:null);
   const subject=anchor&&lock?.anchor;
-  const weight=broad&&subject&&distance(anchor,subject)>.04 ? .38 : subject&&distance(anchor,subject)<.04 ? .55 : .88;
+  // The reticle animates separately. Smoothing a verified pan a second
+  // time makes the photographer overshoot the center before it catches up.
+  const weight=motion?1:broad&&subject&&distance(anchor,subject)>.04 ? .38 : subject&&distance(anchor,subject)<.04 ? .55 : .88;
   const p=subject?{...anchor,x:mix(subject.x,anchor.x,weight),y:mix(subject.y,anchor.y,weight)}:anchor;
   if(subject&&anchor.arranged){
     p.w+=2*Math.abs(p.x-anchor.x);p.h+=2*Math.abs(p.y-anchor.y);
   }
-  const candidate=planScene({...input,point:p,scene:{...scene,horizon},lock:previous});
+  const candidate=planScene({...input,profile:dimTrack?'Night lights':input.profile,point:p,scene:{...scene,horizon},lock:previous});
   if(!candidate)return null;
   // Even an unchanged object can yield a radically different aim point
   // after losing a skyline or changing bounds. Reacquire before drawing.
@@ -89,22 +122,30 @@ export function lockScene(old,input,frame,now){
     return {...idle,pending:pendingTarget(null,anchor,line,now)};
   const angle=Math.abs(horizon?.angle??0);
   const leveling=angle>(previous?.leveling?1.05:2.2);
-  const error=Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
+  const scenic=look==='auto'&&backdrop(p)&&candidate.factor===1&&candidate.style==='classic';
+  const error=scenic?Math.hypot(anchor.x-.5,anchor.y-.5):
+    Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
   const settled=!broad||distance(anchor,p)<.025;
   // Frames with partial coverage or weak shape support do not contribute
   // to a later success. Keep measuring even during this dwell interval.
   const eligible=!anchor?.clipped&&!anchor?.uncertain&&!anchor?.members?.some(o=>o.lost);
-  const entered=settled&&eligible&&!leveling&&error<.036;
-  const since=entered?(lock?.since??now):null;
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
-  const observed=point&&anchor&&point.type===anchor.type&&distance(anchor,point)<.05;
+  const observed=point&&raw&&point.type===raw.type&&distance(raw,point)<.05;
   const context=match&&(match.region||match.type==='Vertical landmark'||match.type==='Wide landmark'||match.type==='Night lights');
   const seen=observed||context&&point?now:lock?.seen;
   const fresh=(!horizon||!!measured)&&(!anchor||(observed||context&&candidate.factor<=1.01)&&distance(anchor,p)<.025*candidate.span);
-  const dwell=anchor?.type==='Animal'?1050:anchor?.arranged?900:anchor?.featured?560:175;
-  const aligned=!!(settled&&fresh&&!leveling&&eligible&&
-    (lock?.plan?.aligned&&error<.055||entered&&now-since>=dwell));
+  // A wide, unzoomed view has a small capture zone around the ring. Confirm
+  // against the moving image, never against a dot animating across center.
+  const inRange=settled&&eligible&&!leveling&&fresh;
+  const continuous=!scenic||!!(lock&&now-lock.at<450&&
+    (motion||observed&&distance(anchor,lock.measured)<.012));
+  const wasNear=continuous&&lock?.since!=null;
+  const enter=scenic?(wasNear ? .057 : .047):.036;
+  const since=inRange&&error<enter?(wasNear?lock.since:now):null;
+  const dwell=anchor?.type==='Animal'?1050:anchor?.arranged?900:anchor?.featured?560:scenic?125:175;
+  const keep=continuous&&previous?.aligned&&error<(scenic ? .067 : .055);
+  const aligned=!!(inRange&&(keep||since!=null&&now-since>=dwell));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
   const aim={x:candidate.cx,y:candidate.cy};
@@ -113,10 +154,12 @@ export function lockScene(old,input,frame,now){
     const k=1-Math.exp(-Math.max(0,now-lock.at)/205);
     dot={x:mix(previous.dot.x,aim.x,k),y:mix(previous.dot.y,aim.y,k)};
   }
-  const plan={...candidate,aligned,leveling,dot};
-  const reference=match&&lock?.reference&&distance(lock.reference.point,match)<.04?
+  const holding=!!(scenic&&since!=null&&!aligned);
+  if(holding||scenic&&aligned)dot={x:.5,y:.5};
+  const plan={...candidate,aligned,leveling,dot,scenic,holding};
+  const reference=match&&anchor===match&&lock?.reference&&distance(lock.reference.point,match)<.04?
     lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
-  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since:fresh?since:null};
+  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since};
 }
 
 // Keep the blue point responsive to the subject and damp changes to the
@@ -127,12 +170,13 @@ export function steadySight(last,aim,now){
   if(!last||now-last.at>350)return {...aim,at:now};
   const t=Math.min(100,Math.max(0,now-last.at));
   const smooth=(a,b,tau)=>Math.abs(a-b)<.001?a:mix(a,b,1-Math.exp(-t/tau));
-  const ux=smooth(last.x,aim.x,115)-last.x,uy=smooth(last.y,aim.y,115)-last.y;
+  const lag=aim.backdrop?54:115;
+  const ux=smooth(last.x,aim.x,lag)-last.x,uy=smooth(last.y,aim.y,lag)-last.y;
   const speed=Math.min(1,.00034*t/(Math.hypot(ux,uy)||1));
   // Brake a reversal in the displayed scenic marker. A one-frame outlier
   // should not send the user back the way they just came. Keep the last
   // confirmed heading only briefly and never alter the measured target.
-  let heading=aim.scenic&&now-last.heading?.at<300?last.heading:null;
+  let heading=aim.scenic&&!aim.holding&&now-last.heading?.at<300?last.heading:null;
   let turn=null,step=speed,restart=last.restart;
   if(aim.scenic&&Math.hypot(ux,uy)>0){
     if(heading&&ux*heading.x+uy*heading.y<0){
@@ -147,6 +191,9 @@ export function steadySight(last,aim,now){
   }
   const x=last.x+ux*step,y=last.y+uy*step;
   const target=(old,current,v,neutral)=>{
+    // Only the portrait guide follows the dot on an inactive axis. The
+    // optical center must not follow it when the dot snaps into the ring.
+    if(aim.fixed)return current;
     const goal=neutral?v:current;
     const d=smooth(old,goal,195);
     if(!neutral&&(d-v)*(current-v)<=0)return current;

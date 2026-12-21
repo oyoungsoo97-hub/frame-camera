@@ -1,8 +1,8 @@
 # FRAME Camera
 
-**Web v28** frames drinks, food and objects together without a selection tap. The blue dot resists brief reversals and the guide waits for a stable composition before confirming. [Video checks and limitations](scripts/qa/virtual-framing/LIVE.md)
+**Web v29** follows the same background features as you pan, even in a dim room. Pause when the blue dot reaches the white center ring. A check mark confirms the framing. [Test method and limits](scripts/qa/virtual-framing/LIVE.md)
 
-**[Web v28 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=28)** · [iPhone QR code](docs/FRAME-v28-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v29 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · [iPhone QR code](docs/FRAME-v29-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -10,7 +10,7 @@
 
 The camera picks a subject automatically. It follows areas of contrast, colour and texture in scenery. A single distant person can receive framing guidance before joints are clear enough for pose advice. Tap to override the selection at any time.
 
-**[Open FRAME web v28](https://oyoungsoo97-hub.github.io/frame-camera/?v=28)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v29](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · Native 2.2.0 (20200) release candidate
 
 **Frame a landscape** · Move the blue dot into the white ring in the middle. FRAME keeps the same composition as you pan. When the check appears, tap the suggested zoom if you want it. Tap a different subject to start over.
 
@@ -55,7 +55,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v28 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v29 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 

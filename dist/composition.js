@@ -1,13 +1,13 @@
-import {lockScene,pendingPortrait,paintSight} from './guide-lock.js?v=28';
-import {incidentalPose,distantSubject,groupSubject} from './scene-plan.js?v=28';
-import {cropRect,clamp} from './coach.js?v=28';
-import {zoomRange} from './camera-lenses.js?v=28';
-import {getLanguage,translateText as t} from './i18n.js?v=28';
-import {personVisible} from './live-coach.js?v=28';
-import {faceOnly,faceAnchor} from './framing.js?v=28';
-import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=28';
-import {trackShape} from './subject-regions.js?v=28';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=28';
+import {lockScene,pendingPortrait,paintSight} from './guide-lock.js?v=29';
+import {incidentalPose,distantSubject,groupSubject} from './scene-plan.js?v=29';
+import {cropRect,clamp} from './coach.js?v=29';
+import {zoomRange} from './camera-lenses.js?v=29';
+import {getLanguage,translateText as t} from './i18n.js?v=29';
+import {personVisible} from './live-coach.js?v=29';
+import {faceOnly,faceAnchor} from './framing.js?v=29';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=29';
+import {trackShape} from './subject-regions.js?v=29';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=29';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -36,8 +36,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     const dot=marks.querySelector('[data-aim=point]');
     if(!dot)return;
     const w=finder.clientWidth,h=finder.clientHeight;
-    const aim={x:Number(dot.getAttribute('cx'))/w,y:Number(dot.getAttribute('cy'))/h,tx:.5,ty:.5,
-      scenic:!point?.pinned&&look==='auto'};
+    const aim={x:Number(dot.getAttribute('cx'))/w,y:Number(dot.getAttribute('cy'))/h,tx:.5,ty:.5,fixed:true,
+      scenic:!point?.pinned&&look==='auto',backdrop:plan?.scenic,holding:plan?.holding};
     paintSight(state,aim,dot,marks.querySelector('[data-aim=center]'),w,h);
   }
   function stopWorker(){
@@ -192,6 +192,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(plan.leveling)return {...guide,stage:'level',arrow:'↻',instruction:'Level the horizon.'};
       if(plan.aligned)return {...guide,stage:plan.factor>1.01?'zoom':'finish',arrow:'✓',
         instruction:plan.factor>1.01?'Aligned. Tap the suggested zoom.':'Framing looks good. Tap the shutter.'};
+      if(plan.holding)return {...guide,stage:'aim',arrow:'◎',instruction:'Hold still for a moment.'};
       if(arranged)return {...guide,stage:'aim',arrow:'◎',instruction:advice.key,
         detail:guide.detail===advice.key?'Keep all the items inside the frame.':guide.detail};
       if(item?.type==='Animal'||item?.type==='Scenery'&&!item.pinned&&lastFrame-animalAt<1200&&!table?.target)
@@ -242,7 +243,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=28',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=29',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -430,6 +431,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   };
   window.addEventListener('frame-languagechange',()=>{if(sheet.open)renderSheet();if(feature)showPlan();});
   return {observe,reset,personSide,cue,
+    get followingScene(){return !!plan?.scenic&&!plan.leveling&&!portrait()&&allowed();},
     get reference(){
       if(!plan?.point?.arranged||performance.now()-lastFrame>550||portrait()||!table?.target)return null;
       return {frame:feature,members:table.target.members};

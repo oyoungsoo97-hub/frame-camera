@@ -1,5 +1,11 @@
 # Changelog
 
+## Web v29 · Reach the center and hold the shot
+
+- Keep the white scene ring centered, including while the blue dot finishes an axis. A wide automatic view follows image texture through a pan. Limit corrections for an unnamed background to the middle third of the finder.
+- Sample movement more frequently while framing a wide scene. Show a short hold cue, confirm with a new measurement and tolerate small movements after alignment. Still require fresh evidence for zoom. Scene guidance never triggers the portrait shutter.
+- Add a [browser regression](tests/browser/composition.mjs) that steers a virtual camera using only the two visible markers, holds the result, simulates shake and deliberately moves out of alignment. [Test method and limits](scripts/qa/virtual-framing/LIVE.md)
+
 ## Web v28 · Steadier automatic framing
 
 - Pin the Capacitor CLI dependency `plist` to 5.0.1 for [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp). Use Node 22.12 or later to load it from CommonJS. Keep the existing high-severity audit gate.

@@ -18,7 +18,18 @@ await ctx.addInitScript(()=>{
     const skyline=new Image();skyline.src=new URL('__fixture__/skyline.jpg',location.href);await skyline.decode();
     // Pan a 3:4 camera window across the real Stuttgart cityscape.
     function draw(){
-      if(window.textScene){
+      if(window.room){
+        // The extra light competes with the original high-contrast shapes
+        // while the camera is being aimed. No private images are needed.
+        const {x,y}=window.room;
+        g.fillStyle='#181818';g.fillRect(0,0,c.width,c.height);
+        for(const [a,b,w,h,v] of [[11,25,33,65,58],[27,64,17,53,98],[19,121,45,20,47],
+          [41,19,16,75,38],[77,65,25,8,51]]){
+          g.fillStyle='rgb('+v+','+v+','+v+')';
+          g.fillRect(Math.round(a*8-x*c.width),Math.round(b*8-y*c.height),w*8,h*8);
+        }
+        if(x<-.06){g.fillStyle='#787878';g.fillRect(892,900,130,248);}
+      }else if(window.textScene){
         // A document with repeating short rows and a drifting bright cursor.
         // No real recording or device contents are included in the fixture.
         g.fillStyle='#b8babd';g.fillRect(0,0,1080,1440);
@@ -104,6 +115,51 @@ try{
   for(let i=1;i<trace.length;i++)assert.ok(Math.hypot(trace[i][0]-trace[i-1][0],trace[i][1]-trace[i-1][1])<.055,JSON.stringify(trace));
   pass('No taps: the visible city guide rides out shake and follows a deliberate pan');
   await cold.close();
+  // Start without any marker left from the previous skyline.
+  const indoor=await ctx.newPage();
+  await indoor.addInitScript(()=>{
+    window.room={x:0,y:0};
+    window.Worker=class{postMessage(){}terminate(){}};
+  });
+  await indoor.goto(url);
+  await indoor.waitForSelector('#viewfinder[data-phase=aim] [data-aim=point]');
+  const follow=await indoor.evaluate(async()=>{
+    const f=document.querySelector('#viewfinder'),r=f.getBoundingClientRect();
+    const sample=sel=>f.querySelector(sel)?.getBoundingClientRect();
+    const hold=()=>!!sample('[data-aligned]')&&f.dataset.phase==='finish';
+    const wait=()=>new Promise(resolve=>setTimeout(resolve,100));
+    const offsets=[];
+    let consecutive=0;
+    for(let i=0;i<60&&consecutive<10;i++){
+      await wait();
+      consecutive=hold()?consecutive+1:0;
+      const a=sample('[data-aim=point]'),b=sample('[data-aim=center]');
+      if(!a?.width||!b?.width)continue;
+      const dx=(a.x+a.width/2-b.x-b.width/2)/r.width;
+      const dy=(a.y+a.height/2-b.y-b.height/2)/r.height;
+      const distance=Math.hypot(dx,dy);
+      offsets.push(distance);
+      // The simulated photographer sees only the rendered markers.
+      if(distance>.021){
+        const fraction=Math.min(.29,.02/distance);
+        window.room.x+=dx*fraction;window.room.y+=dy*fraction;
+      }
+    }
+    const {x,y}=window.room;
+    for(let i=0;i<6;i++){
+      window.room.x=x+(i%2?.005:-.005);await wait();
+      if(!hold())return {consecutive,offsets,x,y,steady:false};
+    }
+    window.room.x=x+.11;
+    return {consecutive,offsets,x,y,steady:true};
+  });
+  assert.ok(follow.offsets.length>4&&follow.offsets[0]>.12&&follow.x<-.12,JSON.stringify(follow));
+  assert.equal(follow.consecutive,10,JSON.stringify(follow));
+  assert.ok(follow.steady);
+  await indoor.waitForSelector('#viewfinder[data-phase=aim] [data-aim=point]',{timeout:2500});
+  assert.equal(await indoor.evaluate(()=>window.cameraCalls),1);
+  pass('Following the visible dot reaches a sustained check, resists drift and releases on a real pan');
+  await indoor.close();
   await page.goto(url);await visible('body[data-camera-mode=camera] #compositionChip');
   await page.waitForFunction(()=>Number(document.querySelector('#viewfinder').dataset.trackingFrame)>0);
   assert.equal(await page.evaluate(()=>window.cameraCalls),1);
@@ -226,7 +282,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=28');
+      const w=new Worker('./subject-worker.js?v=29');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{
