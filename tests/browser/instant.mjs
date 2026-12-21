@@ -24,10 +24,15 @@ async function device(mode){
       // corner lets us distinguish the exact frame even after PNG export.
       const canvas=document.createElement('canvas');canvas.width=480;canvas.height=640;
       const image=new Image();image.src=new URL('assets/demo-portrait.jpg',location.href);await image.decode();
-      const paint=()=>{
-        const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,480,640);
-        ctx.fillStyle=window.__color||'#ec1510';ctx.fillRect(0,0,96,96);
-      };
+      // Deliver complete frames on one capture clock, even when WebKit
+      // coalesces accelerated drawing operations under load.
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      const frames=['#ec1510','#1015ec'].map(color=>{
+        ctx.drawImage(image,0,0,480,640);
+        ctx.fillStyle=color;ctx.fillRect(0,0,96,96);
+        return ctx.getImageData(0,0,480,640);
+      });
+      const paint=()=>ctx.putImageData(frames[window.__blue?1:0],0,0);
       paint();window.__paint=setInterval(paint,100);
       return window.__stream=canvas.captureStream(10);
     };
@@ -115,7 +120,7 @@ try{
     const pixel=await page.evaluate(()=>{
       window.__checkTap=true;
       document.querySelector('#shutter').click();
-      window.__color='#1015ec';
+      window.__blue=true;
       return window.__tapPixel;
     });
     assert(pixel?.[0]>180&&pixel?.[2]<80,'Shutter did not sample the tap-time red frame');
