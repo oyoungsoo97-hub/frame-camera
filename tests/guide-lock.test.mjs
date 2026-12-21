@@ -336,6 +336,18 @@ test('dim room follows real movement into the ring despite a competing highlight
   const moved=read(31,-10,1935);
   assert.ok(!moved.aligned&&!moved.holding&&moved.dot.x>.57);
 });
+test('one large pan must release the check even if a different highlight lands at center',()=>{
+  for(const [x,y] of [[15,0],[-15,0],[0,20],[0,-20]]){
+    let lock=null;
+    for(let n=0;n<6;n++)lock=lockScene(lock,dimInput(.5-Math.sign(x)*.046,.5-Math.sign(y)*.046),room(),n*135);
+    assert.ok(lock.plan.aligned);
+    for(let n=6;n<11;n++){
+      lock=lockScene(lock,dimInput(.5),room(x,y),n*135);
+      assert.equal(lock.plan.aligned,false);
+      assert.ok((lock.plan.dot.x-.5)*x+(lock.plan.dot.y-.5)*y>.7);
+    }
+  }
+});
 test('a flyby, a blank frame and a long observation gap cannot approve framing',()=>{
   const start=lockScene(null,dimInput(.44),room(),0);
   const pass=lockScene(start,dimInput(.5),room(8),140);

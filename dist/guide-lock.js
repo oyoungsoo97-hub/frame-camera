@@ -11,7 +11,10 @@ function followBackground(old,frame){
   // Return to the same keyframe for small movements. Accumulating one
   // rounded pixel per observation makes a stationary target slowly drift.
   return trackScenery(ref.frame,frame,ref.point)??
-    (ref.frame!==old.frame?trackScenery(old.frame,frame,old.measured):null);
+    (ref.frame!==old.frame?trackScenery(old.frame,frame,old.measured):null)??
+    // A fast turn can leave the regular search area between two reads.
+    // Widen it only after losing an established check, before retargeting.
+    (old.plan?.aligned?trackScenery(old.frame,frame,old.measured,true):null);
 }
 function boundBackground(p){
   // An unnamed wide view has no single object to keep at the edge. Rebase
@@ -181,7 +184,8 @@ export function lockScene(old,input,frame,now){
   // A wide, unzoomed view has a small capture zone around the ring. Confirm
   // against the moving image, never against a dot animating across center.
   const inRange=settled&&eligible&&!leveling&&fresh;
-  const continuous=!scenic||!!(lock&&now-lock.at<450&&
+  const departed=scenic&&lock?.checkPoint&&distance(anchor,lock.checkPoint)>.08;
+  const continuous=!scenic||!!(lock&&!departed&&now-lock.at<450&&
     (motion||observed&&distance(anchor,lock.measured)<.012));
   const wasNear=continuous&&lock?.since!=null;
   const enter=scenic?(wasNear ? .057 : .047):.036;
@@ -207,7 +211,8 @@ export function lockScene(old,input,frame,now){
   const plan={...candidate,aligned,leveling,dot,scenic,holding,shaking:!!sweep?.active,centered:!!place?.centered};
   const reference=match&&anchor===match&&lock?.reference&&distance(lock.reference.point,match)<.04?
     lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
-  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,placement:place,sweep,line:horizon,lineAt:measured?now:lock?.lineAt,since};
+  const checkPoint=scenic&&aligned?lock?.checkPoint??{x:anchor.x,y:anchor.y}:null;
+  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,placement:place,sweep,checkPoint,line:horizon,lineAt:measured?now:lock?.lineAt,since};
 }
 
 // A model can settle faster than the blue dot on screen. Only postpone

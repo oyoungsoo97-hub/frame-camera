@@ -261,13 +261,13 @@ export function features(image,horizon,live=false){
 // A small patch on a screen can be a single letter. Prefer a unique match
 // of the surrounding pattern for a hand-picked point under slight motion.
 // Normalize brightness so a change in exposure isn't mistaken for a pan.
-function nearbyPattern(a,b,w,h,cx,cy,p,wide=false,pan=false){
+function nearbyPattern(a,b,w,h,cx,cy,p,wide=false,pan=false,reacquire=false){
   const radius=Math.min(wide?48:19,cx-2,cy-2,w-3-cx,h-3-cy);
   if(radius<9)return null;
   // A broad composition needs the movement of the background, including in
   // a dim room where a two-pixel high-pass filter loses almost all contrast.
   const gap=pan?4:2,cap=pan?24:18,minEnergy=pan?2:8;
-  const reach=pan?Math.min(16,Math.floor(Math.min(w,h)*.1)):Math.min(12,Math.ceil(Math.min(w,h)*.07));
+  const reach=pan?Math.min(reacquire?26:16,Math.floor(Math.min(w,h)*(reacquire?.18:.1))):Math.min(12,Math.ceil(Math.min(w,h)*.07));
   // Bound local contrast. A single moving specular edge must not
   // overpower a whole neighbourhood of fine texture.
   const texture=g=>{
@@ -314,10 +314,10 @@ function nearbyPattern(a,b,w,h,cx,cy,p,wide=false,pan=false){
 
 // Keep a chosen position in the scene attached to the same image content.
 // The brightest or busiest area can change even during a very small pan.
-export function trackScenery(start,live,p){
+export function trackScenery(start,live,p,reacquire=false){
   const {w,h,tone}=start;
   if(w!==live.w||h!==live.h||Math.min(w,h)<60)return null;
-  return nearbyPattern(tone,live.tone,w,h,Math.floor(w/2),Math.floor(h/2),p,true,true);
+  return nearbyPattern(tone,live.tone,w,h,Math.floor(w/2),Math.floor(h/2),p,true,true,reacquire);
 }
 
 // Track an explicit selection by local texture. Ambiguous or lost matches
