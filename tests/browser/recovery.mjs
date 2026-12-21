@@ -9,7 +9,17 @@ const browser=await (name==='WebKit'?webkit:chromium).launch({headless:true});
 const ctx=await browser.newContext({locale:'en-US',viewport:{width:393,height:852},serviceWorkers:'block'});
 const page=await ctx.newPage(),errors=[],passes=[];
 page.setDefaultTimeout(18000);
-page.on('pageerror',e=>errors.push(e.message));
+// Navigations share this page. Preserve every error (including errors from
+// the previous navigation), and identify its phase without logging content.
+page.on('pageerror',e=>{
+  errors.push(e.message);
+  if(process.env.GITHUB_ACTIONS!=='true')return;
+  const known=['AbortError','TypeError','InvalidStateError','ReferenceError','Error','QuotaExceededError','NotFoundError','SecurityError','RangeError','NotAllowedError','EncodingError'];
+  const kind=known.includes(e.name)?e.name:'PageError';
+  const source=String(e.stack).match(/127\.0\.0\.1:\d+\/frame-camera\/(?:[a-z-]+\.(?:html|js))?(?:\?[^:\s]*)?:(\d+):(\d+)/);
+  const where=source?' at '+source[1]+'.'+source[2]:'';
+  console.error(`::error file=tests/browser/recovery.mjs,title=${name} page error::${kind} during recovery step ${passes.length+1}${where}`);
+});
 const pass=s=>{passes.push(s);console.log('PASS',s);};
 const $=q=>page.locator(q),click=q=>$(q).click(),visible=q=>$(q).waitFor({state:'visible'});
 await ctx.addInitScript(()=>{
