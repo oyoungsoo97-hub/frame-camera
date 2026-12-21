@@ -78,3 +78,20 @@ FRAME_LIVE_ASSERT=1 node scripts/qa/virtual-framing/score-video.mjs artifacts/pl
 ```
 
 The scorer checks a visible cue and the expected category (portrait, distant person or group on people clips, scenic guidance on landscape clips). This checks mode selection, not identity, aesthetics or metric accuracy. Both startup and interruptions count against coverage. A separate position test requires moving markers and checks the larger normalized displacement of dot and ring at approximately 100 ms and 33 ms intervals. It reports consecutive pairs and returns after gaps separately. A missing marker cannot supply a pair. The strict gate rejects freezes, wrong modes, insufficient coverage, gaps over 200 ms between regular samples and jumps over 5% on either timeline. Read the actual timelines before interpreting scene changes.
+
+## Follow the visible guide
+
+Use the continuous video input above with a 3:4 source and a fresh output directory. Compare two built versions with the same unaltered clips. Set `FRAME_LIVE_ROOT` to the build directory. Never include a private screen recording, test film or screenshot in the public bundle.
+
+```sh
+export FRAME_VIDEO_DIR=artifacts/footage
+FRAME_FOLLOW=1 node scripts/qa/virtual-framing/live.mjs artifacts/feedback chromium
+FRAME_FOLLOW=1 node scripts/qa/virtual-framing/live.mjs artifacts/feedback webkit
+node scripts/qa/virtual-framing/score-follow.mjs artifacts/feedback/chromium artifacts/feedback/webkit
+```
+
+The simulated camera starts with a 68% window into the moving source. It adds a 0.4% oscillation in both axes. From 800 ms on, every 100 ms it pans along the displayed ring-to-dot vector by 29% of its length, capped at 2% of the finder per step. It stops inside 0.021 normalised units. Travel is bounded to ±22% per axis to avoid using unseen pixels. The simulation cannot stop the movement of the original camera or subject. Model boxes, plan coordinates and annotations never drive the pan. An optional separate pass with `FRAME_FOLLOW_DEPTH=1` also follows Korean hold and distance cues by changing the source window from 56% to 97%. This approximates a change in field of view, without parallax or actual depth. Keep those results separate.
+
+The viewport is 393 × 852 CSS pixels and the 3:4 finder is 393 × 524. Score what is rendered, with one camera request, zero pointer-down events and a moving feed. Count an observation only with visible text and the expected people or non-people mode. This distinction cannot establish subject identity. A dot centre within the 11 CSS pixel ring radius or a visible matching alignment confirmation counts toward `steadyMs`. `insideMs` counts only dot-in-ring observations. `checkMs` counts confirmation only. A matching dot can still require an edge, light, distance or pose correction. No score enables the shutter.
+
+Require at least 1,000 ms of continuous observations and break the run on a sampling gap over 200 ms. For `reach`, require a prior visible off-centre instruction and at least 1% movement along it within 700 ms. Count only the time after this move. Report centred starts separately. Log ring drift against the optical centre and displacements above 5% on both timelines. Returns across a gap are reported separately from consecutive steps. Do not equate zero jumps, an absent marker, a transient crossing, or a centred start with successful follow-through. The scorer exports measurements for every clip, including failures.

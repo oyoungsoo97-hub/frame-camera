@@ -1,5 +1,5 @@
 // Image-plane registration. Only downsampled luma is compared. The reference stays in memory.
-import {formatDistance} from './metric-guide.js?v=29';
+import {formatDistance} from './metric-guide.js?v=30';
 export const SIDE = 64;
 export function fingerprint(source) {
   const c = document.createElement('canvas');

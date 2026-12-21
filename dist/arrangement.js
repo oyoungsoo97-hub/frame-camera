@@ -1,9 +1,9 @@
 // Coordinates are fractions of the actual finder. Track props locally between
 // detector results, never assume a physical distance, gaze or phone attitude.
-import {objectsInFrame,trackPoint} from './scene-plan.js?v=29';
-import {clamp} from './coach.js?v=29';
-import {faceOnly} from './framing.js?v=29';
-import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=29';
+import {objectsInFrame,trackPoint} from './scene-plan.js?v=30';
+import {clamp} from './coach.js?v=30';
+import {faceOnly} from './framing.js?v=30';
+import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=30';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const props=new Set(['book','clock','potted plant','vase','backpack','teddy bear','sports ball','suitcase']);
 const food=o=>o.type==='Food & drink';
@@ -24,6 +24,8 @@ export function tablePortrait(detections,p,items){
     if(!b||c?.categoryName!=='person'||c.score<.48||!b.width||!b.height)return false;
     const u=(x*sw-b.originX)/b.width,v=(y*sh-b.originY)/b.height;
     if(u<.09||u>.91||v<0||v>.48)return false;
+    if(items.length&&c.score<.62&&
+       (y>.55||b.originY<sh*.02||b.originY+b.height>sh*.975))return false;
     // A box covering the entire tabletop provides no localization of a
     // head, even at high confidence. Require a coherent close-up face.
     const full=b.width/sw>.9&&b.height/sh>.87;
@@ -52,6 +54,10 @@ export function bounds(items){
 export function collect(detections,previous=[],now=0){
   const found=[];
   for(const item of objectsInFrame(detections,.30)){
+    // A broad low-confidence utensil box can cover both a reaching arm
+    // and a dish. Reject it before overlap suppression removes the dish.
+    if(['fork','knife','spoon'].includes(item.label)&&item.score<.48&&
+       size(item)>.35&&Math.min(item.w,item.h)>.42)continue;
     if(!tabletop(item)||size(item)<.003||size(item)>.86||found.some(o=>same(o,item)))continue;
     const former=previous.find(o=>distance(item,o)<.105&&now-o.seen<1550);
     const hits=(former?.hits??0)+1;

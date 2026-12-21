@@ -1,32 +1,32 @@
-import {liveCue,settleLight,paintSight} from './guide-lock.js?v=29';
-import {composition} from './composition.js?v=29';
-import {pixelsInBox,halfSample,features} from './scene-plan.js?v=29';
-import {compositionQuality} from './arrangement.js?v=29';
-import {attachReview,edgeWarning} from './frame-review.js?v=29';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=29';
-import {framingWindow,faceOnly} from './framing.js?v=29';
-import {darkroom,develop} from './darkroom.js?v=29';
-import {filmById} from './film-engine.js?v=29';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=29';
-import {photoFile,archive} from './prints.js?v=29';
-import {shootModes} from './shoot.js?v=29';
-import {advanceHold,captureFrames} from './capture-session.js?v=29';
-import {makeStill,takeStill} from './still.js?v=29';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=29';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=29';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=29';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=29';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=29';
-import {withDeadline} from './camera-session.js?v=29';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=29';
-import {EyeCheck} from './eye-check.js?v=29';
-import {frameSize} from './pose-runner.js?v=29';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=29';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight} from './auto-guide.js?v=29';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=29';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=29';
-import {SessionDiagnostics} from './diagnostics.js?v=29';
-import {beginCamera} from './startup.js?v=29';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=30';
+import {composition} from './composition.js?v=30';
+import {pixelsInBox,halfSample,features} from './scene-plan.js?v=30';
+import {compositionQuality} from './arrangement.js?v=30';
+import {attachReview,edgeWarning} from './frame-review.js?v=30';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=30';
+import {framingWindow,faceOnly} from './framing.js?v=30';
+import {darkroom,develop} from './darkroom.js?v=30';
+import {filmById} from './film-engine.js?v=30';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=30';
+import {photoFile,archive} from './prints.js?v=30';
+import {shootModes} from './shoot.js?v=30';
+import {advanceHold,captureFrames} from './capture-session.js?v=30';
+import {makeStill,takeStill} from './still.js?v=30';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=30';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=30';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=30';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=30';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=30';
+import {withDeadline} from './camera-session.js?v=30';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=30';
+import {EyeCheck} from './eye-check.js?v=30';
+import {frameSize} from './pose-runner.js?v=30';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=30';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight} from './auto-guide.js?v=30';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=30';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=30';
+import {SessionDiagnostics} from './diagnostics.js?v=30';
+import {beginCamera} from './startup.js?v=30';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -202,6 +202,12 @@ function updateAnalysis(){
   const close=automatic&&closePortrait(projected,aspect);
   const framing=automatic&&!close&&!state.poseGuide?framingWindow(projected,state.composition,aspect):null;
   const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:aspect,framing,natural:automatic&&state.mood==='natural'}),context=calibrationContext();
+  // Keep a measured framing vector through a light warning, including
+  // when the shoulders and hips come into view. Distance, pose and shutter
+  // eligibility still go through the light gate below.
+  state.portraitAim=state.mode==='camera'&&automatic&&state.guideRole!=='person'&&!scenery.background&&
+    !state.poseGuide&&(framing||close)?
+    portraitSight(close||base,state.portraitAim):null;
   if(state.calibration&&!sameCamera(state.calibration,context))clearCalibration('Camera or zoom changed. Set cm / m again.');
   if(state.calibration&&!base.detected){if(!state.metricLostAt)state.metricLostAt=performance.now();else if(performance.now()-state.metricLostAt>1000)clearCalibration('Tracking lost. Set cm / m again for this person.');}else state.metricLostAt=0;
   const measurement=estimateMetricGuide(base,state.raw,state.calibration,context,state.style,finder.clientWidth/finder.clientHeight);
@@ -235,15 +241,16 @@ function updateAnalysis(){
 }
 function drawMovement(r){
   const layer=$('#movementGuide'),hud=$('#movementHud');
-  const rawAim=sight(r);
   const live=state.mode==='camera'&&state.guide&&state.autoCoach;
+  const rawAim=sight(r,live);
   const sceneAim=live&&r?.stage==='aim'&&scenery.aim;
   if(!live)state.liveAim=null;
-  // Level lines, alignment checks and distance cues temporarily replace
-  // the dot, but the same guide is still active. Remember only its origin.
-  else if(state.liveAim&&(sceneAim||['level','zoom','finish'].includes(r?.stage)||r?.detected))
+  // Keep the visual origin through a held portrait occlusion as well as a
+  // level line or check. Do not retain coordinates for framing or shooting.
+  else if(state.liveAim&&(sceneAim||['level','zoom','finish'].includes(r?.stage)||r?.detected||r?.kind==='settling'))
     state.liveAim.activeAt=performance.now();
-  const aim=sceneAim?null:rawAim;
+  const aim=sceneAim?null:live&&state.portraitAim&&state.result?.detected&&!r.joint?
+    state.portraitAim:rawAim;
   if((!state.guide||(!aim&&!r?.adjustments))&&layer.childElementCount)layer.replaceChildren();
   hud.hidden=!state.guide||!r?.adjustments;
   if(aim&&state.guide){
@@ -1271,5 +1278,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=29',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=30',{updateViaCache:'none'}).catch(()=>{});
 }

@@ -1,8 +1,8 @@
 # FRAME Camera
 
-**웹 v29**에서는 어두운 실내나 풍경을 비출 때 화면 속 같은 무늬를 따라갑니다. 파란 점이 가운데 흰 원에 들어오면 잠시 멈추세요. 구도가 맞으면 체크 표시가 뜹니다. [가이드의 작동 방식과 검증 범위](docs/AIM-v29.ko.md)
+**웹 v30**에서 인물과 풍경을 비추면 흰 원은 화면 가운데에 고정되고 파란 점이 움직입니다. 카메라를 돌려 두 표시를 맞추세요. 접시가 잘렸거나 거리를 조절해야 할 때는 다음 안내를 확인하세요. [영상별 검증 결과와 한계](docs/AIM-v30.ko.md)
 
-**[웹 v29 · 실시간 자동 가이드](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · [아이폰용 QR 코드](docs/FRAME-v29-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[웹 v30 · 실시간 자동 가이드](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · [아이폰용 QR 코드](docs/FRAME-v30-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -10,7 +10,7 @@
 
 화면을 누르지 않아도 인물과 풍경을 구분합니다. 풍경에서는 밝기와 색, 무늬가 모인 영역을 따라가고, 멀리 있는 한 사람이 확인되면 구도를 안내합니다. 원하면 직접 탭해서 대상을 바꿀 수 있습니다. [가이드 작동 방식과 검증 방법](docs/SCENE-GUIDE-v21.ko.md)
 
-**[FRAME v29 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=29)** · 네이티브 2.2.0 (20200) 검증 후보
+**[FRAME v30 웹앱 열기](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · 네이티브 2.2.0 (20200) 검증 후보
 
 **풍경을 찍을 때** · 휴대폰을 움직여 파란 점을 가운데 흰 원에 맞추세요. 같은 피사체를 따라가는 동안 목표 구도를 유지합니다. 체크 표시가 뜨면 원하는 경우 추천 줌을 적용하세요. 다른 피사체를 탭하면 새 구도를 잡습니다.
 
@@ -56,7 +56,7 @@ v16에서는 로직 테스트 138건과 헤드리스 Chromium·WebKit 각 71건�
 
 [촬영 방식 조사](docs/CAMERA-LANDSCAPE.ko.md) · [필름 색감 연구](docs/FILM-RESEARCH.ko.md) · [이전 버전](CHANGELOG.md) · [기존 공개 웹앱](https://oyoungsoo97-hub.github.io/frame-camera/) · [이전 2.1 빌드](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-v16에서 v29로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
+v16에서 v30으로 업데이트해도 갤러리 형식은 같습니다. 이전에 내려받은 설치 파일은 자동으로 변경되지 않습니다.
 
 ## 제공하는 형식
 

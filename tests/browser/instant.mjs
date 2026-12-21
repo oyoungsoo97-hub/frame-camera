@@ -127,11 +127,26 @@ try{
     await page.evaluate(()=>window.__open.onblocked());
     await page.locator('#capturedPreview').waitFor();
     assert.equal(await page.locator('#photoStorageWarning').isVisible(),true);
-    const red=await page.locator('#capturedPreview').evaluate(async image=>{
-      await image.decode();const c=document.createElement('canvas').getContext('2d');
-      c.drawImage(image,0,0);return c.getImageData(10,10,1,1).data[0];
+    // Test the exported bytes independently. WebKit may return a blank
+    // canvas for the preview on the first paint after image.decode().
+    const saved=await page.locator('#capturedPreview').evaluate(async image=>{
+      await image.decode();
+      const bitmap=await createImageBitmap(await (await fetch(image.src)).blob());
+      const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+      try{
+        c.drawImage(bitmap,0,0);
+        return [...c.getImageData(10,10,1,1).data];
+      }finally{bitmap.close();}
     });
-    assert(red>180,'Saved a later frame during the disk stall');
+    assert.deepEqual(saved,pixel,'Saved PNG must preserve the shutter-time pixel during the disk stall');
+    await page.waitForFunction(()=>{
+      const image=document.querySelector('#capturedPreview');
+      if(!image.complete||!image.naturalWidth)return false;
+      const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+      c.drawImage(image,0,0);
+      const [red,,blue,alpha]=c.getImageData(10,10,1,1).data;
+      return red>180&&blue<80&&alpha===255;
+    },null,{timeout:3000});
     pass('First shutter freezes the tap frame during gallery delay and preserves export on failure');
     await ctx.close();
   }

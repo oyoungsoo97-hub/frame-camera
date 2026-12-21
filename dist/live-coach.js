@@ -1,5 +1,5 @@
-import {clamp,waveTarget} from './coach.js?v=29';
-import {formatDistance} from './metric-guide.js?v=29';
+import {clamp,waveTarget} from './coach.js?v=30';
+import {formatDistance} from './metric-guide.js?v=30';
 
 export function personVisible(points){
   return [0,11,12].every(i=>{const p=points?.[i];return p&&(p.visibility??1)>.65&&p.x>.01&&p.x<.99&&p.y>.01&&p.y<.99;});

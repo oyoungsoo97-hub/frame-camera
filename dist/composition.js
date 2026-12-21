@@ -1,13 +1,13 @@
-import {lockScene,pendingPortrait,paintSight} from './guide-lock.js?v=29';
-import {incidentalPose,distantSubject,groupSubject} from './scene-plan.js?v=29';
-import {cropRect,clamp} from './coach.js?v=29';
-import {zoomRange} from './camera-lenses.js?v=29';
-import {getLanguage,translateText as t} from './i18n.js?v=29';
-import {personVisible} from './live-coach.js?v=29';
-import {faceOnly,faceAnchor} from './framing.js?v=29';
-import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=29';
-import {trackShape} from './subject-regions.js?v=29';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=29';
+import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=30';
+import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=30';
+import {cropRect,clamp} from './coach.js?v=30';
+import {zoomRange} from './camera-lenses.js?v=30';
+import {getLanguage,translateText as t} from './i18n.js?v=30';
+import {personVisible} from './live-coach.js?v=30';
+import {faceOnly,faceAnchor} from './framing.js?v=30';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=30';
+import {trackShape} from './subject-regions.js?v=30';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=30';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -84,7 +84,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(locked?.plan){
       wideUntil=lastFrame+1500;
       if(locked.plan.point?.arranged&&(table?.warning||locked.plan.point.uncertain))return {...locked.plan,aligned:false};
-      return locked.plan;
+      return look==='auto'&&!point?.pinned?
+        visiblePlan(locked.plan,state.liveAim,finder.clientWidth,finder.clientHeight,lastFrame,advice?.at):locked.plan;
     }
     if(!feature.context||!locked?.pending&&target)wideUntil=-Infinity;
     // While an object or skyline is being confirmed, guide on the current
@@ -110,7 +111,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       const item=plan.point,edge=item.members.some(o=>o.label!=='region'&&o.score>=.48&&
         Math.min(o.x-o.w/2,1-o.x-o.w/2,o.y-o.h/2,1-o.y-o.h/2)<.016);
       const basic='Frame the set. Match the dot to the ring.';
-      const centred=item.uncertain&&Math.hypot(plan.dx,plan.dy)<.036*plan.span;
+      const centred=plan.centered||item.uncertain&&Math.hypot(plan.dx,plan.dy)<.036*plan.span;
       const key=table?.warning||(item.clipped&&(!item.uncertain||edge)?tableCue(item):
         centred?'Keep all the items inside the frame.':basic);
       if(!advice||lastFrame-advice.at>950)advice={key:basic};
@@ -165,7 +166,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
         if(plan.aligned){
           mark+='<g transform="translate('+mx+' '+my+')" data-aligned="true"><circle r="14" fill="#204ce5" stroke="white" stroke-width="1.5"/><path d="M-6 0l4 4 8-9" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></g>';
         }else{
-          mark+='<circle data-aim="center" cx="'+mx+'" cy="'+my+'" r="11" fill="#131b302b" stroke="#fff" stroke-width="2.2"/>'+
+          mark+='<circle data-aim="center" '+(plan.centered?'data-centered="true" ':'')+'cx="'+mx+'" cy="'+my+'" r="11" fill="#131b302b" stroke="#fff" stroke-width="2.2"/>'+
             '<circle data-aim="point" cx="'+x+'" cy="'+y+'" r="6" fill="#315aff" stroke="#fff" stroke-width="2"/>';
         }
       }
@@ -192,7 +193,14 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(plan.leveling)return {...guide,stage:'level',arrow:'↻',instruction:'Level the horizon.'};
       if(plan.aligned)return {...guide,stage:plan.factor>1.01?'zoom':'finish',arrow:'✓',
         instruction:plan.factor>1.01?'Aligned. Tap the suggested zoom.':'Framing looks good. Tap the shutter.'};
-      if(plan.holding)return {...guide,stage:'aim',arrow:'◎',instruction:'Hold still for a moment.'};
+      // Bridge a short missed detection with the last general framing cue.
+      // Never retain an alignment, zoom, light or distance instruction here.
+      if(item?.type==='Scenery'&&!item.pinned&&lastFrame-advice?.at<850&&
+        ['Keep all the items inside the frame.','Frame the set. Match the dot to the ring.'].includes(advice.key))
+        return {...guide,stage:'aim',arrow:'◎',instruction:advice.key};
+      if(plan.holding||plan.shaking)return {...guide,stage:'aim',arrow:'◎',instruction:'Hold still for a moment.'};
+      // Edge/lighting advice goes through the same persistence filter as
+      // every other tabletop message, even when the reticle is centred.
       if(arranged)return {...guide,stage:'aim',arrow:'◎',instruction:advice.key,
         detail:guide.detail===advice.key?'Keep all the items inside the frame.':guide.detail};
       if(item?.type==='Animal'||item?.type==='Scenery'&&!item.pinned&&lastFrame-animalAt<1200&&!table?.target)
@@ -216,7 +224,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   // queue multiple bitmaps or run inference on the UI thread.
   function needsContext(){
     return state.mode==='camera'&&state.poseSource==='auto'&&!state.calibration&&
-      (!state.projected||!faceAnchor(state.projected)||!state.composition||performance.now()-started<1800);
+      (!state.projected||!faceAnchor(state.projected)||!state.composition||
+       state.projected[0].y>.5||performance.now()-started<1800);
   }
   async function detect(){
     if(!allowed()||!active||inFlight||(portrait()&&!needsContext())||heldZoom||document.hidden||state.busy||sheet.open)return;
@@ -243,7 +252,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=29',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=30',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -307,7 +316,15 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(point?.type==='Distant person'&&now-distantAt>=1900)point=null;
     if(group&&now-groupAt>1300)group=null;
     const grouped=group&&!point?.pinned&&!portrait()&&(feature.point||feature.context);
-    if(grouped)point=group;
+    if(grouped){
+      // Move the existing group with the scene between detector responses.
+      // A new detection replaces this estimate, never count it as a new person.
+      if(previous&&group===point&&now-groupAt<700){
+        const moved=trackScenery(previous,feature,group);
+        if(moved&&Math.hypot(moved.x-group.x,moved.y-group.y)<.085)group=moved;
+      }
+      point=group;
+    }
     if(!grouped&&!point?.pinned&&!point?.featured&&point?.type!=='Distant person'&&(structure(point)||structure(feature.point)))point=feature.point;
     if(point&&!point.region&&(point.pinned||point.type!=='Detail'&&!structure(point))&&previous&&state.mode==='camera'){
       const tracked=point.featured&&now-point.lastSeen>1300?null:
@@ -431,7 +448,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   };
   window.addEventListener('frame-languagechange',()=>{if(sheet.open)renderSheet();if(feature)showPlan();});
   return {observe,reset,personSide,cue,
-    get followingScene(){return !!plan?.scenic&&!plan.leveling&&!portrait()&&allowed();},
+    get followingScene(){return !!(plan?.scenic||locked?.placement)&&!plan?.leveling&&!portrait()&&allowed();},
     get reference(){
       if(!plan?.point?.arranged||performance.now()-lastFrame>550||portrait()||!table?.target)return null;
       return {frame:feature,members:table.target.members};
@@ -444,6 +461,21 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(!allowed()||state.calibration||state.poseSource!=='auto')return false;
       if(state.mode==='camera'&&!point?.pinned&&group&&performance.now()-groupAt<1300)return true;
       if(state.mode==='camera'&&incidentalPose(p))return true;
+      if(state.mode==='camera'&&!point?.pinned&&p?.[0]&&
+         !(state.quality?.eyeAt&&performance.now()-state.quality.eyeAt<1000&&['open','closed'].includes(state.quality.eyes))){
+        // A hand holding a device can produce a full pose with a "head"
+        // near the lower edge. Check the independent subject box first.
+        const low=p[0].y>.5&&(!faceAnchor(p)||p[0].x<.25||p[0].x>.75);
+        const now=performance.now();
+        // A hand near the lower edge may fill the detector just as it
+        // loses the desk. Keep context through that brief interruption.
+        const tableEdge=now-advice?.at<1000&&Math.abs(p[0].x-.5)>.34;
+        if(low&&!state.composition&&(now-state.previewAt<1150||tableEdge)&&!matchingPerson(confirmed,p))return true;
+        if(now-checked<1200&&propConflict(confirmed,p)){
+          if(state.composition){state.composition=null;state.cueMemory=null;}
+          return true;
+        }
+      }
       // Specular highlights near the bottom edge can look like a face
       // below both shoulders. Wait for a person box or an upright pose.
       if(state.mode==='camera'&&!state.composition&&!point?.pinned&&p?.[0]?.y>.72&&

@@ -1,6 +1,6 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=29';
+import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=30';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 const backdrop=p=>p?.region&&!p.pinned&&!p.arranged&&!p.featured&&
@@ -59,6 +59,49 @@ function pendingTarget(old,anchor,line,now){
   const pending=same?{...prev,count:prev.count+1}:{point,count:1,start:now};
   const detail=point.type==='Detail';
   return pending.count>=(detail?3:2)&&now-pending.start>=(detail?480:220)?null:pending;
+}
+// A set can be centred while a dish is still cut off. Track the location
+// separately from permission to zoom or declare the whole photo ready.
+function placement(lock,anchor,frame,candidate,now){
+  const prior=lock?.placement;
+  const raw={x:candidate.cx,y:candidate.cy};
+  const recent=prior&&now-lock.at<460;
+  let mark=raw,ref=null;
+  if(anchor.arranged&&recent&&prior.ref&&frame){
+    // Rims enter and leave the detector as we pan. Prefer the displacement
+    // of the same pixels over the centre of a newly expanded set of boxes.
+    const r=prior.ref,match=trackScenery(r.frame,frame,r.mark);
+    if(match&&distance(match,raw)<.048&&distance(match,prior.mark)<.085){
+      mark={x:mix(raw.x,match.x,.42),y:mix(raw.y,match.y,.42)};
+      if(distance(match,r.mark)<.038&&distance(match,raw)<.02)ref=r;
+    }
+  }
+  if(anchor.arranged&&!ref&&frame)ref={frame,mark};
+  const range=recent&&prior.centered ? .058 : .04;
+  const near=distance(mark,{x:.5,y:.5})<range;
+  const since=near?(recent?prior.since:null)??now:null;
+  const centered=since!=null&&now-since>=120;
+  return {mark,ref,since,centered};
+}
+
+// Under repeated changes of direction, use the short-term composition
+// instead of asking the photographer to chase every step. The unsmoothed
+// observation is still required for permission to declare the frame ready.
+function settleSweep(lock,anchor,now){
+  const recent=(lock?.sweep?.recent??[]).filter(o=>now-o.t<650);
+  recent.push({x:anchor.x,y:anchor.y,t:now});
+  let travel=0;
+  for(let i=1;i<recent.length;i++)travel+=distance(recent[i],recent[i-1]);
+  const shaking=recent.length>=3&&travel-distance(recent[0],anchor)>.085;
+  const activeUntil=shaking?now+760:lock?.sweep?.activeUntil??0;
+  const active=now<activeUntil&&recent.length>=3;
+  const mean=key=>recent.reduce((s,p)=>s+p[key],0)/recent.length;
+  // A change of sign with no sustained displacement is often a walking
+  // bounce. Follow its centre, but release this filter on a sustained pan.
+  const old=lock?.sweep?.mark;
+  const k=old?1-Math.exp(-Math.max(0,now-lock.at)/310):1;
+  const axis=key=>old?mix(old[key],mean(key),k):mean(key);
+  return {recent,active,activeUntil,mark:active?{x:axis('x'),y:axis('y')}:null};
 }
 export function lockScene(old,input,frame,now){
   const {scene,look,point}=input;
@@ -145,21 +188,36 @@ export function lockScene(old,input,frame,now){
   const since=inRange&&error<enter?(wasNear?lock.since:now):null;
   const dwell=anchor?.type==='Animal'?1050:anchor?.arranged?900:anchor?.featured?560:scenic?125:175;
   const keep=continuous&&previous?.aligned&&error<(scenic ? .067 : .055);
-  const aligned=!!(inRange&&(keep||since!=null&&now-since>=dwell));
+  const place=look==='auto'&&candidate.factor===1&&!leveling&&
+    (anchor?.arranged||anchor?.type==='Group'||anchor?.featured||anchor?.type==='Distant person')?
+    placement(lock,anchor,frame,candidate,now):null;
+  const aligned=!!(inRange&&(keep||since!=null&&now-since>=dwell)&&
+    (!place||distance(place.mark,{x:.5,y:.5})<.055));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
-  const aim={x:candidate.cx,y:candidate.cy};
+  const sweep=scenic?settleSweep(lock,anchor,now):null;
+  const aim=sweep?.mark??place?.mark??{x:candidate.cx,y:candidate.cy};
   let dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
   if(anchor?.arranged&&previous?.dot&&dot===aim&&!aligned){
     const k=1-Math.exp(-Math.max(0,now-lock.at)/205);
     dot={x:mix(previous.dot.x,aim.x,k),y:mix(previous.dot.y,aim.y,k)};
   }
   const holding=!!(scenic&&since!=null&&!aligned);
-  if(holding||scenic&&aligned)dot={x:.5,y:.5};
-  const plan={...candidate,aligned,leveling,dot,scenic,holding};
+  if(holding||scenic&&aligned||place?.centered)dot={x:.5,y:.5};
+  const plan={...candidate,aligned,leveling,dot,scenic,holding,shaking:!!sweep?.active,centered:!!place?.centered};
   const reference=match&&anchor===match&&lock?.reference&&distance(lock.reference.point,match)<.04?
     lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
-  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,line:horizon,lineAt:measured?now:lock?.lineAt,since};
+  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,placement:place,sweep,line:horizon,lineAt:measured?now:lock?.lineAt,since};
+}
+
+// A model can settle faster than the blue dot on screen. Only postpone
+// confirmation here. Never infer alignment from an animated marker.
+export function visiblePlan(plan,painted,width,height,now,lastTableAt){
+  if(plan.scenic&&now-lastTableAt<850)
+    return {...plan,aligned:false,holding:false,shaking:false};
+  if(!plan.aligned||!painted||now-(painted.activeAt??painted.at)>1600)return plan;
+  const gap=Math.hypot((painted.x-.5)*width,(painted.y-.5)*height);
+  return gap>11?{...plan,aligned:false,holding:true,dot:{x:.5,y:.5}}:plan;
 }
 
 // Keep the blue point responsive to the subject and damp changes to the
@@ -170,7 +228,7 @@ export function steadySight(last,aim,now){
   if(!last||now-last.at>350)return {...aim,at:now};
   const t=Math.min(100,Math.max(0,now-last.at));
   const smooth=(a,b,tau)=>Math.abs(a-b)<.001?a:mix(a,b,1-Math.exp(-t/tau));
-  const lag=aim.backdrop?54:115;
+  const lag=aim.backdrop||aim.fixed&&!aim.scenic?54:115;
   const ux=smooth(last.x,aim.x,lag)-last.x,uy=smooth(last.y,aim.y,lag)-last.y;
   const speed=Math.min(1,.00034*t/(Math.hypot(ux,uy)||1));
   // Brake a reversal in the displayed scenic marker. A one-frame outlier
@@ -214,7 +272,14 @@ export function steadySight(last,aim,now){
 export function resumeSight(last,aim,now){
   if(!aim)return null;
   if(!last||now-(last.activeAt??last.at)>1600)return {...aim,at:now};
-  return steadySight({...last,at:Math.max(last.at,now-40)},aim,now);
+  // An alignment check or a level line can replace the dot briefly.
+  // Do not spend the whole time it was hidden as motion on its return.
+  const restart=now-last.at>115?now:last.resumed;
+  const easing=restart!=null&&now-restart<110;
+  const dt=Math.min(40,now-last.at);
+  const next=steadySight({...last,at:now-dt*(easing?.42:1)},aim,now);
+  if(easing)next.resumed=restart;
+  return next;
 }
 
 // The two SVG layers share one visual history. Drive it at display rate,

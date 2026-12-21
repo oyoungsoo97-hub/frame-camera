@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=29';
+import {clamp} from './coach.js?v=30';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -58,8 +58,10 @@ export function groupSubject(detections){
   const heights=boxes.map(b=>b.h).sort((a,b)=>b-a);
   if(heights[0]>.56&&heights[0]>heights[1]*1.8)return null;
   const left=Math.min(...boxes.map(b=>b.x-b.w/2)),right=Math.max(...boxes.map(b=>b.x+b.w/2));
-  const ys=boxes.map(b=>b.y).sort((a,b)=>a-b),mid=ys.length>>1;
-  return {x:clamp((left+right)/2,.12,.88),y:(ys[mid]+ys[(ys.length-1)>>1])/2,
+  const top=Math.min(...boxes.map(b=>b.y-b.h/2)),bottom=Math.max(...boxes.map(b=>b.y+b.h/2));
+  // Keep the outside walkers in view. A median jumps as people cross or
+  // disappear behind one another, even when the group bounds barely move.
+  return {x:clamp((left+right)/2,.12,.88),y:(top+bottom)/2,top,bottom,
     w:Math.max(.86,right-left),h:Math.max(.86,heights[0]),type:'Group',region:true};
 }
 
@@ -414,17 +416,22 @@ export function planScene({scene,profile,point,look='auto',current=1,shortEdge,r
   let cx=anchor.x+(.5-tx)*span,cy=anchor.y;
   if(line&&style!=='minimal'&&style!=='classic')cy=line.y+(.5-third)*span;
   if(point?.type==='Vertical landmark'&&style==='travel')cy=anchor.y+span*.18;
+  // Leave context above distant walkers and keep a little room below shoes.
+  // Choose this once, then retain it through the approach.
+  const groupY=point?.type==='Group'&&look==='auto'&&Number.isFinite(point.bottom)?
+    lock?.groupY??(anchor.y>.64?Math.min(.63,.91-(point.bottom-point.top)/2):.5):null;
   // Constrain the crop by the subject's bounds first. For live panning a
   // target may lie beyond the preview. Never invent pixels for a saved crop.
   if(point){
     const safe=(v,a,s)=>{const slack=Math.max(0,span*.435-s/2);return clamp(v,a-slack,a+slack);};
     cx=safe(cx,anchor.x,anchor.w);cy=safe(cy,anchor.y,anchor.h);
+    if(groupY!==null)cy=anchor.y-clamp(groupY,.5,Math.max(.5,.935-(point.bottom-point.top)/2))+.5;
   }
   const clip=v=>clamp(v,span/2,1-span/2);
   if(still){cx=clip(cx);cy=clip(cy);}
   const dx=cx-.5,dy=cy-.5;
   const aligned=Math.max(Math.abs(dx),Math.abs(dy))<.036*span;
-  return {...proposal,style,point,side,third,factor,span,cx,cy,dx,dy,aligned,
+  return {...proposal,style,point,side,third,groupY,factor,span,cx,cy,dx,dy,aligned,
     box:{x:clip(cx)-span/2,y:clip(cy)-span/2,width:span,height:span}};
 }
 
@@ -463,6 +470,28 @@ export function incidentalPose(p){
   const rise=(p[11].y+p[12].y)/2-p[0].y;
   const eyes=Math.abs(p[2]?.x-p[5]?.x);
   return eyes<.016&&span<.085&&rise<.043;
+}
+// An isolated prediction on the lower half of a large prop is often a
+// forearm. Independent face evidence and well-localized people take priority.
+export function propConflict(detections,p){
+  const head=p?.[0];
+  if(!head||head.y<.40)return false;
+  let conflict=false;
+  for(const {categories,boundingBox:b,sw,sh} of detections){
+    const c=categories?.[0];
+    if(!b||!c||!(sw>0&&sh>0)||c.score<.44)continue;
+    const w=b.width/sw,h=b.height/sh,top=b.originY/sh;
+    if(c.categoryName==='person'){
+      const lowerCorner=top>.32&&w>.55&&(b.originX/sw<.02||(b.originX+b.width)/sw>.98);
+      const partial=(w>.65&&top>.15||lowerCorner)&&top+h>.935&&c.score<.76;
+      if(partial)conflict=true;
+      else if(c.score>=.56&&head.y>=top&&head.y<top+.51*h&&
+        Math.abs(head.x-(b.originX+b.width/2)/sw)<.48*w)return false;
+    }else if((types.Animal.includes(c.categoryName)||types.Vehicle.includes(c.categoryName)||
+      ['cell phone','remote','book','laptop','keyboard'].includes(c.categoryName))&&
+      w*h>.24&&head.y>top&&head.y<top+h&&Math.abs(head.x-(b.originX+b.width/2)/sw)<.5*w)conflict=true;
+  }
+  return conflict;
 }
 export function sceneConflict(feature,p){
   if(feature?.point?.type==='Wide landmark'&&p?.[0]&&p[11]&&p[12]){

@@ -1,8 +1,8 @@
-import {faceOnly,portraitWindow} from './framing.js?v=29';
+import {faceOnly,portraitWindow} from './framing.js?v=30';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=29';
-import {personVisible,recommendPose} from './live-coach.js?v=29';
-import {canAutoShoot} from './photo-analysis.js?v=29';
+import {clamp,relaxedPocket} from './coach.js?v=30';
+import {personVisible,recommendPose} from './live-coach.js?v=30';
+import {canAutoShoot} from './photo-analysis.js?v=30';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -118,10 +118,31 @@ export function guideCue(cue,{mirror=false,movePerson=false,calibrated=false,aut
   return cue;
 }
 
-// Store only normalized screen geometry. Both marks move down together to avoid the face.
-export function sight(cue){
+// The live reticle displays a framing error, not the person's body coordinates.
+// The desired composition can be off-centre while the ring stays in the middle.
+export function sight(cue,fixed=false){
   const shift=cue?.guideOffset;
   if(!shift||!['pan','vertical'].includes(cue.kind)||![cue.center,cue.bodyCenter,shift.x,shift.y].every(Number.isFinite))return null;
+  if(fixed){
+    const a=cue.adjustments;
+    const dx=cue.kind==='pan'?shift.x:cue.offsets?.x??a?.lateral?.delta??0;
+    const dy=cue.kind==='vertical'?shift.y:cue.offsets?.y??(a?.vertical?.available?a.vertical.delta:0);
+    if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+    return {x:clamp(.5-dx,.055,.945),y:clamp(.5-dy,.09,.91),tx:.5,ty:.5,fixed:true};
+  }
   const x=clamp(cue.center,.055,.945),y=clamp(cue.bodyCenter,.3,.665);
   return {x,y,tx:clamp(x+shift.x,.055,.945),ty:clamp(y+shift.y,.19,.725)};
+}
+
+// Keep the framing cue through a change to lighting, pose or distance
+// advice. A centred reticle alone must never authorize the shutter.
+export function portraitSight(cue,previous){
+  if(!cue?.detected)return null;
+  const dx=cue.offsets?.x??cue.adjustments?.lateral?.delta;
+  const dy=cue.offsets?.y??cue.adjustments?.vertical?.delta;
+  if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+  const near=previous?.centered ? .059 : .041;
+  const centered=Math.hypot(dx,dy)<=near;
+  return {x:centered ? .5 : clamp(.5-dx,.065,.935),y:centered ? .5 : clamp(.5-dy,.09,.91),
+    tx:.5,ty:.5,fixed:true,centered};
 }

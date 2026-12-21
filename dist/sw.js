@@ -1,13 +1,13 @@
 // Public, version-scoped resources only. Photos live in a separate IndexedDB.
 const scope=self.registration.scope;
 const prefix='frame-shell:'+scope+':';
-const version=29,cacheName=prefix+'v'+version+'-live';
+const version=30,cacheName=prefix+'v'+version+'-live';
 const url=file=>new URL(file,scope).href;
-const entry=url('./?v=29');
+const entry=url('./?v=30');
 const shell=[
-  './?v=29','./subject-worker.js?v=29','./pose-worker.js?v=29','./film-worker.js?v=29','./film-engine.js?v=29',
-  './help-language.js?v=29','./locale.js?v=29','./privacy.html','./support.html','./terms.html','./clear-local.js?v=29','./unsupported.html','./manifest.webmanifest?v=29',
-  './assets/demo-portrait.jpg','./assets/icon.svg?v=29','./assets/icon-192.png?v=29','./assets/icon-512.png?v=29'
+  './?v=30','./subject-worker.js?v=30','./pose-worker.js?v=30','./film-worker.js?v=30','./film-engine.js?v=30',
+  './help-language.js?v=30','./locale.js?v=30','./privacy.html','./support.html','./terms.html','./clear-local.js?v=30','./unsupported.html','./manifest.webmanifest?v=30',
+  './assets/demo-portrait.jpg','./assets/icon.svg?v=30','./assets/icon-192.png?v=30','./assets/icon-512.png?v=30'
 ].map(url);
 const vision=simd=>{
   const base='./vendor/wasm/vision_wasm_'+(simd?'':'nosimd_')+'internal';
