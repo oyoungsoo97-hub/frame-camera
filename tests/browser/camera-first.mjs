@@ -35,20 +35,21 @@ await live.addInitScript(()=>{
  window.__testMediaDevices=navigator.mediaDevices;navigator.mediaDevices.getUserMedia=async()=>{
   window.__cameraRequests++;
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const img=new Image();img.src=new URL('assets/demo-portrait.jpg',location.href);await img.decode();
+  // Produce complete CPU frames on a single clock. Switching an accelerated
+  // image canvas to fillRect (or resizing the live source) can leave Linux
+  // WebKit sending the old portrait while video.currentTime still advances.
+  const frames=['#809ba1','#839ea4','#cbcbc9','#efefed'].map((color,index)=>{
+   if(index>=2)ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   ctx.fillStyle=color;
+   ctx.fillRect(0,0,index<2?canvas.width:16,index<2?canvas.height:16);
+   return ctx.getImageData(0,0,canvas.width,canvas.height);
+  });
   let frame=0,track;
   const draw=()=>{
    frame++;
-   if(window.__blankScene){
-    ctx.fillStyle=frame%2?'#809ba1':'#839ea4';ctx.fillRect(0,0,canvas.width,canvas.height);
-   }else{
-    ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    ctx.fillStyle=frame%2?'#cbcbc9':'#efefed';ctx.fillRect(0,0,16,16);
-   }
-   // Keep the synthetic track on one automatic capture clock, just like
-   // the movie runner. A second requestFrame clock can retain the first
-   // surface in Linux WebKit even as the app receives more timestamps.
+   ctx.putImageData(frames[(window.__blankScene?0:2)+frame%2],0,0);
   };
   window.__videoSample=()=>{
    const sample=document.createElement('canvas');sample.width=24;sample.height=32;
@@ -56,14 +57,13 @@ await live.addInitScript(()=>{
    const v=g.getImageData(0,0,24,32).data.filter((_,i)=>i%4===1);
    return {spread:Math.max(...v)-Math.min(...v),green:v[300]};
   };
-  draw();const stream=canvas.captureStream(24);window.__testStreams.push(stream);
+  draw();const stream=canvas.captureStream(10);window.__testStreams.push(stream);
   track=stream.getVideoTracks()[0];
   const timer=setInterval(draw,100);
-  window.__changeScene=(blank,resize=false)=>{
+  window.__changeScene=blank=>{
    window.__blankScene=blank;
-   // Reallocate only the source backing store, never the existing track.
-   if(resize){canvas.width=canvas.width===768?720:768;canvas.height=canvas.width*4/3;}
    draw();
+   return ctx.getImageData(200,200,1,1).data[1];
   };
   window.__sameTrack=()=>document.querySelector('#video').srcObject?.getVideoTracks()[0]===track;
   stream.getTracks()[0].addEventListener('ended',()=>clearInterval(timer));return stream;
@@ -78,22 +78,17 @@ await scenario('Person leaving switches to scenery and removes person measuremen
  const change=async blank=>{
   const before=await page.evaluate(blank=>{
     const frame=Number(document.querySelector('#viewfinder').dataset.trackingFrame);
-    window.__changeScene(blank);return frame;
+    const green=window.__changeScene(blank);
+    if(blank&&green!==155&&green!==158)throw Error('Missing blank camera source frame');
+    return frame;
   },blank);
   try{
-   // Verify the camera feed independently of the app's classifier. Only
-   // re-flush the simulated source if the expected pixels never reached video.
+   // Verify the pixels actually delivered to the video before classification.
    const pixels=blank=>{
     const {spread,green}=window.__videoSample();
     return blank ? spread<11&&green>145&&green<170 : spread>=45;
    };
-   try{await page.waitForFunction(pixels,blank,{polling:100,timeout:2500});}
-   catch(error){
-    if(error.name!=='TimeoutError')throw error;
-    console.log('Repaint frozen synthetic camera buffer',await page.evaluate(()=>window.__videoSample()));
-    await page.evaluate(blank=>window.__changeScene(blank,true),blank);
-    await page.waitForFunction(pixels,blank,{polling:100,timeout:10000});
-   }
+   await page.waitForFunction(pixels,blank,{polling:100,timeout:10000});
    expect(await page.evaluate(()=>window.__sameTrack()),'Video track changed during the transition');
    await page.waitForFunction(({before,blank})=>{
     if(Number(document.querySelector('#viewfinder').dataset.trackingFrame)<=before)return false;
