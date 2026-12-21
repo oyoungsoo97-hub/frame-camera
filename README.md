@@ -71,7 +71,7 @@ Der erfolgreiche Status eines Builds ist in GitHub Actions sichtbar. Eine vorhan
 
 ## Lokal entwickeln
 
-Benötigt: Node.js 22+, npm; Python 3 nur für den einfachen lokalen Webserver.
+Zum Bauen brauchst du Node.js ab 22.12 und npm. Der einfache lokale Webserver verwendet Python 3.
 
 ```sh
 npm ci

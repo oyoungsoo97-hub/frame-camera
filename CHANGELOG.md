@@ -2,6 +2,7 @@
 
 ## Web v28 · Steadier automatic framing
 
+- Pin the Capacitor CLI dependency `plist` to 5.0.1 for [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp). Use Node 22.12 or later to load it from CommonJS. Keep the existing high-severity audit gate.
 - Keep the main dish in the composition even when the detector finds several smaller bowls first. Seek distinct edges on flat surfaces and use nearby food and table evidence through brief occlusions.
 - Brake short reversals of the automatic scene marker. Keep current measurements for camera actions. Require 900 ms of stable framing for a set and restart the timer when coverage is uncertain.
 - Check every annotated pair, small reversals, rapid cue returns and false portraits in the optional strict [video audit](scripts/qa/virtual-framing/LIVE.md). See the [retest notes](docs/TABLE-GUIDE-v28.ko.md).

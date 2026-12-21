@@ -30,11 +30,12 @@
     "playwright": "1.65.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.1.4"
+      "tar": "8.1.4",
+      "plist": "5.0.1"
     }
   }
 }

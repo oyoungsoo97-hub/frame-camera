@@ -71,7 +71,7 @@ iOS와 Android는 웹 화면과 모델을 앱 안에 포함하는 Capacitor 네�
 
 ## 개발 및 빌드
 
-Node.js 22 이상이 필요하며, 간단한 웹 서버에는 Python 3를 사용합니다.
+Node.js 22.12 이상이 필요하며, 간단한 웹 서버에는 Python 3를 사용합니다.
 
 ```sh
 npm ci

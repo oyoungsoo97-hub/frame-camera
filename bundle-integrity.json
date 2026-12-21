@@ -9,8 +9,8 @@
     "scripts/build-camera.mjs": "f73a2d105c809545bb4614b7f090d6abbcdc15172b787114a43913e40a56b831",
     "scripts/build-native-bridge.mjs": "fefda7ed0e0dee177f20ff8a7730ba6c9c58578fc89d66f90aa00e3f4c919ca5",
     "scripts/bundle-integrity.mjs": "ad37970654418e695bab83de81a068b438af0b6e96d0d3bed3676d552e312172",
-    "package.json": "a5fae6c642ab2bd13fd19ff12d30fac858efcc87a3105bd53920ffbaeb16b97c",
-    "package-lock.json": "33ca1cacc1e514a41d95a15f5cb52f8bb8b088ea27e5fa8a18e5d899fc4cfc5e",
+    "package.json": "6de1472b0161384fb691d98da3eee2aaf7149c3fa3da0abf0aa641c185e8ea2e",
+    "package-lock.json": "48912c41baa2629d1f270db065841f830f64763d387947992bf3ab14d9fe6e6a",
     "capacitor.config.json": "6e9414305110cf9613e10dda80b31b8836374b044471902364977ca709cdef1a"
   },
   "assets": {

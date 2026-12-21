@@ -78,7 +78,7 @@ npm run check
 npm start
 ```
 
-Node 22+ is required. The web server uses Python 3. Opening HTML as a local file does not provide a working module/camera environment.
+Node 22.12+ is required. The web server uses Python 3. Opening HTML as a local file does not provide a working module/camera environment.
 
 ```sh
 npm run build
