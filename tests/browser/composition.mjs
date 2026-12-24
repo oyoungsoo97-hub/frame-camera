@@ -14,7 +14,11 @@ await ctx.addInitScript(()=>{
   navigator.mediaDevices.getUserMedia=async()=>{
     window.cameraCalls++;
     const c=document.createElement('canvas');c.width=1080;c.height=1440;
-    const g=c.getContext('2d');window.frameCanvasFixture=c;
+    const surface=window.room?document.createElement('canvas'):c;
+    surface.width=c.width;surface.height=c.height;
+    const g=surface.getContext('2d',{willReadFrequently:!!window.room});
+    const output=window.room&&c.getContext('2d',{willReadFrequently:true});
+    window.frameCanvasFixture=c;
     const skyline=new Image();skyline.src=new URL('__fixture__/skyline.jpg',location.href);await skyline.decode();
     // Pan a 3:4 camera window across the real Stuttgart cityscape.
     function draw(){
@@ -29,6 +33,9 @@ await ctx.addInitScript(()=>{
           g.fillRect(Math.round(a*8-x*c.width),Math.round(b*8-y*c.height),w*8,h*8);
         }
         if(x<-.06){g.fillStyle='#787878';g.fillRect(892,900,130,248);}
+        // Submit one complete frame. A playing MediaStream alone does not
+        // imply that the preview contains the new position of the room.
+        output.putImageData(g.getImageData(0,0,c.width,c.height),0,0);
       }else if(window.textScene){
         // A document with repeating short rows and a drifting bright cursor.
         // No real recording or device contents are included in the fixture.
@@ -40,7 +47,15 @@ await ctx.addInitScript(()=>{
         g.fillRect(window.textScene++%2?184:828,594,15,20);
       }else g.drawImage(skyline,window.panX??560,0,1440,1920,0,0,1080,1440);
     }
-    draw();setInterval(draw,100);return c.captureStream(10);
+    draw();
+    const stream=c.captureStream(10);
+    if(window.room){
+      const track=stream.getVideoTracks()[0];
+      window.renderRoom=()=>{draw();track.requestFrame?.();};
+    }
+    const clock=setInterval(window.renderRoom??draw,100);
+    stream.getVideoTracks()[0].addEventListener('ended',()=>clearInterval(clock),{once:true});
+    return stream;
   };
 });
 const page=await ctx.newPage(),errors=[],passes=[];
@@ -128,11 +143,27 @@ try{
     const sample=sel=>f.querySelector(sel)?.getBoundingClientRect();
     const hold=()=>!!sample('[data-aligned]')&&f.dataset.phase==='finish';
     const wait=()=>new Promise(resolve=>setTimeout(resolve,100));
+    const video=document.querySelector('#video');
+    const strip=document.createElement('canvas');
+    strip.width=270;strip.height=1;
+    const pixels=strip.getContext('2d',{willReadFrequently:true});
+    // Measure the edge of the first rectangle in the actual preview.
+    // This checks input delivery only. The guide still supplies every move.
+    const applied=()=>{
+      pixels.drawImage(video,0,320,1080,4,0,0,270,1);
+      const data=pixels.getImageData(0,0,270,1).data;
+      for(let x=0;x<270;x++)if(data[x*4+1]>40)
+        return Math.abs((88-x*4)/1080-window.room.x)<.007;
+      return false;
+    };
     const offsets=[];
-    let consecutive=0;
+    let consecutive=0,stale=0,delivered=0;
     for(let i=0;i<60&&consecutive<10;i++){
       await wait();
-      consecutive=hold()?consecutive+1:0;
+      const fresh=applied();
+      consecutive=hold()&&fresh?consecutive+1:0;
+      if(!fresh){stale++;continue;}
+      delivered++;
       const a=sample('[data-aim=point]'),b=sample('[data-aim=center]');
       if(!a?.width||!b?.width)continue;
       const dx=(a.x+a.width/2-b.x-b.width/2)/r.width;
@@ -143,16 +174,21 @@ try{
       if(distance>.021){
         const fraction=Math.min(.29,.02/distance);
         window.room.x+=dx*fraction;window.room.y+=dy*fraction;
+        window.renderRoom();
       }
     }
     const {x,y}=window.room;
     for(let i=0;i<6;i++){
-      window.room.x=x+(i%2?.005:-.005);await wait();
-      if(!hold())return {consecutive,offsets,x,y,steady:false};
+      window.room.x=x+(i%2?.005:-.005);window.renderRoom();await wait();
+      if(!hold())return {consecutive,offsets,x,y,steady:false,stale,delivered};
     }
-    window.room.x=x+.11;
-    return {consecutive,offsets,x,y,steady:true};
+    window.room.x=x+.11;window.renderRoom();
+    return {consecutive,offsets,x,y,steady:true,stale,delivered};
   });
+  if(process.env.GITHUB_ACTIONS==='true'&&(follow.consecutive!==10||!follow.steady))
+    console.error('::error file=tests/browser/composition.mjs,title=Indoor framing::'+
+      'delivered='+follow.delivered+' stale='+follow.stale+' samples='+follow.offsets.length+
+      ' consecutive='+follow.consecutive+' held='+follow.steady);
   assert.ok(follow.offsets.length>4&&follow.offsets[0]>.12&&follow.x<-.12,JSON.stringify(follow));
   assert.equal(follow.consecutive,10,JSON.stringify(follow));
   assert.ok(follow.steady);
