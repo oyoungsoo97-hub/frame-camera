@@ -1,32 +1,32 @@
-import {liveCue,settleLight,paintSight} from './guide-lock.js?v=30';
-import {composition} from './composition.js?v=30';
-import {pixelsInBox,halfSample,features} from './scene-plan.js?v=30';
-import {compositionQuality} from './arrangement.js?v=30';
-import {attachReview,edgeWarning} from './frame-review.js?v=30';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=30';
-import {framingWindow,faceOnly} from './framing.js?v=30';
-import {darkroom,develop} from './darkroom.js?v=30';
-import {filmById} from './film-engine.js?v=30';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=30';
-import {photoFile,archive} from './prints.js?v=30';
-import {shootModes} from './shoot.js?v=30';
-import {advanceHold,captureFrames} from './capture-session.js?v=30';
-import {makeStill,takeStill} from './still.js?v=30';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=30';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=30';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=30';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=30';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=30';
-import {withDeadline} from './camera-session.js?v=30';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=30';
-import {EyeCheck} from './eye-check.js?v=30';
-import {frameSize} from './pose-runner.js?v=30';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=30';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight} from './auto-guide.js?v=30';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=30';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=30';
-import {SessionDiagnostics} from './diagnostics.js?v=30';
-import {beginCamera} from './startup.js?v=30';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=31';
+import {composition} from './composition.js?v=31';
+import {pixelsInBox,halfSample,features} from './scene-plan.js?v=31';
+import {compositionQuality} from './arrangement.js?v=31';
+import {attachReview,edgeWarning} from './frame-review.js?v=31';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=31';
+import {framingWindow,faceOnly} from './framing.js?v=31';
+import {darkroom,develop} from './darkroom.js?v=31';
+import {filmById} from './film-engine.js?v=31';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=31';
+import {photoFile,archive} from './prints.js?v=31';
+import {shootModes} from './shoot.js?v=31';
+import {advanceHold,captureFrames} from './capture-session.js?v=31';
+import {makeStill,takeStill} from './still.js?v=31';
+import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=31';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=31';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=31';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=31';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=31';
+import {withDeadline} from './camera-session.js?v=31';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=31';
+import {EyeCheck} from './eye-check.js?v=31';
+import {frameSize} from './pose-runner.js?v=31';
+import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=31';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight,shadedFace,shadedPortrait,bodyResponse} from './auto-guide.js?v=31';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=31';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=31';
+import {SessionDiagnostics} from './diagnostics.js?v=31';
+import {beginCamera} from './startup.js?v=31';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -199,7 +199,8 @@ function updateAnalysis(){
     }
   }
   const aspect=finder.clientWidth/finder.clientHeight;
-  const close=automatic&&closePortrait(projected,aspect);
+  const measuredFace=automatic&&useShadowGuide()&&shadedPortrait(state.shadeFace,performance.now(),state.scene.lighting);
+  const close=measuredFace||automatic&&closePortrait(projected,aspect);
   const framing=automatic&&!close&&!state.poseGuide?framingWindow(projected,state.composition,aspect):null;
   const base=analyzePose(projected,state.style,state.pose,state.targetX,{poseCoaching:state.poseCoaching,frameAspect:aspect,framing,natural:automatic&&state.mood==='natural'}),context=calibrationContext();
   // Keep a measured framing vector through a light warning, including
@@ -218,7 +219,8 @@ function updateAnalysis(){
   if(state.mode!=='camera'&&!base.detected&&state.scene)state.result=sceneryCue(state.scene);
   if(state.mode==='camera'&&!base.detected){state.result=personVisible(projected)?{...base,actor:'MOVE THE CAMERA',arrow:'−',instruction:'Step back to include your face and hips.',detail:'A person is visible. Show more of the body for position and pose guidance.'}:sceneryCue(state.scene);state.lastPoseSeen=0;}
   if(base.kind==='pose'){const joint=jointCue(projected,state.pose,metric,finder.clientWidth/finder.clientHeight);if(joint)state.result={...state.result,joint,instruction:joint.instruction,detail:joint.detail};}
-  if((base.detected||close)&&state.scene?.lightIssue){
+  if(measuredFace)state.result=measuredFace;
+  else if((base.detected||close)&&state.scene?.lightIssue){
     // A real face can still be framed in shade. Keep the warning, never
     // infer a distance in the dark or allow a successful/automatic shot.
     const face=automatic&&close&&faceOnly(projected)&&['position','vertical'].includes(close.kind);
@@ -227,7 +229,7 @@ function updateAnalysis(){
         actor:'CHECK THE LIGHT',arrow:'☀',instruction:state.scene.lighting,detail:'Adjust the light, then check the composition.'};
   }
   if(close&&!state.scene?.lightIssue)state.result=close;
-  if(automatic&&state.mood==='natural'&&(state.poseCoaching||framing?.protectedPose))
+  if(!measuredFace&&automatic&&state.mood==='natural'&&(state.poseCoaching||framing?.protectedPose))
     state.result=visiblePoseCue(state.result,projected,state.pose,framing?.protectedPose);
   if(guided){
     const person=scenery.background||state.guideRole==='person'||(!state.guideRole&&!!state.calibration);
@@ -237,7 +239,7 @@ function updateAnalysis(){
   }
   state.result=shoot.guide(scenery.cue(state.result));
   if(state.auto&&state.mode==='camera'&&state.result.ready)state.result={...state.result,detail:holdText(state.bestShot?'Hold still with eyes open for 2 seconds.':'Hold your position for 2 seconds.')};
-  renderLiveContext();if(state.style==='seated'&&!metric&&(base.kind==='distance'||base.kind==='position'))state.result.detail='Use the arrow and outline. Standing-height calibration does not apply to seated poses.';drawGuide();drawSkeleton(projected);renderResult(state.result);
+  renderLiveContext();if(state.style==='seated'&&!metric&&(base.kind==='distance'||base.kind==='position'))state.result.detail='Use the arrow and outline. Standing-height calibration does not apply to seated poses.';drawGuide();drawSkeleton(measuredFace?null:projected);renderResult(state.result);
 }
 function drawMovement(r){
   const layer=$('#movementGuide'),hud=$('#movementHud');
@@ -462,7 +464,8 @@ function startLoop(){
         state.lastScene=now;refreshScene();
         if(!state.tracking||!state.projected)updateAnalysis();
       }
-      if(now-state.lastQuality>800&&!document.querySelector('dialog[open]')){state.lastQuality=now;refreshQuality();}
+      const shade=useShadowGuide()&&state.faceStatus==='ready'&&state.faceModel?.runner;
+      if(now-state.lastQuality>(shade?185:800)&&!document.querySelector('dialog[open]')){state.lastQuality=now;refreshQuality();}
     }
     if(live&&!state.busy&&state.tracking&&video.currentTime!==state.lastVideoTime&&(!state.lastInference||now-state.lastInference>state.inferenceInterval)){
       state.lastVideoTime=video.currentTime;state.lastInference=now;
@@ -476,7 +479,10 @@ function startLoop(){
         const points=state.runner?result.landmarks:result.landmarks[0]??null;
         misses=points?0:misses+1;
         missHistory=((missHistory<<1)|Number(!points))&7;
-        const inferenceMs=performance.now()-started;state.raw=smoothLandmarks(state.raw,points);state.inferenceInterval=Math.max(100,Math.min(350,(performance.now()-started)*1.5));
+        const inferenceMs=performance.now()-started;
+        const follow=state.autoCoach&&!state.calibration&&!state.poseGuide&&!shoot.active()&&state.poseSource==='auto';
+        state.raw=smoothLandmarks(state.raw,points,follow?bodyResponse(state.raw,points):.45);
+        state.inferenceInterval=Math.max(100,Math.min(350,inferenceMs*1.5));
         finder.dataset.inferenceMs=String(Math.round(performance.now()-started));finder.dataset.trackingFrame=String(Number(finder.dataset.trackingFrame||0)+1);
         if(state.raw&&!state.lastPoseSeen){state.lastPoseSeen=now;finder.dataset.firstPoseMs=String(Math.round(now-state.previewAt));}
         if(!state.raw&&finder.dataset.trackingFrame==='2')refreshScene();
@@ -859,6 +865,7 @@ function openControls(event){if(state.busy)return; $('#controlsContent').append(
 $('#controlsDialog').addEventListener('close',()=>coachAnchor.after(coachPanel));
 function stopEyeCheck(){
   state.faceModel?.close();state.faceModel=null;state.faceStatus='idle';
+  state.shadeFace=null;state.shadeRequest=null;
   state.quality=null;state.eyeSample=null;state.lastQuality=0;
   delete finder.dataset.eyeMode;
 }
@@ -882,17 +889,36 @@ function inspectQuality(canvas,previous){
   const ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0,small.width,small.height);
   return {...qualityStats(ctx.getImageData(0,0,small.width,small.height),previous),eyes:'unknown',at:performance.now(),eyeAt:0};
 }
+function useShadowGuide(){
+  return state.mode==='camera'&&state.autoCoach&&state.guide&&state.bestShot&&
+    state.poseSource==='auto'&&!state.poseGuide&&!state.calibration&&!state.lensBusy&&
+    !scenery.background&&!shoot.active()&&state.guideRole!=='person'&&
+    state.scene?.lightIssue&&state.scene.brightness>=8&&state.scene.brightness<50&&state.inferenceInterval<=230;
+}
 function refreshQuality(){
   const detector=state.faceModel;
+  const shade=useShadowGuide()&&detector?.runner&&state.faceStatus==='ready';
+  if(!shade){state.shadeFace=null;state.shadeRequest=null;}
+  if(shade&&detector.pending)return;
   const check=state.bestShot&&state.raw&&state.faceStatus==='ready'&&!detector.pending;
   try{
-    const c=frameCanvas(check?960:192);
+    const c=frameCanvas(shade?384:check?960:192);
     const previous=state.quality;
     const q=state.eyeSample=inspectQuality(c,previous?.gray);
     // Keep the previous measured status while the next sample is in flight.
     // canAutoShoot still checks its original timestamp, never a refreshed one.
     if(!check||!previous||q.at-previous.at>=1000)state.quality=q;
-    if(check){
+    if(shade){
+      // Reuse the already warm face worker. A stale response, a new lens
+      // or a normal quality sample invalidates this screen-space reading.
+      state.shadeRequest=q;
+      state.quality=q;
+      const aspect=c.width/c.height;
+      detector.check(c,null,true).then(points=>{
+        if(state.shadeRequest!==q||state.faceModel!==detector||!useShadowGuide()||performance.now()-q.at>=370)return;
+        state.shadeFace=shadedFace(points,q.at,aspect);
+      }).catch(()=>{if(state.shadeRequest===q)state.shadeFace=null;});
+    }else if(check){
       detector.check(c,state.projected).then(result=>{
         // An older frame, switched camera or elapsed analysis cannot enable auto capture.
         if(!result||state.eyeSample!==q||state.faceModel!==detector||!state.raw||state.lensBusy||!state.quality||performance.now()-q.at>=1000)return;
@@ -1278,5 +1304,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=30',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=31',{updateViaCache:'none'}).catch(()=>{});
 }

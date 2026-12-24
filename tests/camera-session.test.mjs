@@ -97,3 +97,41 @@ test('WebKit can deliver a current frame even when its playing event is lost',as
   await playCamera(v,{active:true},{retryMs:8,timeoutMs:250});
   assert.equal(calls,1);
 });
+
+test('early muted playback rejection waits for a frame, then reuses the same stream once',async()=>{
+  const stream={getAudioTracks:()=>[]};
+  const v=new EventTarget();
+  let plays=0;
+  Object.assign(v,{readyState:0,paused:true,setAttribute(){},async play(){
+    assert.equal(this.srcObject,stream);
+    if(++plays===1)throw new DOMException('Waiting for preview','NotAllowedError');
+    this.paused=false;
+  }});
+  const opening=playCamera(v,stream,{timeoutMs:800});
+  await new Promise(r=>setTimeout(r,5));
+  assert.equal(plays,1);
+  Object.assign(v,{readyState:4,videoWidth:768,videoHeight:1024});
+  for(const name of ['loadeddata','canplay','canplay'])v.dispatchEvent(new Event(name));
+  await opening;
+  assert.equal(plays,2);
+});
+
+test('no replay loop, audio retry or delayed playback after a lens change or cancellation',async()=>{
+  for(const action of ['audio','already-ready','blocked-again','replaced','cancelled']){
+    const stream={getAudioTracks:()=>action==='audio'?[{}]:[]};
+    const ctrl=new AbortController(),v=new EventTarget();
+    let plays=0;
+    Object.assign(v,{readyState:action==='already-ready'?4:0,paused:true,setAttribute(){},async play(){
+      plays++;throw new DOMException('Blocked','NotAllowedError');
+    }});
+    const opening=playCamera(v,stream,{signal:ctrl.signal,timeoutMs:800});
+    const rejected=assert.rejects(opening,{name:action==='cancelled'?'AbortError':'NotAllowedError'});
+    await new Promise(r=>setTimeout(r,5));
+    Object.assign(v,{readyState:4,videoWidth:768,videoHeight:1024});
+    v.dispatchEvent(new Event('loadeddata'));
+    if(action==='replaced')v.srcObject={};
+    if(action==='cancelled')ctrl.abort();
+    await rejected;
+    assert.equal(plays,action==='blocked-again'?2:1,action);
+  }
+});

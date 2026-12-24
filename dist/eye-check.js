@@ -1,6 +1,6 @@
-import {VisionRunner} from './pose-runner.js?v=30';
-import {qualityStats,eyeState} from './photo-analysis.js?v=30';
-import {clamp} from './coach.js?v=30';
+import {VisionRunner,liftShadows} from './pose-runner.js?v=31';
+import {qualityStats,eyeState} from './photo-analysis.js?v=31';
+import {clamp} from './coach.js?v=31';
 
 // Preserve the composition and take a private copy before any async step.
 // A burst may release its full-size canvas well before the answer comes back.
@@ -53,18 +53,27 @@ export class EyeCheck {
       if(this.closed)this.close();
     }
   }
-  async check(canvas,points){
+  async check(canvas,points,locateInShade=false){
     if(this.closed||this.pending)return null;
     this.pending=true;
     let crop;
     try{
-      crop=cropFace(canvas,points);
+      crop=cropFace(canvas,locateInShade?null:points);
+      if(locateInShade){
+        // The small private copy is never used for exposure, eye quality,
+        // capture or exports. Do not trust a shoulder crop in deep shadow.
+        const ctx=crop.input.getContext('2d',{willReadFrequently:true});
+        const image=ctx.getImageData(0,0,crop.input.width,crop.input.height);
+        liftShadows(image.data);
+        ctx.putImageData(image,0,0);
+      }
       if(!this.runner){
         // Let the shutter start encoding before a compatibility-mode check.
         await new Promise(resolve=>setTimeout(resolve,0));
         if(this.closed)return null;
       }
       const result=this.runner?await this.runner.detect(crop.input,performance.now()):this.model.detect(crop.input);
+      if(locateInShade)return this.closed?null:result.faceLandmarks?.[0]??null;
       return this.closed?null:measure(result,crop);
     }finally{
       if(crop)crop.input.width=1;

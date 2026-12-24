@@ -1,13 +1,13 @@
-import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=30';
-import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=30';
-import {cropRect,clamp} from './coach.js?v=30';
-import {zoomRange} from './camera-lenses.js?v=30';
-import {getLanguage,translateText as t} from './i18n.js?v=30';
-import {personVisible} from './live-coach.js?v=30';
-import {faceOnly,faceAnchor} from './framing.js?v=30';
-import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=30';
-import {trackShape} from './subject-regions.js?v=30';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=30';
+import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=31';
+import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=31';
+import {cropRect,clamp} from './coach.js?v=31';
+import {zoomRange} from './camera-lenses.js?v=31';
+import {getLanguage,translateText as t} from './i18n.js?v=31';
+import {personVisible} from './live-coach.js?v=31';
+import {faceOnly,faceAnchor} from './framing.js?v=31';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=31';
+import {trackShape} from './subject-regions.js?v=31';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=31';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -25,7 +25,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   let lastFrame=0,heldZoom=false,press=null,baseline=null,missed=0;
   let priorMarkup='',confirmed=[],checked=-Infinity,distantAt=-Infinity;
   let group=null,groupAt=-Infinity,wideUntil=-Infinity;
-  let table=null,advice=null,animalAt=-Infinity;
+  let table=null,advice=null,animalAt=-Infinity,bounceUntil=-Infinity,edgeUntil=-Infinity;
   const allowed=()=>state.view==='studio'&&state.autoCoach&&!shoot.active()&&
     ['camera','upload'].includes(state.mode)&&!state.cameraStarting&&!state.lensBusy;
   const portrait=()=>subjectInView(state.projected)||state.mode==='camera'&&state.composition!=null;
@@ -44,6 +44,8 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     clearTimeout(timeout);worker?.terminate();worker=null;active=loading=inFlight=false;
   }
   function reset({keepZoom=false,newSource=false}={}){
+    state.shadeFace=null;state.shadeRequest=null;
+    bounceUntil=edgeUntil=-Infinity;
     cancelAnimationFrame(state.sightFrame);state.liveAim=null;
     group=null;table=advice=null;groupAt=wideUntil=animalAt=-Infinity;
     if(newSource)look='auto';
@@ -84,8 +86,10 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(locked?.plan){
       wideUntil=lastFrame+1500;
       if(locked.plan.point?.arranged&&(table?.warning||locked.plan.point.uncertain))return {...locked.plan,aligned:false};
+      const awaitingSubject=!unavailable&&checked===-Infinity&&lastFrame-started<1100;
       return look==='auto'&&!point?.pinned?
-        visiblePlan(locked.plan,state.liveAim,finder.clientWidth,finder.clientHeight,lastFrame,advice?.at):locked.plan;
+        visiblePlan(locked.plan,state.liveAim,finder.clientWidth,finder.clientHeight,
+          lastFrame,advice?.at,awaitingSubject):locked.plan;
     }
     if(!feature.context||!locked?.pending&&target)wideUntil=-Infinity;
     // While an object or skyline is being confirmed, guide on the current
@@ -103,6 +107,9 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   }
   function showPlan(){
     plan=decide();
+    if(plan?.scenic&&locked?.sweep?.mark)bounceUntil=lastFrame+900;
+    if(plan?.edge)edgeUntil=lastFrame+850;
+    if(!plan?.point?.featured)edgeUntil=-Infinity;
     // Let geometry follow live pixels. Change a table instruction only after
     // repeated evidence, and never hold a success message through a loss.
     const subjectSet=plan?.point?.arranged;
@@ -198,7 +205,11 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(item?.type==='Scenery'&&!item.pinned&&lastFrame-advice?.at<850&&
         ['Keep all the items inside the frame.','Frame the set. Match the dot to the ring.'].includes(advice.key))
         return {...guide,stage:'aim',arrow:'◎',instruction:advice.key};
-      if(plan.holding||plan.shaking)return {...guide,stage:'aim',arrow:'◎',instruction:'Hold still for a moment.'};
+      if(plan.edge||item?.featured&&lastFrame<edgeUntil)
+        return {...guide,stage:'aim',arrow:'◎',instruction:'Check the edges of this shot.'};
+      if(plan.scenic&&lastFrame<bounceUntil)
+        return {...guide,stage:'aim',arrow:'◎',instruction:'Steady the phone and match the dot.'};
+      if(plan.holding)return {...guide,stage:'aim',arrow:'◎',instruction:'Hold still for a moment.'};
       // Edge/lighting advice goes through the same persistence filter as
       // every other tabletop message, even when the reticle is centred.
       if(arranged)return {...guide,stage:'aim',arrow:'◎',instruction:advice.key,
@@ -252,7 +263,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=30',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=31',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{

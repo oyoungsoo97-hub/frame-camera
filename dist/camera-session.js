@@ -38,7 +38,7 @@ export function playCamera(video,stream,options={}) {
   // pause or lens change WebKit may leave play() pending and emit no event.
   // Reattach the same granted stream once. Never reopen the device.
   const {retryMs=1200,signal}=options;
-  let attempt=0,callback,retry,onFrame;
+  let attempt=0,callback,retry,onFrame,blocked;
   const events=['loadeddata','canplay','playing'];
   const unwatch=()=>{
     if(callback!=null)video.cancelVideoFrameCallback?.(callback);
@@ -50,25 +50,55 @@ export function playCamera(video,stream,options={}) {
   };
   const playback=new Promise((resolve,reject)=>{
     const current=()=>video.srcObject===stream&&!signal?.aborted;
+    const visible=()=>current()&&!video.hidden&&!globalThis.document?.hidden&&stream.active!==false;
     onFrame=()=>{
-      if(!current()||video.paused||video.readyState<2||!video.videoWidth||!video.videoHeight)return false;
+      if(!current()||video.readyState<2||!video.videoWidth||!video.videoHeight)return false;
+      if(video.paused){
+        if(blocked){
+          const error=blocked;
+          blocked=null;
+          clearTimeout(retry);
+          // Give WebKit time to paint the inline preview after loadeddata.
+          // Only replay this granted, silent stream, at most once.
+          retry=setTimeout(()=>{
+            if(!visible()||!video.muted){reject(error);return;}
+            if(onFrame())return;
+            try{play(attempt,false);}catch(e){reject(e);}
+          },64);
+        }
+        return false;
+      }
       resolve();return true;
+    };
+    const play=(generation,canRetry)=>{
+      Promise.resolve(video.play()).then(()=>{
+        if(generation!==attempt||!current())return;
+        if(video.readyState===undefined)resolve();
+        else onFrame();
+      },error=>{
+        if(generation!==attempt)return;
+        // A fast grant may beat video metadata. Do not retry a permission
+        // denial, a stream with audio, or an already playable blocked video.
+        if(!canRetry||error?.name!=='NotAllowedError'||!visible()||!video.muted||
+            stream.getAudioTracks?.().length!==0||!(video.readyState<2)){
+          reject(error);return;
+        }
+        clearTimeout(retry);
+        blocked=error;
+        retry=setTimeout(()=>reject(error),850);
+      });
     };
     const start=()=>{
       const generation=++attempt;
       video.srcObject=stream;
       callback=video.requestVideoFrameCallback?.(onFrame);
-      Promise.resolve(video.play()).then(()=>{
-        if(generation!==attempt||!current())return;
-        if(video.readyState===undefined)resolve();
-        else onFrame();
-      },error=>{if(generation===attempt)reject(error);});
+      play(generation,generation===1);
     };
     if(signal?.aborted){reject(new DOMException('Camera start cancelled','AbortError'));return;}
     for(const name of events)video.addEventListener?.(name,onFrame);
     start();
     retry=setTimeout(()=>{
-      if(!current()||onFrame()||video.hidden||globalThis.document?.hidden||stream.active===false)return;
+      if(!visible()||onFrame())return;
       // The first play promise can reject with AbortError on detachment.
       attempt++;
       try{

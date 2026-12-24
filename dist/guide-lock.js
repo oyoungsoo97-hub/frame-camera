@@ -1,6 +1,6 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=30';
+import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=31';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 const backdrop=p=>p?.region&&!p.pinned&&!p.arranged&&!p.featured&&
@@ -91,26 +91,45 @@ function placement(lock,anchor,frame,candidate,now){
 // instead of asking the photographer to chase every step. The unsmoothed
 // observation is still required for permission to declare the frame ready.
 function settleSweep(lock,anchor,now){
-  const recent=(lock?.sweep?.recent??[]).filter(o=>now-o.t<650);
+  const prior=lock&&now-lock.at<360?lock.sweep:null;
+  const recent=(prior?.recent??[]).filter(o=>now-o.t<1150);
   recent.push({x:anchor.x,y:anchor.y,t:now});
+  if(recent.length>=3&&recent.slice(-3).every(p=>distance(p,anchor)<.018))
+    return {recent:recent.slice(-3)};
   let travel=0;
   for(let i=1;i<recent.length;i++)travel+=distance(recent[i],recent[i-1]);
-  const shaking=recent.length>=3&&travel-distance(recent[0],anchor)>.085;
-  const activeUntil=shaking?now+760:lock?.sweep?.activeUntil??0;
-  const active=now<activeUntil&&recent.length>=3;
-  const mean=key=>recent.reduce((s,p)=>s+p[key],0)/recent.length;
-  // A change of sign with no sustained displacement is often a walking
-  // bounce. Follow its centre, but release this filter on a sustained pan.
-  const old=lock?.sweep?.mark;
-  const k=old?1-Math.exp(-Math.max(0,now-lock.at)/310):1;
-  const axis=key=>old?mix(old[key],mean(key),k):mean(key);
-  return {recent,active,activeUntil,mark:active?{x:axis('x'),y:axis('y')}:null};
+  const spread=travel-distance(recent[0],anchor);
+  const shaking=recent.length>=3&&spread>.067;
+  const activeUntil=shaking?now+390:prior?.activeUntil??0;
+  if(now>=activeUntil||recent.length<3)return {recent,activeUntil};
+  // Estimate independent corrections. A footstep can reverse the vertical
+  // component several times while the horizontal offset is quite real.
+  // Use only the part of each correction supported above its recent jitter.
+  const axis=key=>{
+    const errors=recent.map(p=>p[key]-.5);
+    const tail=errors.slice(-4),latest=tail[tail.length-1];
+    const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    const avg=mean(errors);
+    const sigma=Math.sqrt(mean(errors.map(v=>(v-avg)**2)));
+    if(tail.every(e=>Math.abs(e)>.054&&e*latest>0))return .5+mean(tail);
+    // A confident pan has a consistent sign. Suppress steering against
+    // the most recent motion if the smoothed estimate still trails it.
+    const noise=Math.min(.06,sigma*1.18);
+    const bias=Math.sign(avg)*Math.max(0,Math.abs(avg)-noise);
+    return .5+(bias*latest<0?0:bias);
+  };
+  const mark={x:axis('x'),y:axis('y')};
+  return {recent,activeUntil,mark,active:Math.hypot(mark.x-.5,mark.y-.5)<.023};
 }
 export function lockScene(old,input,frame,now){
   const {scene,look,point}=input;
   if(input.still)return {plan:planScene(input)};
   if(!scene||old&&(now-old.at>1100||old.look!==look||old.frame?.w!==frame?.w||old.frame?.h!==frame?.h))old=null;
-  const line=point?.arranged?null:scene?.horizon;
+  const moving=look==='auto'&&point?.featured&&!point.pinned&&
+    (point.type==='Vehicle'||point.type==='Animal');
+  // Car roofs, rails and fences often compete with a moving foreground
+  // for the horizon. Keep guidance on the moving subject in auto mode.
+  const line=point?.arranged||moving?null:scene?.horizon;
   const expired=old?.anchor&&!point?.pinned&&now-old.seen>1100;
   const following=!expired&&look==='auto'&&backdrop(old?.anchor)&&
     (!point||backdrop(point))&&old.plan?.factor===1;
@@ -174,7 +193,10 @@ export function lockScene(old,input,frame,now){
   const settled=!broad||distance(anchor,p)<.025;
   // Frames with partial coverage or weak shape support do not contribute
   // to a later success. Keep measuring even during this dwell interval.
-  const eligible=!anchor?.clipped&&!anchor?.uncertain&&!anchor?.members?.some(o=>o.lost);
+  const clipped=moving&&Math.min(anchor.x-anchor.w/2,1-anchor.x-anchor.w/2,anchor.y-anchor.h/2,1-anchor.y-anchor.h/2)<.012;
+  const edgeSince=clipped?(lock?.edgeSince??now):null;
+  const edge=edgeSince!=null&&now-edgeSince>=350;
+  const eligible=!clipped&&!anchor?.clipped&&!anchor?.uncertain&&!anchor?.members?.some(o=>o.lost);
   // Enter only after consistent measurements, leave through a wider band.
   // Never apply a suggested crop to an out-of-tolerance frame.
   const observed=point&&raw&&point.type===raw.type&&distance(raw,point)<.05;
@@ -199,8 +221,18 @@ export function lockScene(old,input,frame,now){
     (!place||distance(place.mark,{x:.5,y:.5})<.055));
   // Deadband affects only the drawn dot. Zoom and shutter decisions must
   // never use the last painted coordinates in place of a new measurement.
-  const sweep=scenic?settleSweep(lock,anchor,now):null;
-  const aim=sweep?.mark??place?.mark??{x:candidate.cx,y:candidate.cy};
+  const movingAtOne=moving&&candidate.factor===1&&candidate.style==='minimal';
+  const sweep=scenic||movingAtOne?settleSweep(lock,anchor,now):null;
+  let aim=sweep?.mark??place?.mark??{x:candidate.cx,y:candidate.cy};
+  // Bound the visual lag on erratic backgrounds without changing the
+  // tracked point, crop, movement threshold or confirmation criteria.
+  if(movingAtOne){
+    const d=Math.hypot(aim.x-.5,aim.y-.5);
+    if(d>.04){
+      const gain=(.04+.08*(1-Math.exp(-5*(d-.04))))/d;
+      aim={x:.5+(aim.x-.5)*gain,y:.5+(aim.y-.5)*gain};
+    }
+  }
   let dot=previous?.dot&&distance(previous.dot,aim)<.012?previous.dot:aim;
   if(anchor?.arranged&&previous?.dot&&dot===aim&&!aligned){
     const k=1-Math.exp(-Math.max(0,now-lock.at)/205);
@@ -208,18 +240,22 @@ export function lockScene(old,input,frame,now){
   }
   const holding=!!(scenic&&since!=null&&!aligned);
   if(holding||scenic&&aligned||place?.centered)dot={x:.5,y:.5};
-  const plan={...candidate,aligned,leveling,dot,scenic,holding,shaking:!!sweep?.active,centered:!!place?.centered};
+  const plan={...candidate,aligned,leveling,dot,scenic,holding,edge,shaking:!!sweep?.active,centered:!!place?.centered};
   const reference=match&&anchor===match&&lock?.reference&&distance(lock.reference.point,match)<.04?
     lock.reference:anchor&&!anchor.pinned?{point:anchor,frame}:null;
   const checkPoint=scenic&&aligned?lock?.checkPoint??{x:anchor.x,y:anchor.y}:null;
-  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,placement:place,sweep,checkPoint,line:horizon,lineAt:measured?now:lock?.lineAt,since};
+  return {at:now,anchor:p,measured:anchor,reference,seen,look,frame,plan,placement:place,sweep,edgeSince,checkPoint,line:horizon,lineAt:measured?now:lock?.lineAt,since};
 }
 
 // A model can settle faster than the blue dot on screen. Only postpone
 // confirmation here. Never infer alignment from an animated marker.
-export function visiblePlan(plan,painted,width,height,now,lastTableAt){
+export function visiblePlan(plan,painted,width,height,now,lastTableAt,awaitingSubject=false){
   if(plan.scenic&&now-lastTableAt<850)
     return {...plan,aligned:false,holding:false,shaking:false};
+  // The initial background can settle just before the first object or
+  // group arrives. Keep the point in view throughout that hand-off.
+  if(plan.scenic&&plan.aligned&&awaitingSubject)
+    return {...plan,aligned:false,holding:true,dot:{x:.5,y:.5}};
   if(!plan.aligned||!painted||now-(painted.activeAt??painted.at)>1600)return plan;
   const gap=Math.hypot((painted.x-.5)*width,(painted.y-.5)*height);
   return gap>11?{...plan,aligned:false,holding:true,dot:{x:.5,y:.5}}:plan;
@@ -233,7 +269,8 @@ export function steadySight(last,aim,now){
   if(!last||now-last.at>350)return {...aim,at:now};
   const t=Math.min(100,Math.max(0,now-last.at));
   const smooth=(a,b,tau)=>Math.abs(a-b)<.001?a:mix(a,b,1-Math.exp(-t/tau));
-  const lag=aim.backdrop||aim.fixed&&!aim.scenic?54:115;
+  const returning=aim.fixed&&Math.hypot(aim.x-.5,aim.y-.5)+.01<Math.hypot(last.x-.5,last.y-.5);
+  const lag=returning?46:aim.backdrop||aim.fixed&&!aim.scenic?54:115;
   const ux=smooth(last.x,aim.x,lag)-last.x,uy=smooth(last.y,aim.y,lag)-last.y;
   const speed=Math.min(1,.00034*t/(Math.hypot(ux,uy)||1));
   // Brake a reversal in the displayed scenic marker. A one-frame outlier
@@ -244,7 +281,7 @@ export function steadySight(last,aim,now){
   if(aim.scenic&&Math.hypot(ux,uy)>0){
     if(heading&&ux*heading.x+uy*heading.y<0){
       turn=last.turn??now;
-      if(now-turn<190)step=0;
+      if(now-turn<(returning?65:190))step=0;
       else restart=now;
     }
     // Ease back into motion instead of restarting at maximum speed.
@@ -283,6 +320,20 @@ export function resumeSight(last,aim,now){
   const easing=restart!=null&&now-restart<110;
   const dt=Math.min(40,now-last.at);
   const next=steadySight({...last,at:now-dt*(easing?.42:1)},aim,now);
+  if(aim.fixed){
+    // At irregular refresh rates a long frame followed by a few quick
+    // frames can spend too much travel in one glance. Budget the path
+    // actually drawn, including the first frame after a brief pause.
+    const trail=(last.trail??[]).filter(s=>now-s.at<120);
+    const remaining=Math.max(0,.048-trail.reduce((total,s)=>total+s.step,0));
+    const step=Math.hypot(next.x-last.x,next.y-last.y);
+    if(step>remaining){
+      next.x=mix(last.x,next.x,remaining/step);
+      next.y=mix(last.y,next.y,remaining/step);
+    }
+    if(step&&remaining)trail.push({at:now,step:Math.min(step,remaining)});
+    next.trail=trail;
+  }
   if(easing)next.resumed=restart;
   return next;
 }

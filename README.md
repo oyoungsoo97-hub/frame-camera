@@ -1,8 +1,8 @@
 # FRAME Camera
 
-**Web v30** hält den weißen Kreis in der Mitte, wenn du Menschen, Landschaften oder Gegenstände anvisierst. Schwenke das Handy, bis der blaue Punkt im Kreis liegt. Achte vor dem Auslösen noch auf Hinweise zum Abstand oder zu abgeschnittenen Bildrändern. [Testverfahren und Grenzen](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
+**Web v31** gleicht Schwankungen beim Gehen für jede Richtung einzeln aus. Bei wenig Licht kann FRAME ein nahes Gesicht auf einer aufgehellten Analysekopie erkennen. Das Original bleibt unverändert. Achte auf den Lichthinweis, auch wenn der Punkt im Kreis liegt. [Testverfahren und Grenzen](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
 
-**[Web v30 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · [QR-Code fürs iPhone](docs/FRAME-v30-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v31 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=31)** · [QR-Code fürs iPhone](docs/FRAME-v31-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -10,7 +10,7 @@
 
 FRAME wählt das Motiv automatisch aus. Bei Landschaften folgt die Kamera Bereichen mit auffälligen Farben, Kontrasten und Strukturen. Bei einer einzelnen Person in der Ferne kann FRAME schon den Bildausschnitt empfehlen, bevor sich die Haltung beurteilen lässt. Tippe auf das gewünschte Motiv, um die Auswahl zu ändern.
 
-**[FRAME Web v30 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v31 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=31)** · Native Testversion 2.2.0 (20200)
 
 **Landschaft aufnehmen** · Bring den blauen Punkt in den weißen Kreis in der Bildmitte. Der Bildausschnitt bleibt während des Schwenks auf dasselbe Motiv ausgerichtet. Sobald das Häkchen erscheint, kannst du den vorgeschlagenen Zoom übernehmen. Tippe auf ein anderes Motiv, um neu zu beginnen.
 
@@ -55,7 +55,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v30 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v31 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

@@ -21,6 +21,7 @@ export const messages = {
   "Check the spacing between items.":{"de":"Abstände zwischen den Motiven prüfen.","ko":"물건 사이 간격을 확인해 보세요."},
   "Framing compared":{"de":"Bildausschnitt verglichen","ko":"구도 비교 반영"},
   "Check the edges of this shot.":{"de":"Bildränder dieser Aufnahme prüfen.","ko":"사진 가장자리에 잘린 부분이 있는지 확인하세요."},
+  "Steady the phone and match the dot.":{"de":"Handy ruhig halten und den Punkt in den Kreis bringen.","ko":"폰을 안정시키고 점을 원에 맞추세요."},
   "Low light. Move the dot into the ring.":{"de":"Wenig Licht. Punkt in den Kreis bewegen.","ko":"빛이 부족해요. 점을 원에 맞추세요."},
   "Group":{"de":"Gruppe","ko":"여러 사람"},
   "Move the dot into the ring.":{"de":"Punkt in den Kreis bewegen.","ko":"점을 원에 맞추세요."},

@@ -90,6 +90,14 @@ FRAME_FOLLOW=1 node scripts/qa/virtual-framing/live.mjs artifacts/feedback webki
 node scripts/qa/virtual-framing/score-follow.mjs artifacts/feedback/chromium artifacts/feedback/webkit
 ```
 
+Repeat with another build in a new directory using the same footage and manifest. To compare, run the following command. It reads both engines' raw logs and rejects missing or mismatched cases, duplicate IDs, and simulated zoom. Keep the source footage fixed. Matching IDs alone cannot detect a change of footage.
+
+```sh
+node scripts/qa/virtual-framing/compare-follow.mjs artifacts/baseline artifacts/feedback
+```
+
+`commonAfter` counts successes after visible steering in both builds' shared set of steered runs (`commonMoved`). `gained` and `lost` compare the one-second threshold across **all** matched runs, including centred starts.
+
 The simulated camera starts with a 68% window into the moving source. It adds a 0.4% oscillation in both axes. From 800 ms on, every 100 ms it pans along the displayed ring-to-dot vector by 29% of its length, capped at 2% of the finder per step. It stops inside 0.021 normalised units. Travel is bounded to ±22% per axis to avoid using unseen pixels. The simulation cannot stop the movement of the original camera or subject. Model boxes, plan coordinates and annotations never drive the pan. An optional separate pass with `FRAME_FOLLOW_DEPTH=1` also follows Korean hold and distance cues by changing the source window from 56% to 97%. This approximates a change in field of view, without parallax or actual depth. Keep those results separate.
 
 The viewport is 393 × 852 CSS pixels and the 3:4 finder is 393 × 524. Score what is rendered, with one camera request, zero pointer-down events and a moving feed. Count an observation only with visible text and the expected people or non-people mode. This distinction cannot establish subject identity. A dot centre within the 11 CSS pixel ring radius or a visible matching alignment confirmation counts toward `steadyMs`. `insideMs` counts only dot-in-ring observations. `checkMs` counts confirmation only. A matching dot can still require an edge, light, distance or pose correction. No score enables the shutter.

@@ -1,8 +1,8 @@
-import {faceOnly,portraitWindow} from './framing.js?v=30';
+import {faceOnly,portraitWindow} from './framing.js?v=31';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=30';
-import {personVisible,recommendPose} from './live-coach.js?v=30';
-import {canAutoShoot} from './photo-analysis.js?v=30';
+import {clamp,relaxedPocket} from './coach.js?v=31';
+import {personVisible,recommendPose} from './live-coach.js?v=31';
+import {canAutoShoot} from './photo-analysis.js?v=31';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -134,6 +134,40 @@ export function sight(cue,fixed=false){
   return {x,y,tx:clamp(x+shift.x,.055,.945),ty:clamp(y+shift.y,.19,.725)};
 }
 
+// A close face can fill the image even when a pose model has mistaken
+// glasses or a collar for shoulders. This is a framing observation only.
+export function shadedFace(points,at,aspect){
+  if(!points?.length||!(aspect>0))return null;
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const left=Math.min(...xs),top=Math.min(...ys);
+  const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
+  if(!(w>.13&&h>.115&&w<1.1&&h<1.1&&w*aspect/h>.38&&w*aspect/h<1.35))return null;
+  const x=left+w/2,y=top+h/2;
+  if(!(x>.04&&x<.96&&y>.04&&y<.96))return null;
+  return {x,y,h,w,at};
+}
+export function shadedPortrait(face,now,lighting){
+  if(!face||now<face.at||now-face.at>370)return null;
+  // For a large head, pan to the nearest comfortable framing, not the
+  // exact nose position. Leave less freedom when an edge is at risk.
+  const nearest=(error,space)=>Math.sign(error)*Math.max(0,Math.abs(error)-space);
+  const dx=nearest(.5-face.x,clamp(Math.min(face.w*.09,.42-face.w/2),0,.046));
+  const dy=nearest(clamp(.17+face.h*.5,.34,.49)-face.y,clamp(Math.min(face.h*.06,.40-face.h/2),0,.032));
+  return {detected:true,portraitOnly:true,kind:'light',ready:false,metrics:[],adjustments:null,
+    metric:null,arrow:'☀',center:face.x,bodyCenter:face.y,offsets:{x:dx,y:dy},
+    instruction:lighting,detail:'Adjust the light, then check the composition.'};
+}
+
+// Fast movement of the whole subject needs less temporal smoothing than
+// a shaking wrist or a single bad landmark. No extrapolation across gaps.
+export function bodyResponse(before,next){
+  if(![0,11,12].every(i=>(before?.[i]?.visibility??0)>.65&&(next?.[i]?.visibility??0)>.65))return .45;
+  const steps=[0,11,12].map(i=>[next[i].x-before[i].x,next[i].y-before[i].y]);
+  const [x,y]=steps[0],d=Math.hypot(x,y);
+  if(!(d>.032&&d<.33)||steps.some(([u,v])=>!(Math.hypot(u-x,v-y)<d*.68)))return .45;
+  return Math.min(.9,.45+4.5*(d-.032));
+}
+
 // Keep the framing cue through a change to lighting, pose or distance
 // advice. A centred reticle alone must never authorize the shutter.
 export function portraitSight(cue,previous){
@@ -142,7 +176,11 @@ export function portraitSight(cue,previous){
   const dy=cue.offsets?.y??cue.adjustments?.vertical?.delta;
   if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
   const near=previous?.centered ? .059 : .041;
-  const centered=Math.hypot(dx,dy)<=near;
-  return {x:centered ? .5 : clamp(.5-dx,.065,.935),y:centered ? .5 : clamp(.5-dy,.09,.91),
+  const error=Math.hypot(dx,dy),centered=error<=near;
+  // The target can cross the finder faster than the marker can animate.
+  // Bound the trip back to the ring while preserving the measured direction
+  // and a visible gap for every correction outside the original tolerance.
+  const gain=centered?0:(.041+.078*(1-Math.exp(-5*(error-.041))))/error;
+  return {x:.5-dx*gain,y:.5-dy*gain,
     tx:.5,ty:.5,fixed:true,centered};
 }

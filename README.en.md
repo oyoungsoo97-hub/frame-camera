@@ -1,8 +1,8 @@
 # FRAME Camera
 
-**Web v30** keeps the white ring in the middle as you frame people, scenery and objects. Turn the phone to bring the blue dot into the ring. Check the next cue for distance or clipped edges before taking the shot. [Test method and limits](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
+**Web v31** separates walking bounce from a deliberate pan. In low light, FRAME can locate a nearby face on a brighter analysis copy. Your original stays untouched. Follow the lighting cue even if the dot meets the ring. [Test method and limits](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
 
-**[Web v30 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · [iPhone QR code](docs/FRAME-v30-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v31 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=31)** · [iPhone QR code](docs/FRAME-v31-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -10,7 +10,7 @@
 
 The camera picks a subject automatically. It follows areas of contrast, colour and texture in scenery. A single distant person can receive framing guidance before joints are clear enough for pose advice. Tap to override the selection at any time.
 
-**[Open FRAME web v30](https://oyoungsoo97-hub.github.io/frame-camera/?v=30)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v31](https://oyoungsoo97-hub.github.io/frame-camera/?v=31)** · Native 2.2.0 (20200) release candidate
 
 **Frame a landscape** · Move the blue dot into the white ring in the middle. FRAME keeps the same composition as you pan. When the check appears, tap the suggested zoom if you want it. Tap a different subject to start over.
 
@@ -55,7 +55,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v30 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v31 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 

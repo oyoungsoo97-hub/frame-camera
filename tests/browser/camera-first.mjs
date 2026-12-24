@@ -70,7 +70,24 @@ await live.addInitScript(()=>{
  };
 });
 page=await live.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
-await scenario('Camera auto-starts without a Start tap',async()=>{await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');expect(await page.evaluate(()=>window.__cameraRequests)===1,'Wrong request count');});
+await scenario('Camera auto-starts without a Start tap',async()=>{
+ try{
+  await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');
+  expect(await page.evaluate(()=>window.__cameraRequests)===1,'Wrong request count');
+ }catch(error){
+  // Distinguish an inactive canvas track from a startup or playback error.
+  // Report state only, never camera pixels, labels or device identifiers.
+  console.log('Camera startup',await page.evaluate(()=>{
+   const video=document.querySelector('#video');
+   return {mode:document.body.dataset.cameraMode,visibility:document.visibilityState,
+    requests:window.__cameraRequests,streams:window.__testStreams.length,
+    tracks:window.__testStreams.flatMap(s=>s.getVideoTracks().map(t=>[t.readyState,t.muted])),
+    attached:!!video?.srcObject,ready:video?.readyState,paused:video?.paused,time:video?.currentTime,
+    error:!!document.querySelector('#cameraStatus.error')};
+  }));
+  throw error;
+ }
+});
 await scenario('Actual pose inference and automatic composition run continuously',async()=>{await tracked(page);await page.waitForFunction(()=>document.querySelector('#liveSceneLabel').textContent==='Person + background',null,{timeout:60000});await page.waitForTimeout(1800);const data=await page.locator('#viewfinder').evaluate(e=>({...e.dataset}));expect(isWebKit||data.trackingMode==='worker','Chrome worker did not run');expect(!await page.locator('#previewMode').isVisible(),'Live mistaken for demo');console.log('PERF: simulated video, desktop only',data);await page.screenshot({path:out+'/03-live-coach-en.png'});});
 // Keep both directions of the transition on the same live stream, before
 // any secondary calibration page can background the camera on WebKit.
