@@ -217,7 +217,25 @@ try{
   const ring=await loc('[data-aim=center]').boundingBox();
   assert.ok(Math.abs((ring.x+ring.width/2)-(frame.x+frame.width/2))<1);
   assert.ok(Math.abs((ring.y+ring.height/2)-(frame.y+frame.height/2))<1);
-  assert.match(await loc('#tipTitle').innerText(),/파란 점/);
+  // The skyline may have reached the directional phase before the host
+  // gets a turn. Sample related fields together so a live update cannot
+  // mix the title from one frame with the arrow from the next.
+  const skylineCue=await page.evaluate(()=>({
+    title:document.querySelector('#tipTitle').innerText.trim(),
+    arrow:document.querySelector('#tipIcon').textContent.trim(),
+    detail:document.querySelector('#tipDetail').textContent.trim(),
+    phase:document.querySelector('#viewfinder').dataset.phase
+  }));
+  const matchDot='파란 점을 가운데 원에 맞추세요.';
+  const directions=new Map([
+    ['카메라를 왼쪽으로 돌리세요.','←'],['카메라를 오른쪽으로 돌리세요.','→'],
+    ['카메라를 위로 기울이세요.','↑'],['카메라를 아래로 기울이세요.','↓']
+  ]);
+  assert.equal(skylineCue.phase,'aim');
+  if(directions.has(skylineCue.title)){
+    assert.equal(skylineCue.arrow,directions.get(skylineCue.title));
+    assert.equal(skylineCue.detail,matchDot);
+  }else assert.equal(skylineCue.title,matchDot);
   const title=await loc('#finderTip').boundingBox(),zoom=await loc('#compositionChip').boundingBox();
   assert.ok(title.y+title.height<ring.y&&zoom.y>ring.y+ring.height);
   assert.equal(await loc('#compositionChip').getAttribute('data-apply'),'false');
