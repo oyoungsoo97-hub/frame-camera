@@ -1,6 +1,6 @@
 // Display coordinates throughout: already cropped to the finder and mirrored.
 // No category, subject position or horizon is treated as a distance measurement.
-import {clamp} from './coach.js?v=32';
+import {clamp} from './coach.js?v=33';
 export const looks=['auto','classic','cinematic','travel','minimal','editorial'];
 export const lookNames=['Auto','Classic','Cinematic','Travel','Minimal','Editorial'];
 export const lookReasons={
@@ -17,11 +17,11 @@ const types={
   'Food & drink':['cup','bowl','bottle','wine glass','pizza','apple','banana','orange','broccoli','carrot','sandwich','hot dog','donut','cake'],
   'Object':['vase','backpack','bench','potted plant','sports ball','umbrella','suitcase','surfboard','skateboard','clock','book','chair','kite','teddy bear']
 };
-export function objectsInFrame(detections,minimum=.48){
+export function objectsInFrame(detections,minimum=.48,includeScreens=false){
   const found=[];
   for(const d of detections??[]){
     const c=d.categories?.[0],b=d.boundingBox;
-    const type=Object.keys(types).find(k=>types[k].includes(c?.categoryName));
+    const type=includeScreens&&c?.categoryName==='tv'?'Object':Object.keys(types).find(k=>types[k].includes(c?.categoryName));
     if(!b||!type||!(c.score>=minimum)||!(d.sw>0&&d.sh>0))continue;
     const x=clamp(b.originX/d.sw),y=clamp(b.originY/d.sh);
     const w=clamp((b.originX+b.width)/d.sw)-x,h=clamp((b.originY+b.height)/d.sh)-y;

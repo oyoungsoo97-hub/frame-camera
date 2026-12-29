@@ -1,9 +1,9 @@
-import {faceOnly,portraitWindow} from './framing.js?v=32';
-import {poseWithRoom} from './view-plan.js?v=32';
+import {faceOnly,portraitWindow} from './framing.js?v=33';
+import {poseWithRoom} from './view-plan.js?v=33';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=32';
-import {personVisible,recommendPose} from './live-coach.js?v=32';
-import {canAutoShoot} from './photo-analysis.js?v=32';
+import {clamp,relaxedPocket} from './coach.js?v=33';
+import {personVisible,recommendPose} from './live-coach.js?v=33';
+import {canAutoShoot} from './photo-analysis.js?v=33';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -182,6 +182,8 @@ export function portraitSight(cue,previous){
   // Bound the trip back to the ring while preserving the measured direction
   // and a visible gap for every correction outside the original tolerance.
   const gain=centered?0:(.041+.078*(1-Math.exp(-5*(error-.041))))/error;
-  return {x:.5-dx*gain,y:.5-dy*gain,
+  const x=.5-dx*gain,y=.5-dy*gain;
+  if(!centered&&previous?.fixed&&!previous.centered&&Math.hypot(previous.x-x,previous.y-y)<.014)return previous;
+  return {x,y,
     tx:.5,ty:.5,fixed:true,centered};
 }

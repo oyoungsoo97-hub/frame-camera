@@ -1,5 +1,14 @@
 /* Reviewed source messages: Deutsch, English, 한국어. */
 export const messages = {
+  "Main subject":{"de":"Hauptmotiv","ko":"주 피사체"},
+  "Composition":{"de":"Bildaufbau","ko":"구도"},
+  "Pan left.":{"de":"Nach links schwenken.","ko":"카메라를 왼쪽으로 돌리세요."},
+  "Pan right.":{"de":"Nach rechts schwenken.","ko":"카메라를 오른쪽으로 돌리세요."},
+  "Aim higher.":{"de":"Kamera nach oben neigen.","ko":"카메라를 위로 기울이세요."},
+  "Aim lower.":{"de":"Kamera nach unten neigen.","ko":"카메라를 아래로 기울이세요."},
+  "Position set. Step back for room.":{"de":"Position passt. Etwas zurückgehen.","ko":"위치 맞음 · 조금 물러나세요."},
+  "Position set. Check the edges.":{"de":"Position passt. Bildränder prüfen.","ko":"위치 맞음 · 가장자리를 확인하세요."},
+  "Position set. Hold steady.":{"de":"Position passt. Ruhig halten.","ko":"위치 맞음 · 잠시 유지하세요."},
   "Compare the details before you choose.":{"de":"Vergleiche die Details vor der Auswahl.","ko":"세 장의 디테일을 비교해 보세요."},
   "Undo my pick":{"de":"Meine Wahl aufheben","ko":"대표 사진 선택 취소"},
   "More of the group appears ready.":{"de":"Mehr Personen scheinen bereit zu sein.","ko":"함께 찍은 사람들의 눈이 더 잘 보여요."},

@@ -1,9 +1,10 @@
 // Coordinates are fractions of the actual finder. Track props locally between
 // detector results, never assume a physical distance, gaze or phone attitude.
-import {objectsInFrame,trackPoint} from './scene-plan.js?v=32';
-import {clamp} from './coach.js?v=32';
-import {faceOnly} from './framing.js?v=32';
-import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=32';
+import {objectsInFrame,trackPoint} from './scene-plan.js?v=33';
+import {clamp} from './coach.js?v=33';
+import {chooseSubject,foodEvidence,setEvidence} from './shot-goal.js?v=33';
+import {faceOnly} from './framing.js?v=33';
+import {distinctRegions,trackShape,uncovered,separateDetail} from './subject-regions.js?v=33';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const props=new Set(['book','clock','potted plant','vase','backpack','teddy bear','sports ball','suitcase']);
 const food=o=>o.type==='Food & drink';
@@ -129,13 +130,14 @@ export function updateTable(last,frame,now,detections){
   const cut=last&&frame!==last.frame&&changed(last.frame,frame);
   if(cut)last=null;
   const old=last?.items??[];
-  let items=old,tableAt=last?.tableAt??-Infinity,nearAt=last?.nearAt??-Infinity;
+  let items=old,primary=last?.primary,tableAt=last?.tableAt??-Infinity,nearAt=last?.nearAt??-Infinity;
   let surfaceAt=last?.surfaceAt??-Infinity,deskAt=last?.deskAt??-Infinity;
   if(detections){
     const large=detections.some(d=>d.categories?.[0]?.categoryName==='person'&&d.categories[0].score>=.48&&
       d.boundingBox?.height>d.sh*.52&&d.boundingBox.width>d.sw*.38&&d.boundingBox.originY+d.boundingBox.height>d.sh*.94);
     if(large)nearAt=now;
     if(detections.some(d=>d.categories?.[0]?.categoryName==='dining table'&&d.categories[0].score>=.32))surfaceAt=now;
+    primary=chooseSubject(primary,objectsInFrame(detections,.30,true),now,now-surfaceAt<1250);
     // A weak box covering almost the whole desk is scene context, not a
     // usable subject centre. Measure separate patches inside the view.
     const flat=o=>o.score<.54&&size(o)>.64&&['book','suitcase','laptop','keyboard','cell phone'].includes(o.label);
@@ -157,6 +159,11 @@ export function updateTable(last,frame,now,detections){
     }
   }else if(last&&last.frame!==frame){
     items=followProps(old,last.frame,frame,now);
+    if(primary){
+      const tracked=items.find(o=>o.label===primary.label&&distance(o,primary)<.13&&o.seen===primary.seen);
+      const moved=tracked??followProps([primary],last.frame,frame,now)[0];
+      primary=moved?{...primary,x:moved.x,y:moved.y,lost:moved.lost}:null;
+    }
     if(!items.length)tableAt=-Infinity;
   }
   const reliable=items.filter(o=>!o.lost&&(o.score>=.48||o.hits>=2&&o.score>=.30));
@@ -165,7 +172,7 @@ export function updateTable(last,frame,now,detections){
   const spread=now-surfaceAt<1250&&items.some(food);
   const supported=spread||items.some(o=>o.score>=.32||o.hits>=2);
   const propAt=supported?now:last?.propAt??-Infinity;
-  const cueAt=items.some(food)?now:last?.cueAt??-Infinity;
+  const cueAt=foodEvidence(items,now-surfaceAt<1250)?now:last?.cueAt??-Infinity;
   // When the label changes (cup/bowl), use the image to protect a second
   // distinct shape. A shape cannot authorize zoom or claim a class name.
   const desk=deskContext(deskAt,now);
@@ -271,10 +278,18 @@ export function updateTable(last,frame,now,detections){
   const confirmed=measured.some(o=>o.score>=.48||o.hits>=2)||measured.length>=2||
     (regions.length||supported||desk)&&context&&reliable.length>=2;
   const target=confirmed?arrangement(reliable,now-tableAt<1450):null;
-  if(target&&now-cueAt<1200){target.type='Table setting';target.meal=true;}
+  const setAt=target&&setEvidence(items,now-surfaceAt<1250)?now:last?.setAt??-Infinity;
+  // Re-evaluate the layout as a whole after a cut. Within one shot, losing
+  // an item at the edge for a single inference must not pull the aim away.
+  const keepSet=target&&(now-setAt<2100||food(primary??{})&&now-cueAt<1200);
+  if(keepSet)primary=null;
+  if(target){
+    target.meal=now-cueAt<1200&&!primary?.confirmed;
+    target.type=target.meal?'Table setting':'Objects together';
+  }
   const light=target?inspectSurface(frame,reliable)?.warning:null;
-  const warningAt=light!==last?.light?now:last.warningAt;
-  return {items,frame,tableAt,target,light,warningAt,warning:light&&now-warningAt>=500?light:null,regions,propAt,cueAt,nearAt,surfaceAt,deskAt};
+  const warningAt=!last||light!==last.light?now:last.warningAt;
+  return {items,frame,primary,setAt,tableAt,target,light,warningAt,warning:light&&now-warningAt>=500?light:null,regions,propAt,cueAt,nearAt,surfaceAt,deskAt};
 }
 
 export function tableCue(subject,warning){

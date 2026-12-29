@@ -1,6 +1,6 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=32';
+import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=33';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 const backdrop=p=>p?.region&&!p.pinned&&!p.arranged&&!p.featured&&
@@ -26,7 +26,7 @@ function boundBackground(p){
 }
 function trackAnchor(old,frame,proposal){
   const before=old?.anchor;
-  if(proposal?.arranged||before?.arranged||proposal?.featured)return null;
+  if(proposal?.arranged||before?.arranged||proposal?.featured||before?.primary)return null;
   if(!before||!frame||!old.frame||proposal?.pinned)return null;
   if(proposal?.type==='Group'||before.type==='Group')return null;
   if(proposal?.type==='Distant person'&&before.type!==proposal.type)return null;
@@ -129,7 +129,7 @@ export function lockScene(old,input,frame,now){
     (point.type==='Vehicle'||point.type==='Animal');
   // Car roofs, rails and fences often compete with a moving foreground
   // for the horizon. Keep guidance on the moving subject in auto mode.
-  const line=point?.arranged||moving?null:scene?.horizon;
+  const line=point?.arranged||point?.primary||moving?null:scene?.horizon;
   const expired=old?.anchor&&!point?.pinned&&now-old.seen>1100;
   const following=!expired&&look==='auto'&&backdrop(old?.anchor)&&
     (!point||backdrop(point))&&old.plan?.factor===1;
@@ -186,7 +186,9 @@ export function lockScene(old,input,frame,now){
   if(previous&&!broad&&!anchor?.pinned&&Math.hypot(candidate.dx-previous.dx,candidate.dy-previous.dy)>.095)
     return {...idle,pending:pendingTarget(null,anchor,line,now)};
   const angle=Math.abs(horizon?.angle??0);
-  const leveling=angle>(previous?.leveling?1.05:2.2);
+  const tilted=angle>(previous?.leveling?1.05:2.2);
+  const leveling=tilted&&(!anchor||look!=='auto'||anchor.pinned||
+    Math.hypot(candidate.dx,candidate.dy)<(previous?.leveling?.069:.042)*candidate.span);
   const scenic=look==='auto'&&backdrop(p)&&candidate.factor===1&&candidate.style==='classic';
   const error=scenic?Math.hypot(anchor.x-.5,anchor.y-.5):
     Math.max(Math.abs(candidate.dx),Math.abs(candidate.dy))/candidate.span;
@@ -205,7 +207,7 @@ export function lockScene(old,input,frame,now){
   const fresh=(!horizon||!!measured)&&(!anchor||(observed||context&&candidate.factor<=1.01)&&distance(anchor,p)<.025*candidate.span);
   // A wide, unzoomed view has a small capture zone around the ring. Confirm
   // against the moving image, never against a dot animating across center.
-  const inRange=settled&&eligible&&!leveling&&fresh;
+  const inRange=settled&&eligible&&!tilted&&fresh;
   const departed=scenic&&lock?.checkPoint&&distance(anchor,lock.checkPoint)>.08;
   const continuous=!scenic||!!(lock&&!departed&&now-lock.at<450&&
     (motion||observed&&distance(anchor,lock.measured)<.012));

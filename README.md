@@ -1,11 +1,14 @@
 # FRAME Camera
 
+**Web v33 · Ruhigere Kameraführung**
+Die feinen Ecken zeigen das Hauptmotiv. Folge jeweils einer Richtungsangabe. Vier kurze Striche am Kreis zeigen, dass die Position passt. Prüfe noch die Bildränder. Das Häkchen bestätigt den Bildaufbau. [Funktionsweise und Tests auf Koreanisch](docs/FRAME-v33.ko.md)
+
 **Web v32 · Dein Bild aus der Serie**
 Vergleiche nach der Aufnahme alle drei Bilder. FRAME erklärt seinen Vorschlag. Tippe auf ein anderes Foto und dann auf **Als Titelbild wählen**. Mit **Meine Wahl aufheben** stellst du den Vorschlag wieder her. [Details und Tests auf Koreanisch](docs/FRAME-v32.ko.md)
 
 **Web v31** gleicht Schwankungen beim Gehen für jede Richtung einzeln aus. Bei wenig Licht kann FRAME ein nahes Gesicht auf einer aufgehellten Analysekopie erkennen. Das Original bleibt unverändert. Achte auf den Lichthinweis, auch wenn der Punkt im Kreis liegt. [Testverfahren und Grenzen](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
 
-**[Web v32 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=32)** · [QR-Code fürs iPhone](docs/FRAME-v32-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v33 · Live-Auto-Guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=33)** · [QR-Code fürs iPhone](docs/FRAME-v33-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -13,7 +16,7 @@ Vergleiche nach der Aufnahme alle drei Bilder. FRAME erklärt seinen Vorschlag. 
 
 FRAME wählt das Motiv automatisch aus. Bei Landschaften folgt die Kamera Bereichen mit auffälligen Farben, Kontrasten und Strukturen. Bei einer einzelnen Person in der Ferne kann FRAME schon den Bildausschnitt empfehlen, bevor sich die Haltung beurteilen lässt. Tippe auf das gewünschte Motiv, um die Auswahl zu ändern.
 
-**[FRAME Web v32 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=32)** · Native Testversion 2.2.0 (20200)
+**[FRAME Web v33 öffnen](https://oyoungsoo97-hub.github.io/frame-camera/?v=33)** · Native Testversion 2.2.0 (20200)
 
 **Landschaft aufnehmen** · Bring den blauen Punkt in den weißen Kreis in der Bildmitte. Der Bildausschnitt bleibt während des Schwenks auf dasselbe Motiv ausgerichtet. Sobald das Häkchen erscheint, kannst du den vorgeschlagenen Zoom übernehmen. Tippe auf ein anderes Motiv, um neu zu beginnen.
 
@@ -58,7 +61,7 @@ Für v16 wurden 138 Logiktests und je 71 Szenarien in Chromium und WebKit lokal 
 
 [Kameravergleich](docs/CAMERA-LANDSCAPE.ko.md) · [Filmrecherche](docs/FILM-RESEARCH.ko.md) · [Verlauf](CHANGELOG.md) · [Bestehende Web-App](https://oyoungsoo97-hub.github.io/frame-camera/) · [Frühere Pakete für 2.1](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v32 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
+Web v33 behält das Galerieformat von v16. Bereits heruntergeladene App-Pakete bleiben unverändert.
 
 ## Was enthalten ist
 

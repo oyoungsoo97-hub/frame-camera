@@ -8,6 +8,23 @@ import {transitions} from './score-video.mjs';
 
 const pair=r=>!!(r.dot&&r.ring);
 const offset=p=>Math.hypot(p[0]-.5,p[1]-.5);
+// Measure small movements as well as large jumps. A missing marker breaks
+// the series. Never bridge a check, a camera interruption or a hidden cue.
+export function dotMotion(rows,width=393,height=524){
+  const pixels=(a,b)=>Math.hypot((a[0]-b[0])*width,(a[1]-b[1])*height);
+  let pairs=0,steps=0,exits=0,pathPx=0,durationMs=0,last=null;
+  for(const row of rows){
+    if(!row.shown||!pair(row)){last=null;continue;}
+    pairs++;
+    const dt=last&&row.t-last.t;
+    if(dt>0&&dt<=200){
+      steps++;durationMs+=dt;pathPx+=pixels(row.dot,last.dot);
+      if(pixels(last.dot,last.ring)<=11&&pixels(row.dot,row.ring)>11)exits++;
+    }
+    last=row;
+  }
+  return {pairs,steps,exits,pathPx,durationMs};
+}
 export function scoreFollow(d){
   const rows=d.readings;
   assert.ok(d.follow&&d.calls===1&&d.taps===0&&rows.length>=35,d.id+' input');
@@ -69,7 +86,7 @@ export function scoreFollow(d){
     best=Math.max(best,run);readyBest=Math.max(readyBest,ready);previous=r;
   }
   const fast=transitions(d.detail),normal=transitions(rows);
-  return {id:d.id,name:d.name,n:rows.length,valid,wrong,limit,moved,best,readyBest,reach,first,
+  return {id:d.id,name:d.name,n:rows.length,valid,wrong,limit,moved,best,readyBest,reach,first,motion:dotMotion(rows),
     paired,insideCount,insideMs,steadyMs,checkMs,steered,afterMs,
     normalJumps:normal.jumps,normalReturns:normal.relocations,
     maxOffset:off,ringDrift:Math.max(center,...d.detail.filter(pair).map(r=>offset(r.ring))),

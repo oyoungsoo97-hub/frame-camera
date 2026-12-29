@@ -81,6 +81,8 @@ The scorer checks a visible cue and the expected category (portrait, distant per
 
 ## Follow the visible guide
 
+The per-clip JSON from `score-follow.mjs` includes `motion` for the 393 × 524 CSS pixel finder. Compare `exits` (crossings from inside the 11 px ring to outside), `pathPx` and `durationMs` together with `pairs` and `steadyMs`. A hidden marker, a check or an interval longer than 200 ms breaks the path. Total travel includes intentional panning. A low value only helps if the guide remains visible and responds to a deliberate change. Use `dotMotion(rows, width, height)` with the actual preview dimensions for a different crop.
+
 Use the continuous video input above with a 3:4 source and a fresh output directory. Compare two built versions with the same unaltered clips. Set `FRAME_LIVE_ROOT` to the build directory. Never include a private screen recording, test film or screenshot in the public bundle.
 
 ```sh
