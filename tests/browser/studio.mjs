@@ -66,11 +66,29 @@ try{
     for(let i=0;i<4;i++)ctx.drawImage(image,image.naturalWidth*.414,image.naturalHeight*.12,size,size,(i%2)*320,Math.floor(i/2)*320,320,320);
     window.testGroup=c;
   });
-  const detected=await page.evaluate(()=>window.testEyes.check(window.testGroup,null,false,true));
+  const detected=await page.evaluate(async()=>{
+    const reading=await window.testEyes.check(window.testGroup,null,false,true);
+    return {...reading,worker:!!window.testEyes.runner};
+  });
   await page.evaluate(()=>window.testEyes.close());
   assert.equal(detected.faces,4);
   assert.equal(detected.open+detected.closed+detected.uncertain,4);
-  pass('Bundled face model analyses all four positions of a repeated local portrait');
+  pass('Bundled face model analyses all four positions of a repeated local portrait ('+(detected.worker?'worker':'document')+')');
+  const recovered=await page.evaluate(async()=>{
+    const {EyeCheck}=await import(new URL('./eye-check.js',location.href).href);
+    const model=new EyeCheck();
+    let attempts=0;
+    model.runner.init=async()=>{};
+    model.runner.detect=async()=>{attempts++;throw Error('Unavailable worker texture');};
+    await model.init();
+    try{
+      const first=await model.check(window.testGroup,null,false,true);
+      const next=await model.check(window.testGroup,null,false,true);
+      return [attempts,first.faces,next.faces,!!model.runner];
+    }finally{model.close();}
+  });
+  assert.deepEqual(recovered,[1,4,4,false]);
+  pass('First worker frame fails, real document inference recovers the same four faces and the next frame');
   await page.goto(url);await click('#gateDemo');await visible('#skeleton line:first-child');
   await page.addScriptTag({path:createRequire(import.meta.url).resolve('axe-core/axe.min.js')});
   assert.equal(await $('#passMode').textContent(),'부탁');await shot('01-camera');

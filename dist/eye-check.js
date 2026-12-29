@@ -46,22 +46,37 @@ export class EyeCheck {
   async init(){
     try{await this.runner.init();}
     catch(error){
-      this.runner.close();
       if(this.closed)throw error;
-      this.runner=null;
-      // WebKit without worker WebGL support: avoid a synchronous GPU shader
-      // compile on the first frame and yield to input before starting WASM.
-      await new Promise(resolve=>setTimeout(resolve,0));
-      if(this.closed)return;
-      const {FilesetResolver,FaceLandmarker}=await import('./vendor/vision_bundle.mjs');
-      const vision=await FilesetResolver.forVisionTasks(new URL('./vendor/wasm',location.href).href);
-      if(this.closed)return;
-      this.model=await FaceLandmarker.createFromOptions(vision,{
-        baseOptions:{modelAssetPath:new URL('./vendor/face_landmarker.task',location.href).href,delegate:'CPU'},
-        runningMode:'IMAGE',numFaces:4,outputFaceBlendshapes:true
-      });
-      if(this.closed)this.close();
+      await this.useDocument();
     }
+  }
+  async useDocument(){
+    this.runner?.close();this.runner=null;
+    // In some WebKit builds worker initialization succeeds, but a bitmap
+    // cannot be sampled until the first call to detect. Load the same weights
+    // once on the document, yielding to the shutter before starting WASM.
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(this.closed)return;
+    const {FilesetResolver,FaceLandmarker}=await import('./vendor/vision_bundle.mjs');
+    const vision=await FilesetResolver.forVisionTasks(new URL('./vendor/wasm',location.href).href);
+    if(this.closed)return;
+    this.model=await FaceLandmarker.createFromOptions(vision,{
+      baseOptions:{modelAssetPath:new URL('./vendor/face_landmarker.task',location.href).href,delegate:'CPU'},
+      runningMode:'IMAGE',numFaces:4,outputFaceBlendshapes:true
+    });
+    if(this.closed)this.close();
+  }
+  async detect(input){
+    if(this.runner){
+      try{return await this.runner.detect(input,performance.now());}
+      catch(error){
+        if(this.closed)return null;
+        await this.useDocument();
+      }
+    }
+    if(this.closed)return null;
+    if(!this.model)throw Error('Face analysis unavailable');
+    return this.model.detect(input);
   }
   async check(canvas,points,locateInShade=false,burst=false){
     if(this.closed||this.pending)return null;
@@ -82,7 +97,7 @@ export class EyeCheck {
         await new Promise(resolve=>setTimeout(resolve,0));
         if(this.closed)return null;
       }
-      const result=this.runner?await this.runner.detect(crop.input,performance.now()):this.model.detect(crop.input);
+      const result=await this.detect(crop.input);
       if(locateInShade)return this.closed?null:result.faceLandmarks?.[0]??null;
       return this.closed?null:measure(result,crop,burst);
     }finally{

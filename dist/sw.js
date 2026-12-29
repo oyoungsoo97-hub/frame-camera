@@ -1,5 +1,5 @@
 // Public, version-scoped resources only. Photos live in a separate IndexedDB.
-// Shell v32 revision 2. Refresh the inline review styles on existing v32 installs.
+// Shell v32 revision 3. Refresh the inline camera and face analysis fallback.
 const scope=self.registration.scope;
 const prefix='frame-shell:'+scope+':';
 const version=32,cacheName=prefix+'v'+version+'-live';

@@ -14,10 +14,11 @@ await ctx.addInitScript(()=>{
   navigator.mediaDevices.getUserMedia=async()=>{
     window.cameraCalls++;
     const c=document.createElement('canvas');c.width=1080;c.height=1440;
-    const surface=window.room?document.createElement('canvas'):c;
+    const staged=!!(window.room||window.sceneProbe);
+    const surface=staged?document.createElement('canvas'):c;
     surface.width=c.width;surface.height=c.height;
-    const g=surface.getContext('2d',{willReadFrequently:!!window.room});
-    const output=window.room&&c.getContext('2d',{willReadFrequently:true});
+    const g=surface.getContext('2d',{willReadFrequently:staged});
+    const output=staged&&c.getContext('2d',{willReadFrequently:true});
     window.frameCanvasFixture=c;
     const skyline=new Image();skyline.src=new URL('__fixture__/skyline.jpg',location.href);await skyline.decode();
     // Pan a 3:4 camera window across the real Stuttgart cityscape.
@@ -33,9 +34,6 @@ await ctx.addInitScript(()=>{
           g.fillRect(Math.round(a*8-x*c.width),Math.round(b*8-y*c.height),w*8,h*8);
         }
         if(x<-.06){g.fillStyle='#787878';g.fillRect(892,900,130,248);}
-        // Submit one complete frame. A playing MediaStream alone does not
-        // imply that the preview contains the new position of the room.
-        output.putImageData(g.getImageData(0,0,c.width,c.height),0,0);
       }else if(window.textScene){
         // A document with repeating short rows and a drifting bright cursor.
         // No real recording or device contents are included in the fixture.
@@ -46,10 +44,13 @@ await ctx.addInitScript(()=>{
         g.fillStyle='#15171a';
         g.fillRect(window.textScene++%2?184:828,594,15,20);
       }else g.drawImage(skyline,window.panX??560,0,1440,1920,0,0,1080,1440);
+      // Submit a complete frame when switching between image and vector
+      // sources. A running WebKit clock is not proof of fresh pixels.
+      if(staged)output.putImageData(g.getImageData(0,0,c.width,c.height),0,0);
     }
     draw();
     const stream=c.captureStream(10);
-    if(window.room){
+    if(staged){
       const track=stream.getVideoTracks()[0];
       window.renderRoom=()=>{draw();track.requestFrame?.();};
     }
@@ -73,6 +74,7 @@ try{
   // Stall every model. The real live guide must still run from pixels.
   const cold=await ctx.newPage();
   await cold.addInitScript(()=>{
+    window.sceneProbe=true;
     window.Worker=class{postMessage(){}terminate(){}};
     window.firstFrameTimes={};
     const o=new MutationObserver(()=>{
@@ -94,7 +96,17 @@ try{
   assert.ok(await cold.locator('#shutter').isEnabled());
   console.log('Mock stream, blocked workers',times);
   pass('First live scenic cue and shutter work even with both models pending');
-  await cold.evaluate(()=>window.textScene=1);
+  const switchScene=async text=>{
+    await cold.evaluate(text=>{window.textScene=+text;window.renderRoom();},text);
+    await cold.waitForFunction(text=>{
+      const video=document.querySelector('video');
+      const c=document.createElement('canvas');c.width=16;c.height=12;
+      const p=c.getContext('2d',{willReadFrequently:true});p.drawImage(video,0,0,16,12);
+      const data=p.getImageData(0,0,16,12).data;
+      return [0,15,176,191].every(i=>Math.abs(data[i*4+1]-186)<8)===text;
+    },text,{timeout:5000});
+  };
+  await switchScene(true);
   await cold.waitForSelector('#viewfinder[data-phase=select]');
   const ambiguous=await cold.evaluate(async()=>{
     const readings=[];
@@ -107,7 +119,7 @@ try{
     return readings;
   });
   for(const sample of ambiguous)assert.deepEqual(sample,['탭해서 피사체 선택',0,true,true]);
-  await cold.evaluate(()=>window.textScene=0);
+  await switchScene(false);
   await cold.waitForSelector('#viewfinder[data-phase=aim] [data-aim=point]');
   assert.equal(await cold.evaluate(()=>window.cameraCalls),1);
   pass('Ambiguous text stays quiet with shutter available, then a clear skyline reacquires automatically');
