@@ -1,5 +1,9 @@
 # FRAME Camera
 
+**Web v34 · Choose the shot. Hand over the phone.**
+
+Tap **Pass**, choose where to stand and tap **Lock this frame**. Your friend matches the background, checks your position and taps the shutter. If someone may have blinked, you can preview another shot in the burst without changing your pick. [Guide and test notes in Korean](docs/FRAME-v34.ko.md)
+
 **Web v33 · A steadier framing guide**
 Look for the thin corners around the main subject. Follow one direction at a time. Four short ticks around the ring mean your position is set. Check the edges before you shoot. A check mark confirms the full composition. [Guide and test notes in Korean](docs/FRAME-v33.ko.md)
 
@@ -8,7 +12,7 @@ Compare three shots and see why FRAME suggested one. Tap another thumbnail and *
 
 **Web v31** separates walking bounce from a deliberate pan. In low light, FRAME can locate a nearby face on a brighter analysis copy. Your original stays untouched. Follow the lighting cue even if the dot meets the ring. [Test method and limits](scripts/qa/virtual-framing/LIVE.md#follow-the-visible-guide)
 
-**[Web v33 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=33)** · [iPhone QR code](docs/FRAME-v33-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
+**[Web v34 · Live auto guide](https://oyoungsoo97-hub.github.io/frame-camera/?v=34)** · [iPhone QR code](docs/FRAME-v34-QR.png) · [oyoungsoo97@gmail.com](mailto:oyoungsoo97@gmail.com)
 
 [Deutsch](README.md) · [English](README.en.md) · [한국어](README.ko.md)
 
@@ -16,7 +20,7 @@ Compare three shots and see why FRAME suggested one. Tap another thumbnail and *
 
 The camera picks a subject automatically. It follows areas of contrast, colour and texture in scenery. A single distant person can receive framing guidance before joints are clear enough for pose advice. Tap to override the selection at any time.
 
-**[Open FRAME web v33](https://oyoungsoo97-hub.github.io/frame-camera/?v=33)** · Native 2.2.0 (20200) release candidate
+**[Open FRAME web v34](https://oyoungsoo97-hub.github.io/frame-camera/?v=34)** · Native 2.2.0 (20200) release candidate
 
 **Frame a landscape** · Move the blue dot into the white ring in the middle. FRAME keeps the same composition as you pan. When the check appears, tap the suggested zoom if you want it. Tap a different subject to start over.
 
@@ -61,7 +65,7 @@ For v16, 138 logic tests and 71 scenarios per headless browser passed locally. E
 
 [Camera research](docs/CAMERA-LANDSCAPE.ko.md) · [Film research](docs/FILM-RESEARCH.ko.md) · [History](CHANGELOG.md) · [Existing web deployment](https://oyoungsoo97-hub.github.io/frame-camera/) · [Historical 2.1 downloads](https://github.com/oyoungsoo97-hub/frame-camera/releases/tag/qa-evidence-44545407442)
 
-Web v33 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
+Web v34 retains the v16 gallery schema. Previously downloaded native packages are unchanged.
 
 ## Included formats
 

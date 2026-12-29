@@ -1,14 +1,15 @@
-import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=33';
-import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=33';
-import {cropRect,clamp} from './coach.js?v=33';
-import {zoomRange} from './camera-lenses.js?v=33';
-import {getLanguage,translateText as t} from './i18n.js?v=33';
-import {personVisible} from './live-coach.js?v=33';
-import {faceOnly,faceAnchor} from './framing.js?v=33';
-import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=33';
-import {trackShape} from './subject-regions.js?v=33';
-import {mainPoint,guideStep,steadyLabel,settleDot,peripheral} from './shot-goal.js?v=33';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=33';
+import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=34';
+import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=34';
+import {cropRect,clamp} from './coach.js?v=34';
+import {zoomRange} from './camera-lenses.js?v=34';
+import {getLanguage,translateText as t} from './i18n.js?v=34';
+import {personVisible} from './live-coach.js?v=34';
+import {faceOnly,faceAnchor} from './framing.js?v=34';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=34';
+import {trackShape} from './subject-regions.js?v=34';
+import {mainPoint,guideStep,steadyLabel,settleDot,peripheral} from './shot-goal.js?v=34';
+import {aimHelp} from './shot-help.js?v=34';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=34';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -23,6 +24,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   let feature,point=null,objects=[],look='auto',plan=null,serial=0,worker=null,active=false,loading=false;
   let locked=null,finalThird=null,lostUntil=0,personCandidate=null;
   let step=null,caption=null,rest=null;
+  let assistance=null;
   let previous,started=0,lastTask=-Infinity,inFlight=false,unavailable=false,timeout;
   let lastFrame=0,heldZoom=false,press=null,baseline=null,missed=0;
   let priorMarkup='',confirmed=[],checked=-Infinity,distantAt=-Infinity;
@@ -48,6 +50,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
   function reset({keepZoom=false,newSource=false}={}){
     state.shadeFace=null;state.shadeRequest=null;
     step=caption=rest=null;
+    assistance=null;
     bounceUntil=edgeUntil=-Infinity;
     cancelAnimationFrame(state.sightFrame);state.liveAim=null;
     group=null;table=advice=null;groupAt=wideUntil=animalAt=-Infinity;
@@ -148,10 +151,17 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     chip.hidden=!visible;
     const subject=plan?.point??point;
     chip.classList.toggle('belowLandmark',subject?.type==='Vertical landmark'&&subject.x>.49&&subject.y<.28);
-    if(!visible){step=caption=null;paint('');return;}
+    if(!visible){step=caption=assistance=null;paint('');return;}
     const live=state.mode==='camera'&&!person;
     const automatic=live&&!pin&&look==='auto'&&plan&&!heldZoom;
     step=automatic&&!plan.changing?guideStep(step,plan,state.liveAim,w,h,lastFrame,state.mirror):null;
+    const drawn=state.liveAim;
+    // While an unconfirmed detection is on hold, the previous target is
+    // still visible. Count only its painted position, not the new proposal.
+    const measured=automatic&&!plan.leveling&&!plan.aligned&&drawn&&state.guide&&
+      lastFrame-(drawn.activeAt??drawn.at)<520&&
+      marks.querySelector('[data-aim=point]')&&!document.hidden&&!document.querySelector('dialog[open]');
+    assistance=measured?aimHelp(assistance,Math.hypot((drawn.x-drawn.tx)*w,(drawn.y-drawn.ty)*h),lastFrame,rest?.kind):null;
     const title=subject?.primary?'Main subject':subject?.arranged&&!subject.uncertain?subject.type:
       subject?.arranged||automatic&&plan.scenic?'Composition':nameOf(plan?.style||look);
     caption=automatic?steadyLabel(caption??{value:'Composition',at:lastFrame},title,lastFrame):null;
@@ -231,6 +241,9 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
       if(plan.leveling)return {...guide,stage:'level',arrow:'↻',instruction:'Level the horizon.'};
       if(plan.aligned)return {...guide,stage:plan.factor>1.01?'zoom':'finish',arrow:'✓',
         instruction:plan.factor>1.01?'Aligned. Tap the suggested zoom.':'Framing looks good. Tap the shutter.'};
+      if(assistance?.offer&&!step?.positioned&&!plan.changing&&!plan.centered&&!plan.holding&&!plan.edge&&!table?.warning)
+        return {...guide,stage:'aim',arrow:'◎',instruction:'Tap your subject to keep tracking it.',
+          detail:'Or keep following the dot. You can shoot at any time.'};
       if(step?.instruction)return {...guide,stage:'aim',arrow:step.arrow,instruction:step.instruction,
         detail:step.positioned?'Check the edges before you shoot.':'Bring the blue dot into the ring.'};
       if(plan.changing||item?.primary||step&&(arranged&&item.uncertain||item?.type==='Scenery'&&lastFrame-advice?.at<850))
@@ -298,7 +311,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=33',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=34',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{
@@ -401,6 +414,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(!feature)return;
     if(portrait()&&state.mode==='upload'){toast('Tap a subject in the live camera.');return;}
     locked=null;lostUntil=0;heldZoom=false;point=selectedSubject(objects,{x,y});previous=feature;missed=0;
+    assistance=null;
     group=null;table=null;state.liveAim=null;
     state.composition=null;state.cueMemory=null;state.readySince=0;
     showPlan();updateAnalysis();

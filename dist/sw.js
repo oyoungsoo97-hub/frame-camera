@@ -1,14 +1,14 @@
 // Public, version-scoped resources only. Photos live in a separate IndexedDB.
-// FRAME v33 automatic subject guidance.
+// FRAME v34 handoff and review assistance.
 const scope=self.registration.scope;
 const prefix='frame-shell:'+scope+':';
-const version=33,cacheName=prefix+'v'+version+'-live';
+const version=34,cacheName=prefix+'v'+version+'-live';
 const url=file=>new URL(file,scope).href;
-const entry=url('./?v=33');
+const entry=url('./?v=34');
 const shell=[
-  './?v=33','./subject-worker.js?v=33','./pose-worker.js?v=33','./film-worker.js?v=33','./film-engine.js?v=33',
-  './help-language.js?v=33','./locale.js?v=33','./privacy.html','./support.html','./terms.html','./clear-local.js?v=33','./unsupported.html','./manifest.webmanifest?v=33',
-  './assets/demo-portrait.jpg','./assets/icon.svg?v=33','./assets/icon-192.png?v=33','./assets/icon-512.png?v=33'
+  './?v=34','./subject-worker.js?v=34','./pose-worker.js?v=34','./film-worker.js?v=34','./film-engine.js?v=34',
+  './help-language.js?v=34','./locale.js?v=34','./privacy.html','./support.html','./terms.html','./clear-local.js?v=34','./unsupported.html','./manifest.webmanifest?v=34',
+  './assets/demo-portrait.jpg','./assets/icon.svg?v=34','./assets/icon-192.png?v=34','./assets/icon-512.png?v=34'
 ].map(url);
 const vision=simd=>{
   const base='./vendor/wasm/vision_wasm_'+(simd?'':'nosimd_')+'internal';

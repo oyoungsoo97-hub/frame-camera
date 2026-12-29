@@ -95,7 +95,28 @@ try{
   await click('#passMode');await click('[data-side="0.33"]');await shot('02-setup');await axe('pass');
   await click('#lockShot');await visible('#ghost');
   assert.equal(await $('#passMode').getAttribute('aria-pressed'),'true');
-  await shot('03-pass');await click('#photoMode');assert.ok(!await $('#ghost').isVisible());
+  await shot('03-pass');
+  await visible('#shootStatus[data-step="2"]');
+  // Distinguish the saved background from an identical live demo frame.
+  const saved=await $('#ghost').evaluate(c=>{
+    const g=c.getContext('2d');g.fillStyle='red';g.fillRect(0,0,3,3);return c.toDataURL();
+  });
+  await click('#shootStatus');await visible('#refreshPass');
+  assert.equal(await $('#passImage').evaluate(c=>c.toDataURL()),saved);
+  await click('#refreshPass');
+  assert.notEqual(await $('#passImage').evaluate(c=>c.toDataURL()),saved);
+  await page.keyboard.press('Escape');
+  await click('#shootStatus');await visible('#refreshPass');
+  await click('[data-side="0.67"]');await shot('adjust');await click('#lockShot');
+  assert.equal(await $('#ghost').evaluate(c=>c.toDataURL()),saved);
+  assert.equal(await $('#anchor').evaluate(e=>e.style.left),'67%');
+  await click('#photoMode');assert.ok(!await $('#ghost').isVisible());
+  await click('#photoMode');await visible('#quickPass');await shot('ask-friend');
+  assert.match(await $('#quickPass').textContent(),/친구에게 촬영 부탁하기/);
+  await click('#quickPass');await visible('#passFrame');
+  assert.equal(await $('#refreshPass').isVisible(),false);
+  await page.keyboard.press('Escape');
+  pass('Handoff changes position independently, cancels replacement and opens from Auto guide');
   pass('Korean pass setup, reference, accessible sheet and clean exit');
   await click('#filmBtn');await click('[data-film="silverdelta"]');
   await page.waitForFunction(()=>document.querySelector('[data-film="silveracros"] canvas').width===96);
@@ -190,6 +211,36 @@ try{
     assert.ok(await control.evaluate(e=>e.clientHeight>=44&&e.clientWidth>=44&&e.scrollWidth<=e.clientWidth+1));
   }
   pass('Choose, undo and reopen one burst pick without changing any source, film or suggestion');
+  await click('#photoDialog .close-dialog');
+  // Supply an explicit historical blink result in this isolated test database.
+  // No face counts, coordinates or camera permissions are needed for replay.
+  const alternative=await page.evaluate(async()=>{
+    const conn=await new Promise((ok,fail)=>{
+      const request=indexedDB.open('frame-camera');request.onsuccess=()=>ok(request.result);request.onerror=fail;
+    });
+    const transaction=conn.transaction('photos','readwrite'),photos=transaction.objectStore('photos');
+    let idx;
+    const done=new Promise((ok,fail)=>{transaction.oncomplete=ok;transaction.onabort=fail;});
+    const all=photos.getAll();
+    all.onsuccess=()=>{
+      const chosen=all.result.find(p=>p.burstId&&p.pickedAt);
+      const clear=all.result.find(p=>p.burstId===chosen.burstId&&p.id!==chosen.id);
+      idx=clear.burstIndex;
+      photos.put({...chosen,openAlternativeId:clear.id,quality:{eyes:'closed'},pickReason:'detail'});
+      photos.put({...clear,quality:{eyes:'open'},marginWarning:null,retake:null});
+    };
+    await done;conn.close();return idx;
+  });
+  await page.reload();await click('#exitFocusBtn');await click('[data-show="picks"]');
+  await $('.gallery-item').first().click();await visible('#reviewAction');
+  assert.match(await $('#photoQuality').textContent(),/눈을 감은/);
+  await $('#reviewAction').scrollIntoViewIfNeeded();await shot('blink-check');
+  await click('#reviewAction');
+  assert.equal(await $('#burstFrames button:nth-child('+(alternative+1)+')').getAttribute('aria-pressed'),'true');
+  assert.equal(await $('#reviewAction').isVisible(),false);
+  const after=(await db()).filter(p=>p.burst);
+  assert.deepEqual(after.map(p=>[p.source,p.hash,p.best,p.picked]),current.map(p=>[p.source,p.hash,p.best,p.picked]));
+  pass('Previewing an eyes-open alternative after reload preserves my pick and both photo versions');
   await click('#photoDialog .close-dialog');await click('#galleryView .page-heading .back-studio');
   await page.goto(url+'?video');await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');
   for(const [width,height] of [[320,568],[852,393],[393,852]]){

@@ -1,5 +1,5 @@
 // Image-plane registration. Only downsampled luma is compared. The reference stays in memory.
-import {formatDistance} from './metric-guide.js?v=33';
+import {formatDistance} from './metric-guide.js?v=34';
 export const SIDE = 64;
 export function fingerprint(source) {
   const c = document.createElement('canvas');
@@ -61,6 +61,8 @@ export function handoffCue(match,mirror,personCue){
     return {...cue,arrow,instruction};
   }
   if(!personCue.detected)return {...cue,kind:'stand',arrow:'◎',instruction:'Stand at the marker.',detail:'The background matches. Keep the phone still.'};
+  if(personCue.ready)return {...personCue,arrow:'✓',instruction:'Looks good. Tap the shutter.',
+    detail:'The background matches. Keep the phone still.'};
   // Do not undo a background match by telling the photographer to walk or tilt.
   const depth=personCue.adjustments?.depth;
   if(personCue.kind==='distance'&&depth){

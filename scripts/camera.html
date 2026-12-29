@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-boot data-frame-web="33">
+<html lang="en" data-boot data-frame-web="34">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -7,20 +7,20 @@
 <link rel="canonical" href="https://oyoungsoo97-hub.github.io/frame-camera/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://oyoungsoo97-hub.github.io/frame-camera/">
-<meta property="og:title" content="FRAME Camera · Your photo. Your best angle.">
-<meta property="og:description" content="Live pose and framing guidance on your device. Try the camera, explore film looks and keep your photos locally.">
+<meta property="og:title" content="FRAME Camera · Choose the shot. Hand over the phone.">
+<meta property="og:description" content="Pick your background and where to stand. FRAME guides your friend as they line up the shot and press the shutter.">
 <meta property="og:image" content="https://oyoungsoo97-hub.github.io/frame-camera/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="FRAME camera with a white viewfinder on blue.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="FRAME Camera · Your photo. Your best angle.">
-<meta name="twitter:description" content="Live pose and framing guidance on your device. Try the camera, explore film looks and keep your photos locally.">
+<meta name="twitter:title" content="FRAME Camera · Choose the shot. Hand over the phone.">
+<meta name="twitter:description" content="Pick your background and where to stand. FRAME guides your friend as they line up the shot and press the shutter.">
 <meta name="twitter:image" content="https://oyoungsoo97-hub.github.io/frame-camera/social.png">
 <meta name="twitter:image:alt" content="FRAME camera with a white viewfinder on blue.">
 
-<script>/* frame:early */</script><meta name="description" content="Find your best angle. Live framing and pose guidance, right in your camera. All on your device.">
-<link rel="icon" href="assets/icon.svg?v=33" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=33"><link rel="manifest" href="manifest.webmanifest?v=33">
+<script>/* frame:early */</script><meta name="description" content="Follow live framing and pose guidance, or hand your phone to a friend and show them the shot you want. Photos stay on your device.">
+<link rel="icon" href="assets/icon.svg?v=34" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=34"><link rel="manifest" href="manifest.webmanifest?v=34">
 <style>/* frame:css */</style>
 </head><body class="shooting camera-first" data-frame="crop">
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -115,7 +115,7 @@
   <div class="settings-group"><div class="setting-row"><div><span>Guided portrait</span><small>Full body · Hand by your ear. Enable Auto capture separately.</small></div><button id="guidedPortrait" class="text-button">Set up</button></div><label class="setting-row" for="poseMood"><span>Mood</span><select id="poseMood"><option value="natural">Natural</option><option value="calm">Calm</option><option value="confident">Confident</option><option value="playful">Playful</option></select></label><p id="poseReason">Choose a mood for automatic pose suggestions.</p></div><details class="manual-settings"><summary>Pose &amp; composition</summary><div id="controlsContent"></div></details><p class="settings-note">Directions follow the screen. Distance values are estimates.</p>
  </section>
  <section id="settings-app" class="settings-pane" role="tabpanel" aria-labelledby="tab-app" hidden>
-  <p class="eyebrow" data-no-translate>FRAME v33</p>
+  <p class="eyebrow" data-no-translate>FRAME v34</p>
   <div class="settings-group"><label class="setting-row language-control"><span>Language</span><select class="language-picker" aria-label="Language"><option value="auto">Automatic — device language</option><option data-no-translate value="de">Deutsch</option><option data-no-translate value="en">English</option><option data-no-translate value="ko">한국어</option></select></label><button id="cameraHelpBtn" class="setting-action">Quick guide <span aria-hidden="true">↗</span></button><button id="pauseCameraBtn" class="setting-action">Pause camera <span aria-hidden="true">Ⅱ</span></button></div><div class="support-links"><a href="privacy.html">Privacy policy</a><a href="terms.html">Using FRAME</a><a href="support.html">Help &amp; support</a></div>
  </section>
 </dialog>
@@ -138,6 +138,7 @@
 </dialog>
 <dialog class="studioSheet" id="quickGuideDialog" aria-labelledby="quickGuideTitle">
   <header><h2 id="quickGuideTitle">Auto guide</h2><button class="close-dialog" type="button" aria-label="Close">×</button></header>
+  <p class="guideIntro">Follow the arrow. When the shot looks right, tap the shutter.</p>
   <button type="button" id="quickReset" class="quietAction" hidden>Restore automatic framing</button>
   <div class="guideChoice">
     <strong id="guideRoleTitle">Who moves left or right?</strong>
@@ -148,6 +149,7 @@
     <p id="guideRoleHint" role="status"></p>
   </div>
   <div class="guideOptions">
+    <button id="quickPass" type="button" aria-haspopup="dialog"><span>Hand the phone to a friend<small>Choose the view. They match it and take the photo.</small></span><span aria-hidden="true">›</span></button>
     <button id="quickComposition" type="button" aria-haspopup="dialog"><span>Scene framing</span><span aria-hidden="true">›</span></button>
     <button id="quickScale" type="button" aria-haspopup="dialog"><span>Set cm / m</span><span aria-hidden="true">›</span></button>
     <button id="quickVoice" role="switch" aria-checked="false"><span>Voice guidance</span><i aria-hidden="true"></i></button>
@@ -158,10 +160,11 @@
 <dialog class="studioSheet" id="passDialog" aria-labelledby="passTitle">
   <header><h2 id="passTitle">Pass the phone</h2><button class="close-dialog" aria-label="Close">×</button></header>
   <div id="passFrame"><canvas id="passImage"></canvas><div id="passMarker" aria-hidden="true"><svg><use href="#i-person"/></svg></div></div>
-  <p>Drag the marker to your spot. Lock the view and hand over the phone.</p>
+  <p id="passHint">Choose where you’ll stand. Your friend will see the view to match.</p>
   <div class="switcher" role="group" aria-label="Your position"><button data-side="0.33">Left</button><button data-side="0.5">Center</button><button data-side="0.67">Right</button></div>
   <label class="studioRange"><span>Reference opacity</span><input id="ghostAlpha" type="range" min="0" max="70" step="5" value="25"><output for="ghostAlpha">25%</output></label>
   <button class="mainAction" id="lockShot">Lock this frame</button>
+  <button class="quietAction" id="refreshPass" hidden>Use the current view instead</button>
   <button class="quietAction" id="endPass" hidden>End pass</button>
 </dialog>
 <dialog class="studioSheet" id="storyDialog" aria-labelledby="storyTitle">
@@ -180,7 +183,9 @@
 <dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoDialogTitle"><div class="dialog-head"><span id="photoDialogTitle" class="eyebrow">YOUR FRAME</span><button id="favoriteBtn" aria-pressed="false" aria-label="Favorite">♡</button><button class="icon-btn close-dialog" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><img id="capturedPreview" alt="Captured photo"><div id="photoVersions" class="switcher" hidden><button id="gradedBtn" aria-pressed="true">Film</button><button id="rawBtn" aria-pressed="false">Original</button></div>
 <p id="sourceNotice" hidden>Imported originals can contain location data.</p>
 <div id="photoTools"><button id="editFilmBtn">Edit film</button><button id="repeatBtn">Match this shot</button><button id="copyFilmBtn">Use in camera</button><button id="makeStoryBtn">Story print</button></div>
-<p class="photo-quality" id="photoOutput" hidden></p><p id="photoQuality" class="photo-quality"></p><div id="burstFrames" class="burst-frames"></div>
+<p class="photo-quality" id="photoOutput" hidden></p><p id="photoQuality" class="photo-quality"></p>
+<button id="reviewAction" type="button" aria-describedby="photoQuality" hidden></button>
+<div id="burstFrames" class="burst-frames"></div>
 <button type="button" id="pickFrame" hidden aria-pressed="false">Choose this shot</button>
 <details id="frameReview"><summary>Composition review</summary><canvas id="reviewCanvas" aria-hidden="true"></canvas><p id="reviewText" data-no-translate role="status"></p></details><p id="photoStorageWarning" class="storage-warning" role="status" hidden>This photo is only saved for this session. Export it now to keep it.</p><div class="photo-dialog-actions"><button id="sharePhotoBtn" class="primary"><svg><use href="#i-upload"/></svg>Share / Save</button><button id="downloadPhotoBtn" class="secondary"><svg><use href="#i-download"/></svg>Download</button><button id="pairBtn" hidden>Export both</button><button id="deletePhotoBtn" class="delete-button">Delete photo</button></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>

@@ -1,4 +1,4 @@
-import {trackShape} from './subject-regions.js?v=33';
+import {trackShape} from './subject-regions.js?v=34';
 // Operate in the displayed frame. A pixel offset in a room has no metric scale.
 const area=o=>o.w*o.h;
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

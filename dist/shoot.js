@@ -1,8 +1,9 @@
-import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=33';
-import {photoBase,cropPhoto} from './film-process.js?v=33';
-import {cropRect,styles,poses} from './coach.js?v=33';
-import {filmById,applyFilmPixels} from './film-engine.js?v=33';
-import {printStory} from './prints.js?v=33';
+import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=34';
+import {photoBase,cropPhoto} from './film-process.js?v=34';
+import {cropRect,styles,poses} from './coach.js?v=34';
+import {filmById,applyFilmPixels} from './film-engine.js?v=34';
+import {printStory} from './prints.js?v=34';
+import {passProgress} from './shot-help.js?v=34';
 
 const $=q=>document.querySelector(q);
 const all=q=>[...document.querySelectorAll(q)];
@@ -14,15 +15,21 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
   const status=$('#shootStatus'),ghost=$('#ghost'),anchor=$('#anchor'),preview=$('#passImage');
   const passSheet=$('#passDialog'),storySheet=$('#storyDialog'),printSheet=$('#printDialog');
   const mode=()=>pass?'pass':story?'story':'photo';
+  function phase(number){
+    if(status.dataset.step===String(number))return;
+    status.dataset.step=String(number);
+    status.children[0].textContent=number+' / 3';
+    status.children[1].textContent=['Match the background','Place the person','Take the photo'][number-1];
+  }
   function paint(){
     const m=mode();
     for(const key of ['pass','photo','story'])$('#'+key+'Mode').setAttribute('aria-pressed',String(m===key));
     document.body.dataset.shoot=m;
     status.hidden=!pass&&!story;ghost.hidden=anchor.hidden=!pass;
     if(pass){
-      status.children[0].textContent='Pass';status.children[1].textContent='Adjust';
+      phase(1);
       anchor.style.left=pass.side*100+'%';ghost.style.opacity=String(pass.alpha/100);
-    }
+    }else delete status.dataset.step;
     if(story){
       status.children[0].textContent=(story.index+1)+' / 3';
       status.children[1].textContent=story.plan.shots[story.index][3];
@@ -62,20 +69,42 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
   };
   preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);drag(e);};
   preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId))drag(e);};
-  let reuse=null;
+  let reuse=null,adjusting=false;
   function setupPass(){
     if(!available())return;
-    try{reuse=null;reference=frameCanvas(800);}catch{toast('The image is not ready yet.');return;}
+    // Reopening Adjust must not silently replace the photographer's intent
+    // with the current, potentially misaligned, preview.
+    adjusting=!!pass;
+    try{reuse=null;reference=adjusting?ghost:frameCanvas(800);}catch{toast('The image is not ready yet.');return;}
+    if(pass){
+      $('#ghostAlpha').value=pass.alpha;
+      $('#ghostAlpha').nextElementSibling.textContent=pass.alpha+'%';
+    }
     displayReference(pass?.side??.5);
   }
+  $('#quickPass').onclick=()=>{
+    if(!available())return;
+    $('#quickGuideDialog').close();
+    setupPass();
+  };
+  $('#refreshPass').onclick=()=>{
+    if(!pass||!available())return;
+    try{reference=frameCanvas(800);}catch{toast('The image is not ready yet.');return;}
+    adjusting=false;
+    displayReference(side);
+  };
   function displayReference(x){
     preview.width=reference.width;preview.height=reference.height;
     preview.getContext('2d').drawImage(reference,0,0);
     $('#passFrame').style.aspectRatio=reference.width+'/'+reference.height;
     $('#passFrame').style.width='min(100%,'+(reference.width/reference.height*32)+'dvh)';
     $('#endPass').hidden=!pass;
+    $('#refreshPass').hidden=!adjusting;
+    $('#lockShot').textContent=adjusting?'Save position':'Lock this frame';
+    $('#passHint').textContent=adjusting?'Move the marker. Your original view stays in place.':
+      'Choose where you’ll stand. Your friend will see the view to match.';
     chooseSide(x);
-    openDialog(passSheet,$('#passMode'));
+    if(!passSheet.open)openDialog(passSheet,$('#passMode'));
   }
   $('#repeatBtn').onclick=async()=>{
     if(!available())return;
@@ -89,13 +118,19 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
       const f=$('#viewfinder');
       const crop=cropRect(image.width,image.height,f.clientWidth,f.clientHeight);
       reference=cropPhoto(image,crop,800);
-      reuse=photo;
+      reuse=photo;adjusting=false;
       const x=Number.isFinite(photo.center)?(photo.center*image.width-crop.x)/crop.width:.5;
       displayReference(Math.max(.25,Math.min(.75,Math.round(x*100)/100)));
     }catch{toast('Could not open this photo.');}
   };
   $('#lockShot').onclick=()=>{
     if(!reference||!available())return;
+    if(adjusting){
+      if(!pass||reference!==ghost)return;
+      Object.assign(pass,{side,alpha:Number($('#ghostAlpha').value),last:-Infinity,match:null,progress:null});
+      state.targetX=side;
+      passSheet.close();paint();return;
+    }
     const snapshot=reference;
     end();remember();
     pass={side,alpha:Number($('#ghostAlpha').value),luma:fingerprint(snapshot),match:null,
@@ -109,7 +144,7 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
     reference=null;passSheet.close();paint();
   };
   $('#endPass').onclick=()=>{end();passSheet.close();};
-  passSheet.onclose=()=>{preview.width=1;reference=reuse=null;};
+  passSheet.onclose=()=>{preview.width=1;reference=reuse=null;adjusting=false;};
   function guide(cue){
     if(!pass)return cue;
     const now=performance.now();
@@ -121,15 +156,20 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
           end();toast('Frame changed. Lock a new background.');return cue;
         }
         pass.match=matchBackground(pass.luma,fingerprint(frame),pass.side);
-      }catch{pass.match=null;}
+        pass.progress=passProgress(pass.progress,pass.match,now);
+      }catch{pass.match=pass.progress=null;}
     }
     if(!pass)return cue;
-    const ok=!!pass.match?.aligned;
+    const waiting=state.mode==='camera'&&pass.progress?.phase==='settling';
+    const ok=!waiting&&!!pass.match?.aligned;
     ghost.style.opacity=String(pass.alpha/(ok?350:100));
     anchor.classList.toggle('aligned',ok);
     anchor.hidden=ok&&cue.detected;
-    if(ok&&cue.kind==='light')return cue;
-    return handoffCue(pass.match,state.mode==='camera'&&state.mirror,cue);
+    const guidance=waiting?{kind:'match',arrow:'◎',ready:false,detected:false,metrics:[],adjustments:null,
+      instruction:'Keep the phone still.',detail:'Checking the background against the locked view.'}:
+      ok&&cue.kind==='light'?cue:handoffCue(pass.match,state.mode==='camera'&&state.mirror,cue);
+    phase(!ok?1:guidance.ready&&guidance.detected?3:2);
+    return guidance;
   }
   function step(){
     const [style,pose,x]=story.plan.shots[story.index];

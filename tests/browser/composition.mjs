@@ -223,6 +223,7 @@ try{
   const skylineCue=await page.evaluate(()=>({
     title:document.querySelector('#tipTitle').innerText.trim(),
     arrow:document.querySelector('#tipIcon').textContent.trim(),
+    arrowVisible:document.querySelector('#tipIcon').getBoundingClientRect().width>0,
     detail:document.querySelector('#tipDetail').textContent.trim(),
     phase:document.querySelector('#viewfinder').dataset.phase
   }));
@@ -234,6 +235,7 @@ try{
   assert.equal(skylineCue.phase,'aim');
   if(directions.has(skylineCue.title)){
     assert.equal(skylineCue.arrow,directions.get(skylineCue.title));
+    assert.ok(skylineCue.arrowVisible);
     assert.equal(skylineCue.detail,matchDot);
   }else assert.equal(skylineCue.title,matchDot);
   const title=await loc('#finderTip').boundingBox(),zoom=await loc('#compositionChip').boundingBox();
@@ -348,7 +350,7 @@ try{
     const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').drawImage(img,0,0,300,400);
     const bitmap=await createImageBitmap(c);
     const result=await new Promise((resolve,reject)=>{
-      const w=new Worker('./subject-worker.js?v=33');
+      const w=new Worker('./subject-worker.js?v=34');
       const timer=setTimeout(()=>{w.terminate();reject(Error('worker timeout'));},15000);
       w.onerror=()=>reject(Error('worker load failed'));
       w.onmessage=({data})=>{

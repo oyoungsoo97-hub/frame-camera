@@ -1,34 +1,35 @@
-import {liveCue,settleLight,paintSight} from './guide-lock.js?v=33';
-import {composition} from './composition.js?v=33';
-import {pixelsInBox,halfSample,features} from './scene-plan.js?v=33';
-import {compositionQuality} from './arrangement.js?v=33';
-import {attachReview,edgeWarning} from './frame-review.js?v=33';
-import {planRetake} from './view-plan.js?v=33';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=33';
-import {framingWindow,faceOnly} from './framing.js?v=33';
-import {darkroom,develop} from './darkroom.js?v=33';
-import {filmById} from './film-engine.js?v=33';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=33';
-import {photoFile,archive} from './prints.js?v=33';
-import {shootModes} from './shoot.js?v=33';
-import {advanceHold,captureFrames} from './capture-session.js?v=33';
-import {makeStill,takeStill} from './still.js?v=33';
-import {markBurstPick,catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=33';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=33';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=33';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=33';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=33';
-import {withDeadline} from './camera-session.js?v=33';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=33';
-import {EyeCheck} from './eye-check.js?v=33';
-import {frameSize} from './pose-runner.js?v=33';
-import {compareBurst,pickNote,burstPicks} from './shot-choice.js?v=33';
-import {qualityStats,canAutoShoot,analyzeScene} from './photo-analysis.js?v=33';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight,shadedFace,shadedPortrait,bodyResponse} from './auto-guide.js?v=33';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=33';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=33';
-import {SessionDiagnostics} from './diagnostics.js?v=33';
-import {beginCamera} from './startup.js?v=33';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=34';
+import {composition} from './composition.js?v=34';
+import {pixelsInBox,halfSample,features} from './scene-plan.js?v=34';
+import {compositionQuality} from './arrangement.js?v=34';
+import {attachReview,edgeWarning} from './frame-review.js?v=34';
+import {planRetake} from './view-plan.js?v=34';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=34';
+import {framingWindow,faceOnly} from './framing.js?v=34';
+import {darkroom,develop} from './darkroom.js?v=34';
+import {filmById} from './film-engine.js?v=34';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=34';
+import {photoFile,archive} from './prints.js?v=34';
+import {shootModes} from './shoot.js?v=34';
+import {advanceHold,captureFrames} from './capture-session.js?v=34';
+import {makeStill,takeStill} from './still.js?v=34';
+import {markBurstPick,catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=34';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=34';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=34';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=34';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=34';
+import {withDeadline} from './camera-session.js?v=34';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=34';
+import {EyeCheck} from './eye-check.js?v=34';
+import {frameSize} from './pose-runner.js?v=34';
+import {compareBurst,pickNote,burstPicks} from './shot-choice.js?v=34';
+import {reviewAdvice} from './shot-help.js?v=34';
+import {qualityStats,canAutoShoot,analyzeScene} from './photo-analysis.js?v=34';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight,shadedFace,shadedPortrait,bodyResponse} from './auto-guide.js?v=34';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=34';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=34';
+import {SessionDiagnostics} from './diagnostics.js?v=34';
+import {beginCamera} from './startup.js?v=34';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -322,6 +323,8 @@ function renderResult(raw){
   const phase=live?(r.stage||(!r.detected&&!personHeld?'scenery':'portrait')):'';
   if(finder.dataset.phase!==phase)finder.dataset.phase=phase;
   const tip=$('#finderTip');
+  const directional=live&&r.stage==='aim'&&['←','→','↑','↓'].includes(r.arrow);
+  if(tip.classList.contains('directional')!==directional)tip.classList.toggle('directional',directional);
   tip.classList.toggle('matched',aligned||r.stage==='zoom');
   // One stable location per subject; avoid bouncing when feet cross a threshold.
   if(!live||phase!=='portrait')delete finder.dataset.portraitTip;
@@ -604,6 +607,10 @@ async function capture(useTimer=true,proposal=null){
     for(let i=0;i<frames.length&&active();i++){
       const saved=frames[i];
       let next=saved.quality.eyes!=='unknown'?{...saved}:saved;
+      if(complete&&saved.quality.eyes==='closed'&&measured.length>1){
+        const replacement=reviewAdvice(measured[i],measured)?.alternative;
+        if(replacement)next.openAlternativeId=replacement.id;
+      }
       if(still){
         try{
           const stillBlob=await still;
@@ -635,7 +642,7 @@ async function capture(useTimer=true,proposal=null){
         else state.recovered=true;
         return;
       }
-      openPhoto(unsaved??frames[winner]);
+      openPhoto(unsaved??frames[winner],$('#shutter'),false);
       const warning=$('#photoStorageWarning');warning.hidden=false;
       warning.textContent=unsaved?'This photo is only saved for this session. Export it now to keep it.':
         filmFailed?'Film failed. Your unfiltered photo was saved.':'Capture interrupted. Check the saved frames in Gallery.';
@@ -870,7 +877,7 @@ $('#pickFrame').onclick=async()=>{
   }catch{toast('Could not save your pick.');}
   finally{btn.disabled=false;$('#favoriteBtn').disabled=false;}
 };
-function openPhoto(photo,trigger=$('#shutter')){
+function openPhoto(photo,trigger=$('#shutter'),allowReview=true){
   state.photo=photo;$('#photoStorageWarning').hidden=photo.persisted!==false;state.readySince=0;
   showVersion(false);
   $('#favoriteBtn').setAttribute('aria-pressed',String(!!photo.favorite));$('#favoriteBtn').textContent=photo.favorite?'♥':'♡';
@@ -888,6 +895,32 @@ function openPhoto(photo,trigger=$('#shutter')){
       photo.retake||photo.marginWarning||photo.quality?.framing?.warning||
       (photo.quality?.eyes==='open'?'Eyes appear open':'Compare the details before you choose.');
     $('#photoQuality').textContent=pickNote(photo.pickReason)||note;
+  }
+  const action=$('#reviewAction');
+  action.hidden=true;action.onclick=null;
+  const advice=reviewAdvice(photo,photo.burstId?state.photos.filter(item=>item.burstId===photo.burstId):[]);
+  if(advice){
+    $('#photoQuality').textContent=advice.note;
+    const other=advice.alternative;
+    const retry=photo.mode==='camera'&&state.mode==='camera'&&state.view==='studio'&&
+      photo.persisted===true&&!state.auto&&!state.rescue;
+    if(allowReview&&photo.persisted===true&&(other?.persisted===true||(!other&&retry))){
+      action.hidden=false;
+      action.textContent=other?'See a shot with eyes open':'Keep this photo and retake';
+      action.onclick=()=>{
+        if(state.busy||state.photo!==photo||!$('#photoDialog').open||!state.photos.some(item=>item.id===photo.id))return;
+        if(other){
+          if(!state.photos.some(item=>item.id===other.id&&item.burstId===photo.burstId))return;
+          openPhoto(other);
+          $('#burstFrames .active')?.focus({preventScroll:true});
+        }else if(state.mode==='camera'&&state.view==='studio'&&!state.auto){
+          $('#photoDialog').close();
+          state.readySince=0;state.cueMemory=null;
+          $('#shutter').focus({preventScroll:true});
+          updateAnalysis();
+        }
+      };
+    }
   }
   renderBurst(photo);
   if(!$('#photoDialog').open)openDialog($('#photoDialog'),trigger);
@@ -1245,6 +1278,7 @@ $('#finderTip').onclick=toggleCueDetails;
 $('#voiceBtn').onclick=()=>{if(!('speechSynthesis'in window)){toast('Voice guidance is not supported in this browser.');return;}state.voice=!state.voice;$('#voiceBtn').setAttribute('aria-pressed',state.voice);$('#voiceBtn').setAttribute('aria-label','Voice guidance '+(state.voice?'off':'on'));if(state.voice){speak('Voice guidance is on. '+(state.result?.instruction??'Start your camera.'));state.lastSpeechAt=performance.now();}else speechSynthesis.cancel();toast(state.voice?'Voice guidance on.':'Voice guidance off.');};
 // The central mode is live on launch. Opening the sheet does not enable capture.
 function syncQuickGuide(){
+  $('#quickPass').hidden=!['camera','demo'].includes(state.mode)||shoot.active();
   $('#quickComposition').hidden=!['camera','upload'].includes(state.mode)||shoot.active()||!!state.calibration;
   const person=scenery.background||state.guideRole==='person'||(!state.guideRole&&!!state.calibration);
   for(const button of $$('[data-guide-role]'))button.setAttribute('aria-pressed',String((button.dataset.guideRole==='person')===person));
@@ -1362,5 +1396,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=33',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=34',{updateViaCache:'none'}).catch(()=>{});
 }

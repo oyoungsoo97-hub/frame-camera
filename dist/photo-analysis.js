@@ -1,4 +1,4 @@
-import {readEyes,detailReading,compareBurst} from './shot-choice.js?v=33';
+import {readEyes,detailReading,compareBurst} from './shot-choice.js?v=34';
 export function luminance(image){
   const gray=new Float32Array(image.width*image.height);
   for(let i=0;i<gray.length;i++)gray[i]=image.data[i*4]*.2126+image.data[i*4+1]*.7152+image.data[i*4+2]*.0722;
