@@ -1,32 +1,34 @@
-import {liveCue,settleLight,paintSight} from './guide-lock.js?v=31';
-import {composition} from './composition.js?v=31';
-import {pixelsInBox,halfSample,features} from './scene-plan.js?v=31';
-import {compositionQuality} from './arrangement.js?v=31';
-import {attachReview,edgeWarning} from './frame-review.js?v=31';
-import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=31';
-import {framingWindow,faceOnly} from './framing.js?v=31';
-import {darkroom,develop} from './darkroom.js?v=31';
-import {filmById} from './film-engine.js?v=31';
-import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=31';
-import {photoFile,archive} from './prints.js?v=31';
-import {shootModes} from './shoot.js?v=31';
-import {advanceHold,captureFrames} from './capture-session.js?v=31';
-import {makeStill,takeStill} from './still.js?v=31';
-import {catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=31';
-import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=31';
-import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=31';
-import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=31';
-import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=31';
-import {withDeadline} from './camera-session.js?v=31';
-import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=31';
-import {EyeCheck} from './eye-check.js?v=31';
-import {frameSize} from './pose-runner.js?v=31';
-import {qualityStats,chooseBest,canAutoShoot,analyzeScene} from './photo-analysis.js?v=31';
-import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight,shadedFace,shadedPortrait,bodyResponse} from './auto-guide.js?v=31';
-import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=31';
-import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=31';
-import {SessionDiagnostics} from './diagnostics.js?v=31';
-import {beginCamera} from './startup.js?v=31';
+import {liveCue,settleLight,paintSight} from './guide-lock.js?v=32';
+import {composition} from './composition.js?v=32';
+import {pixelsInBox,halfSample,features} from './scene-plan.js?v=32';
+import {compositionQuality} from './arrangement.js?v=32';
+import {attachReview,edgeWarning} from './frame-review.js?v=32';
+import {planRetake} from './view-plan.js?v=32';
+import {liftShadows,retryInShadow,hasPoseDetail} from './pose-runner.js?v=32';
+import {framingWindow,faceOnly} from './framing.js?v=32';
+import {darkroom,develop} from './darkroom.js?v=32';
+import {filmById} from './film-engine.js?v=32';
+import {encodePNG,decodePhoto,cropPhoto} from './film-process.js?v=32';
+import {photoFile,archive} from './prints.js?v=32';
+import {shootModes} from './shoot.js?v=32';
+import {advanceHold,captureFrames} from './capture-session.js?v=32';
+import {makeStill,takeStill} from './still.js?v=32';
+import {markBurstPick,catalogEntry,readPhoto,readPreview,cachePreview,removePhoto,loadPhotoDatabase,writePhoto} from './gallery-storage.js?v=32';
+import {initLocalization,translateText,getLocale,getLanguage} from './i18n.js?v=32';
+import {isNative,shareNativePhotos,bindNativeLifecycle} from './native-bridge.js?v=32';
+import {styles,poses,cropRect,projectLandmarks,analyzePose,smoothLandmarks,clamp,posePacks} from './coach.js?v=32';
+import {availableCameras,cameraNames,zoomRange,zoomSteps,applyCameraZoom,supportsZoomValue} from './camera-lenses.js?v=32';
+import {withDeadline} from './camera-session.js?v=32';
+import {smoothMetric,createCalibration,sameCamera,estimateMetricGuide,metricPresentation,formatDistance,formatDepth} from './metric-guide.js?v=32';
+import {EyeCheck} from './eye-check.js?v=32';
+import {frameSize} from './pose-runner.js?v=32';
+import {compareBurst,pickNote,burstPicks} from './shot-choice.js?v=32';
+import {qualityStats,canAutoShoot,analyzeScene} from './photo-analysis.js?v=32';
+import {automaticPose,visiblePoseCue,planFrame,closePortrait,guideCue,sight,portraitSight,shadedFace,shadedPortrait,bodyResponse} from './auto-guide.js?v=32';
+import {recommendPose,settlePose,jointCue,sceneryCue,personVisible} from './live-coach.js?v=32';
+import {createPresentationWriter,settleCue,cueIntent} from './quality-engine.js?v=32';
+import {SessionDiagnostics} from './diagnostics.js?v=32';
+import {beginCamera} from './startup.js?v=32';
 const writer=createPresentationWriter(),diagnostics=new URLSearchParams(location.search).get('diagnostics')==='1'?new SessionDiagnostics():null;
 if(diagnostics)window.__frameDiagnostics={snapshot:()=>diagnostics.snapshot()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -542,7 +544,7 @@ async function capture(useTimer=true,proposal=null){
           still=takeStill(state.stream?.getVideoTracks()[0]);
         }
         try{
-          const {gray,...quality}=inspectQuality(c,previous);previous=gray;
+          const {gray,...quality}=inspectQuality(c,previous,count>1);previous=gray;
           if(reference){
             // Never delay the first exposure for another detection. Score the
             // actual frozen frame; losing the review must never lose a shot.
@@ -558,7 +560,7 @@ async function capture(useTimer=true,proposal=null){
           }
           if(count>1&&state.faceStatus==='ready'){
             // Never delay the tap, PNG or first durable write for inference.
-            const check=state.faceModel.check(c,state.projected).catch(()=>null);
+            const check=state.faceModel.check(c,state.projected,false,true).catch(()=>null);
             eyeChecks[i]=withDeadline(check,{timeoutMs:220}).catch(()=>null);
           }
           if(!i){$('#flash').classList.remove('fire');void $('#flash').offsetWidth;$('#flash').classList.add('fire');}
@@ -571,6 +573,8 @@ async function capture(useTimer=true,proposal=null){
           const photo={id:crypto.randomUUID?.()??Date.now().toString()+'-'+i,created:Date.now(),mode:state.mode,
             width:c.width,height:c.height,sourceKind:live?'stream':'image',digital:!!proposal||state.softwareZoom>1.001,
             marginWarning:state.result?.detected?edgeWarning(state.projected):null,
+            retake:live&&state.autoCoach&&state.poseSource==='auto'&&!state.calibration&&state.result?.detected?
+              planRetake(state.projected,state.composition?.crop):null,
             style:state.style,pose:state.pose,burstId,burstIndex:i,quality,...source,...meta,
             center:rounded(state.result?.center),faceY:meta.storyId?rounded(state.projected?.[0]?.y):undefined,
             hasPerson:!!state.result?.detected,ratioKey:$$('[data-ratio]').find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.ratio??'portrait'};
@@ -587,17 +591,19 @@ async function capture(useTimer=true,proposal=null){
       }
     });
     if(!frames.length){if(error)throw error;return;}
-    if(active()&&eyeChecks.length){
-      const eyes=await Promise.all(eyeChecks);
-      for(const [i,frame] of frames.entries())if(eyes[i])Object.assign(frame.quality,eyes[i]);
-    }
-    const winner=chooseBest(frames);
+    // A busy detector or timeout is not evidence that a person disappeared.
+    // Compare expression only on a complete set. Never persist per-face data.
+    const checks=active()&&eyeChecks.length?await Promise.all(eyeChecks):[];
+    const complete=frames.every((_,i)=>checks[i]);
+    const measured=complete?frames.map((f,i)=>({...f,quality:{...f.quality,...checks[i]}})):frames;
+    const {winner,reason}=compareBurst(measured);
+    for(const [i,frame] of frames.entries())if(checks[i])frame.quality.eyes=checks[i].eyes;
     let partial=interrupted||!!error;
     // Changes replace the same key. If development or the second write fails,
     // a committed checkpoint remains readable even with a full storage quota.
     for(let i=0;i<frames.length&&active();i++){
       const saved=frames[i];
-      let next=eyeChecks[i]&&saved.quality.eyes!=='unknown'?{...saved}:saved;
+      let next=saved.quality.eyes!=='unknown'?{...saved}:saved;
       if(still){
         try{
           const stillBlob=await still;
@@ -605,7 +611,7 @@ async function capture(useTimer=true,proposal=null){
         }catch{/* use the committed viewfinder frame */}
       }
       if(!active())break;
-      if(frames.length===count&&count>1&&i===winner)next={...next,bestPick:true,
+      if(frames.length===count&&count>1&&i===winner)next={...next,bestPick:true,pickReason:reason,
         comparedFraming:frames.every(f=>Number.isFinite(f.quality.framing?.score))};
       if(look.id!=='original'){
         $('#burstStatus').hidden=false;
@@ -729,7 +735,7 @@ async function updateCount(){
   $('#galleryCount').textContent=state.photos.length;
   $('#frameNumber').textContent='FRAME '+String(state.photos.length+1).padStart(3,'0');
   const recent=state.photos[0];
-  const featured=recent?.burstId?state.photos.find(p=>p.burstId===recent.burstId&&p.bestPick)??recent:recent;
+  const featured=recent?.burstId?burstPicks(state.photos).get(recent.burstId)??recent:recent;
   const src=featured&&await previewOf(featured);
   if(token!==coverToken)return;
   $('#exitFocusBtn').style.backgroundImage=src?'url("'+src+'")':'';
@@ -741,7 +747,8 @@ function renderGallery(){
   $('#emptyGallery').hidden=state.photos.length>0;
   $('#galleryFilter').hidden=!state.photos.length;
   grid.replaceChildren();
-  const results=state.photos.filter(p=>galleryFilter==='stories'?p.storyId||p.print:galleryFilter==='picks'?p.bestPick||p.favorite:true);
+  const picks=burstPicks(state.photos),isPick=p=>picks.get(p.burstId)===p;
+  const results=state.photos.filter(p=>galleryFilter==='stories'?p.storyId||p.print:galleryFilter==='picks'?isPick(p)||p.favorite:true);
   $('#noResults').hidden=!state.photos.length||!!results.length;
   galleryPage=Math.max(0,Math.min(galleryPage,Math.ceil(results.length/pageSize)-1));
   const start=galleryPage*pageSize,queue=[];
@@ -754,7 +761,7 @@ function renderGallery(){
     button.innerHTML='<img loading="lazy"><div class="gallery-item-info"><strong></strong><span></span></div>';
     button.firstChild.alt=translateText(photo.mode==='demo'?'Demo photo':'Captured photo')+' '+(start+i+1);
     const label=photo.print?'Story print':photo.filmId&&photo.filmId!=='original'?filmById(photo.filmId).name:styles[photo.style]?.name??'Gallery';
-    button.querySelector('strong').textContent=(photo.favorite?'♥ · ':photo.bestPick?'★ · ':photo.mode==='demo'?'Demo · ':'')+label;
+    button.querySelector('strong').textContent=(photo.favorite?'♥ · ':isPick(photo)?'★ · ':photo.mode==='demo'?'Demo · ':'')+label;
     button.querySelector('span').textContent=new Date(photo.created).toLocaleDateString(getLocale(),{month:'2-digit',day:'2-digit'});
     button.onclick=()=>openSavedPhoto(photo,button);grid.append(button);
     queue.push({photo,img:button.firstChild});
@@ -804,18 +811,64 @@ function showVersion(original){
 $('#rawBtn').onclick=()=>showVersion(true);
 $('#gradedBtn').onclick=()=>showVersion(false);
 $('#favoriteBtn').onclick=async()=>{
-  const btn=$('#favoriteBtn');btn.disabled=true;
+  const btn=$('#favoriteBtn');btn.disabled=true;$('#pickFrame').disabled=true;
   const item=state.photo,copy={...item,favorite:!item.favorite};
   try{
     copy.persisted=await persistPhoto(copy);
     if(!copy.persisted&&item.persisted!==false){toast('Could not save your pick.');return;}
     Object.assign(item,copy);btn.setAttribute('aria-pressed',String(item.favorite));btn.textContent=item.favorite?'♥':'♡';
     if(state.view==='gallery')renderGallery();
-  }finally{btn.disabled=false;}
+  }finally{btn.disabled=false;$('#pickFrame').disabled=false;}
 };
 $('#copyFilmBtn').onclick=()=>{
   shoot.end();room.choose(state.photo.filmId,state.photo.filmStrength);
   $('#photoDialog').close();showView('studio');
+};
+function renderBurst(photo){
+  state.burstPreviewUrls.forEach(URL.revokeObjectURL);state.burstPreviewUrls=[];
+  const strip=$('#burstFrames'),choose=$('#pickFrame');
+  strip.replaceChildren();
+  const group=photo.burstId?state.photos.filter(p=>p.burstId===photo.burstId&&p.blob).sort((a,b)=>a.burstIndex-b.burstIndex):[];
+  choose.hidden=group.length<2;
+  if(choose.hidden)return;
+  const pick=burstPicks(group).get(photo.burstId),mine=pick?.pickedAt?pick.id:null;
+  choose.setAttribute('aria-pressed',String(mine===photo.id));
+  choose.textContent=mine===photo.id?'Undo my pick':'Choose this shot';
+  for(const item of group){
+    const url=URL.createObjectURL(item.blob);state.burstPreviewUrls.push(url);
+    const button=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
+    button.className=item===photo?'active':'';
+    button.setAttribute('aria-pressed',String(item===photo));
+    const name='Frame '+(item.burstIndex+1);
+    label.textContent=mine===item.id?'Your pick':item.bestPick?'★ Best':name;
+    img.src=url;img.alt=label.textContent===name?'':name;
+    button.append(img,label);
+    button.onclick=()=>{
+      openPhoto(item);
+      strip.querySelector('.active')?.focus({preventScroll:true});
+    };
+    strip.append(button);
+  }
+}
+$('#pickFrame').onclick=async()=>{
+  const btn=$('#pickFrame'),item=state.photo;
+  if(!item?.burstId||btn.disabled)return;
+  btn.disabled=true;$('#favoriteBtn').disabled=true;
+  const prior=state.photos.filter(p=>p.burstId===item.burstId&&p.pickedAt);
+  const pickedAt=btn.getAttribute('aria-pressed')==='true'?null:Date.now();
+  try{
+    if(item.persisted===false||!await markBurstPick(state.db,item.id,item.burstId,pickedAt,prior.map(p=>p.id))){
+      toast('Could not save your pick.');return;
+    }
+    const saved=state.photos.find(p=>p.id===item.id);
+    if(!saved)return;
+    for(const previous of prior)delete previous.pickedAt;
+    if(pickedAt)saved.pickedAt=item.pickedAt=pickedAt;
+    if(state.photo?.burstId===item.burstId&&$('#photoDialog').open)renderBurst(state.photo);
+    updateCount();
+    if(state.view==='gallery')renderGallery();
+  }catch{toast('Could not save your pick.');}
+  finally{btn.disabled=false;$('#favoriteBtn').disabled=false;}
 };
 function openPhoto(photo,trigger=$('#shutter')){
   state.photo=photo;$('#photoStorageWarning').hidden=photo.persisted!==false;state.readySince=0;
@@ -830,9 +883,13 @@ function openPhoto(photo,trigger=$('#shutter')){
   $('#photoQuality').textContent=photo.quality?`${photo.quality.eyes==='open'?'Eyes appear open':photo.quality.eyes==='closed'?'Blink detected':'Eye check unavailable'} · Sharpness estimate ${Math.round(photo.quality.sharpness)}${photo.bestPick?' · Best of this burst':''}`:'';
   if(photo.hasPerson===false&&photo.quality)$('#photoQuality').textContent='Sharpness estimate '+Math.round(photo.quality.sharpness)+(photo.bestPick?' · Best of this burst':'');
   if(photo.bestPick&&photo.comparedFraming)$('#photoQuality').textContent+=' · Framing compared';
-  state.burstPreviewUrls.forEach(URL.revokeObjectURL);state.burstPreviewUrls=[];$('#burstFrames').innerHTML='';
-  const group=photo.burstId?state.photos.filter(p=>p.burstId===photo.burstId).sort((a,b)=>a.burstIndex-b.burstIndex):[];
-  for(const item of group){const url=URL.createObjectURL(item.blob);state.burstPreviewUrls.push(url);const button=document.createElement('button');button.className=item.id===photo.id?'active':'';button.setAttribute('aria-label',`Frame ${item.burstIndex+1}${item.bestPick?', best pick':''}`);button.innerHTML=`<img src="${url}" alt="Burst frame ${item.burstIndex+1}"><span>${item.bestPick?'★ Best':'Frame '+(item.burstIndex+1)}</span>`;button.onclick=()=>openPhoto(item);$('#burstFrames').append(button);}
+  if(photo.burstId){
+    const note=photo.quality?.eyes==='closed'?'Possible blink. Try another frame.':
+      photo.retake||photo.marginWarning||photo.quality?.framing?.warning||
+      (photo.quality?.eyes==='open'?'Eyes appear open':'Compare the details before you choose.');
+    $('#photoQuality').textContent=pickNote(photo.pickReason)||note;
+  }
+  renderBurst(photo);
   if(!$('#photoDialog').open)openDialog($('#photoDialog'),trigger);
 }
 function browserDownload(file){
@@ -884,10 +941,10 @@ async function ensureFaceModel(){
   }
   renderQuality();
 }
-function inspectQuality(canvas,previous){
+function inspectQuality(canvas,previous,burst=false){
   const small=document.createElement('canvas');small.width=96;small.height=Math.max(32,Math.round(canvas.height/canvas.width*96));
   const ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0,small.width,small.height);
-  return {...qualityStats(ctx.getImageData(0,0,small.width,small.height),previous),eyes:'unknown',at:performance.now(),eyeAt:0};
+  return {...qualityStats(ctx.getImageData(0,0,small.width,small.height),previous,burst),eyes:'unknown',at:performance.now(),eyeAt:0};
 }
 function useShadowGuide(){
   return state.mode==='camera'&&state.autoCoach&&state.guide&&state.bestShot&&
@@ -1304,5 +1361,5 @@ if(!isNative&&'serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(primed){primed=false;primeVision();}
   });
-  navigator.serviceWorker.register('./sw.js?v=31',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js?v=32',{updateViaCache:'none'}).catch(()=>{});
 }

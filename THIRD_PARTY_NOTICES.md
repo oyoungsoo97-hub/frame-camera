@@ -24,6 +24,14 @@ The example portrait was generated for FRAME with an image-generation tool, not 
 
 No additional open-source license is assigned to the original project code by this release. Public source visibility is separate from a redistribution license. Do not remove bundled third-party notices when repackaging.
 
+## FRAME Camera web v32
+
+© 2026 Youngsoo Oh, to the extent rights are held, for original FRAME contributions. No claim is made over third-party products, assets, models, generic camera functions or algorithms.
+
+LensBlock and Pelli Instant were product references. The v32 changes implement FRAME's own viewfinder geometry checks, burst ranking, local gallery selection and review interface. No source, trained weights, LUTs, text, icons, example media or interface assets from either product were bundled. The existing MediaPipe runtime and model files are unchanged. The advisory design and selection checklists used during development are not shipped with the app.
+
+See [implementation and test scope](docs/FRAME-v32.ko.md) and the component notices above. Public visibility and this notice do not confer ownership over material created by others.
+
 ## Scene test photographs
 
 The repository includes these unchanged files as browser test inputs only. They are excluded from the web and native bundles.

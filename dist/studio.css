@@ -263,3 +263,19 @@ body[data-frame=full] #compositionChip{top:calc(64px + env(safe-area-inset-top))
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .shooting #viewfinder[data-phase] .finder-tip[aria-expanded=false]{background:#090f1c}
 }
+
+/* Keep the subject visible while comparing the three frames. */
+#photoDialog #burstFrames:not(:empty){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:8px 0}
+#photoDialog #burstFrames button{width:100%;min-height:var(--frame-target);min-width:0;border:2px solid transparent;border-radius:var(--frame-radius-md);overflow:hidden;padding:0}
+#photoDialog #burstFrames button[aria-pressed=true]{border-color:var(--frame-accent-text)}
+#photoDialog #burstFrames img{display:block;width:100%;height:clamp(54px,9vh,88px);object-fit:contain;background:var(--frame-bg)}
+#photoDialog #burstFrames span{display:block;position:static;font-size:.81rem;line-height:1.35;padding:4px;color:var(--frame-text);white-space:normal;overflow-wrap:anywhere}
+#pickFrame{display:block;min-height:var(--frame-target);width:100%;margin:0 0 12px;border-radius:var(--frame-radius-md);color:var(--frame-text);background:var(--frame-accent);font-size:.96rem;font-weight:600}
+#pickFrame[hidden]{display:none}
+#pickFrame[aria-pressed=true]{background:var(--frame-raised);color:var(--frame-accent-text)}
+#pickFrame[aria-pressed=true]::before{content:'✓  '}
+#pickFrame:focus-visible,#burstFrames button:focus-visible{outline:2px solid var(--frame-focus);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  #pickFrame,#burstFrames button{transition:background-color .16s,border-color .16s,transform .12s}
+  #pickFrame:active,#burstFrames button:active{transform:scale(.975)}
+}

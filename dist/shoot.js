@@ -1,8 +1,8 @@
-import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=31';
-import {photoBase,cropPhoto} from './film-process.js?v=31';
-import {cropRect,styles,poses} from './coach.js?v=31';
-import {filmById,applyFilmPixels} from './film-engine.js?v=31';
-import {printStory} from './prints.js?v=31';
+import {sequences,matchBackground,handoffCue,fingerprint} from './director.js?v=32';
+import {photoBase,cropPhoto} from './film-process.js?v=32';
+import {cropRect,styles,poses} from './coach.js?v=32';
+import {filmById,applyFilmPixels} from './film-engine.js?v=32';
+import {printStory} from './prints.js?v=32';
 
 const $=q=>document.querySelector(q);
 const all=q=>[...document.querySelectorAll(q)];
@@ -176,7 +176,7 @@ export function shootModes({state,room,openQuickGuide,showView,selectRatio,openD
     if(!photo?.storyId)return [];
     const group=state.photos.filter(p=>p.storyId===photo.storyId);
     return [0,1,2].map(n=>group.find(p=>p.storyIndex===n&&p.id===photo.id)||
-      group.find(p=>p.storyIndex===n&&p.bestPick)||group.find(p=>p.storyIndex===n)).filter(Boolean);
+      group.find(p=>p.storyIndex===n&&p.pickedAt)||group.find(p=>p.storyIndex===n&&p.bestPick)||group.find(p=>p.storyIndex===n)).filter(Boolean);
   }
   function compose(items){
     if(items.length!==3)return;

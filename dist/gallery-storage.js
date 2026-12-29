@@ -115,3 +115,34 @@ export async function writePhoto(db,photo){
   if(success)needsBuffer.add(db);
   return success;
 }
+
+// Read within the write transaction, so a pick can never resurrect a deleted
+// frame or overwrite a film edit with the copy that was open in the viewer.
+export async function markBurstPick(db,id,burstId,pickedAt,priorIds){
+  if(!db||!burstId)return false;
+  let changed=false;
+  await mutate(db,(images,rows)=>{
+    const read=images.get(id);
+    read.onsuccess=()=>{
+      const record=read.result;
+      if(record?.burstId!==burstId)return;
+      if(pickedAt)record.pickedAt=pickedAt;
+      else delete record.pickedAt;
+      images.put(record);
+      rows.put(catalogEntry(record));
+      for(const other of priorIds){
+        if(other===id)continue;
+        const old=images.get(other);
+        old.onsuccess=()=>{
+          const entry=old.result;
+          if(entry?.burstId!==burstId||!entry.pickedAt)return;
+          delete entry.pickedAt;
+          images.put(entry);
+          rows.put(catalogEntry(entry));
+        };
+      }
+      changed=true;
+    };
+  });
+  return changed;
+}

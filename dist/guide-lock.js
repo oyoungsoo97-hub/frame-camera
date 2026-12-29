@@ -1,6 +1,6 @@
 // The subject can move while the photographer follows a composition. Keep
 // the chosen third and zoom, but measure the offset from each new image.
-import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=31';
+import {planScene,trackPoint,trackScenery} from './scene-plan.js?v=32';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mix=(x,y,k)=>x+(y-x)*k;
 const backdrop=p=>p?.region&&!p.pinned&&!p.arranged&&!p.featured&&

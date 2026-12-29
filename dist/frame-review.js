@@ -1,6 +1,6 @@
-import {analyzeScene} from './photo-analysis.js?v=31';
-import {translateText as t} from './i18n.js?v=31';
-import {features,halfSample} from './scene-plan.js?v=31';
+import {analyzeScene} from './photo-analysis.js?v=32';
+import {translateText as t} from './i18n.js?v=32';
+import {features,halfSample} from './scene-plan.js?v=32';
 
 // Store only a margin warning, never pose landmarks in the review.
 export function edgeWarning(points){
@@ -34,7 +34,7 @@ export function attachReview(state,original){
       ctx.stroke();ctx.setLineDash([]);
       const notes=[];
       if(framed&&saved.hasPerson){
-        if(saved.marginWarning)notes.push(saved.marginWarning);
+        if(saved.retake||saved.marginWarning)notes.push(saved.retake||saved.marginWarning);
         if(Number.isFinite(saved.center)){
           const x=saved.center;
           if(Math.abs(x-.5)<.055)notes.push('Subject near the center.');

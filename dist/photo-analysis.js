@@ -1,35 +1,19 @@
+import {readEyes,detailReading,compareBurst} from './shot-choice.js?v=32';
 export function luminance(image){
   const gray=new Float32Array(image.width*image.height);
   for(let i=0;i<gray.length;i++)gray[i]=image.data[i*4]*.2126+image.data[i*4+1]*.7152+image.data[i*4+2]*.0722;
   return gray;
 }
-export function qualityStats(image,previous=null){
+export function qualityStats(image,previous=null,inspect=true){
   const gray=luminance(image),w=image.width,h=image.height;let sum=0,square=0,n=0,diff=0;
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
     const i=y*w+x,v=gray[i-1]+gray[i+1]+gray[i-w]+gray[i+w]-4*gray[i];sum+=v;square+=v*v;n++;
   }
   if(previous?.length===gray.length)for(let i=0;i<gray.length;i++)diff+=Math.abs(gray[i]-previous[i]);
-  return {gray,sharpness:n?Math.max(0,square/n-(sum/n)**2):0,motion:previous?.length===gray.length?diff/gray.length:null};
+  return {...(inspect?detailReading(gray,w,h):{}),gray,sharpness:n?Math.max(0,square/n-(sum/n)**2):0,motion:previous?.length===gray.length?diff/gray.length:null};
 }
-export function eyeState(result){
-  const points=result?.faceLandmarks?.[0],cats=result?.faceBlendshapes?.[0]?.categories;
-  if(!points||!cats)return 'unknown';
-  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-  if(Math.max(...xs)-Math.min(...xs)<.045||Math.max(...ys)-Math.min(...ys)<.045)return 'unknown';
-  const left=cats.find(c=>c.categoryName==='eyeBlinkLeft')?.score,right=cats.find(c=>c.categoryName==='eyeBlinkRight')?.score;
-  if(!Number.isFinite(left)||!Number.isFinite(right))return 'unknown';
-  if(left>.55||right>.55)return 'closed';
-  return left<.35&&right<.35?'open':'unknown';
-}
-export function qualityScore(q){
-  return (q.eyes==='open'?500:q.eyes==='closed'?-500:0)+Math.log1p(Math.max(0,q.sharpness))*25-Math.min(q.motion??0,60)*5;
-}
-export function chooseBest(frames){
-  if(!frames.length)return -1;
-  const compare=frames.every(f=>Number.isFinite(f.quality.framing?.score));
-  const rank=q=>qualityScore(q)+(compare?70*q.framing.score:0);
-  return frames.reduce((best,frame,i)=>rank(frame.quality)>rank(frames[best].quality)?i:best,0);
-}
+export function eyeState(result){return readEyes(result).eyes;}
+export function chooseBest(frames){return compareBurst(frames).winner;}
 export function canAutoShoot(poseReady,q,now){
   return !!poseReady&&!!q&&now-q.at<1000&&now-(q.eyeAt??q.at)<1000&&q.eyes==='open'&&q.motion!==null&&q.motion<7&&q.sharpness>18;
 }

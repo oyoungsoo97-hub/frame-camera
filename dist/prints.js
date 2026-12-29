@@ -1,5 +1,5 @@
-import {decodePhoto,encodePNG} from './film-process.js?v=31';
-import {filmById} from './film-engine.js?v=31';
+import {decodePhoto,encodePNG} from './film-process.js?v=32';
+import {filmById} from './film-engine.js?v=32';
 
 export function photoFile(photo,original=false){
   const blob=original?photo.originalBlob??photo.blob:photo.blob;

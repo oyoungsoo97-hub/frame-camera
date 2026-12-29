@@ -40,7 +40,7 @@ const db=()=>page.evaluate(async()=>{
   async function digest(blob){return blob?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).join(''):null;}
   return Promise.all(rows.sort((a,b)=>a.created-b.created).map(async p=>({
     type:p.blob.type,film:p.filmId,strength:p.filmStrength,source:await digest(p.originalBlob),hash:await digest(p.blob),
-    story:p.storyId,index:p.storyIndex,print:p.print,burst:p.burstId,best:p.bestPick,fav:p.favorite
+    story:p.storyId,index:p.storyIndex,print:p.print,burst:p.burstId,best:p.bestPick,fav:p.favorite,picked:!!p.pickedAt,why:p.pickReason,idx:p.burstIndex
   })));
 });
 async function film(id,amount=100,edit=false){
@@ -128,7 +128,47 @@ try{
   assert.equal(burst.length,3);assert.equal(burst.filter(x=>x.best).length,1);
   assert.ok(burst.every(x=>x.source&&x.film==='cinema500t'));
   pass('Simulated live camera opens with chosen film and keeps three original/film pairs with one best pick');
-  await click('#photoDialog .close-dialog');
+  assert.ok(burst.find(p=>p.best).why);
+  await shot('burst-suggestion');
+  // The face fixture repeats one crop. This tests the real multi-face path,
+  // not recognition accuracy across a population.
+  const detected=await page.evaluate(async()=>{
+    const {EyeCheck}=await import('./eye-check.js');
+    const image=new Image();image.src='./assets/demo-portrait.jpg';await image.decode();
+    const model=new EyeCheck();
+    try{
+      await model.init();
+      const c=document.createElement('canvas');c.width=c.height=640;
+      const ctx=c.getContext('2d'),size=image.naturalWidth*.298;
+      for(let i=0;i<4;i++)ctx.drawImage(image,image.naturalWidth*.414,image.naturalHeight*.12,size,size,(i%2)*320,Math.floor(i/2)*320,320,320);
+      return await model.check(c,null,false,true);
+    }finally{model.close();}
+  });
+  assert.equal(detected.faces,4);
+  assert.equal(detected.open+detected.closed+detected.uncertain,4);
+  pass('Bundled face model analyses all four positions of a repeated local portrait');
+  const candidate=burst.find(p=>!p.best).idx;
+  const thumb='#burstFrames button:nth-child('+(candidate+1)+')';
+  await click(thumb);await click('#pickFrame');await visible('#pickFrame[aria-pressed="true"]');
+  await shot('my-pick');await axe('Burst choice');
+  await click('#pickFrame');await visible('#pickFrame[aria-pressed="false"]');
+  assert.equal((await db()).filter(p=>p.picked).length,0);
+  await click('#pickFrame');await visible('#pickFrame[aria-pressed="true"]');
+  await click('#photoDialog .close-dialog');await page.reload();await click('#exitFocusBtn');await click('[data-show="picks"]');
+  await page.locator('.gallery-item').first().click();await visible('#pickFrame[aria-pressed="true"]');
+  assert.equal(await $(thumb).getAttribute('aria-pressed'),'true');
+  const current=(await db()).filter(p=>p.burst);
+  assert.deepEqual(current.map(p=>[p.source,p.hash,p.best]),burst.map(p=>[p.source,p.hash,p.best]));
+  assert.equal(current.filter(p=>p.picked).length,1);
+  await page.setViewportSize({width:320,height:568});
+  await $('#pickFrame').scrollIntoViewIfNeeded();
+  await shot('compare-compact');
+  for(const control of await $('#burstFrames button,#pickFrame').all()){
+    assert.ok(await control.evaluate(e=>e.clientHeight>=44&&e.clientWidth>=44&&e.scrollWidth<=e.clientWidth+1));
+  }
+  pass('Choose, undo and reopen one burst pick without changing any source, film or suggestion');
+  await click('#photoDialog .close-dialog');await click('#galleryView .page-heading .back-studio');
+  await page.goto(url+'?video');await page.waitForFunction(()=>document.body.dataset.cameraMode==='camera');
   for(const [width,height] of [[320,568],[852,393],[393,852]]){
     await page.setViewportSize({width,height});await page.waitForTimeout(200);
     for(const selector of ['#passMode','#storyMode','#filmBtn','#shutter','#lensQuick button:nth-child(2)']){

@@ -16,7 +16,7 @@ self.onmessage=async({data})=>{
       const vision=await api.FilesetResolver.forVisionTasks(new URL('./vendor/wasm',self.location.href).href);
       const baseOptions={modelAssetBuffer,delegate:'CPU'};
       model=face
-        ?await api.FaceLandmarker.createFromOptions(vision,{baseOptions,runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true})
+        ?await api.FaceLandmarker.createFromOptions(vision,{baseOptions,runningMode:'IMAGE',numFaces:4,outputFaceBlendshapes:true})
         :await api.PoseLandmarker.createFromOptions(vision,{baseOptions,runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
       self.postMessage({type:'ready',simd:await api.FilesetResolver.isSimdSupported()});
     }catch(error){self.postMessage({type:'error',message:String(error.message)});}
@@ -25,12 +25,15 @@ self.onmessage=async({data})=>{
     try{
       if(face){
         const {faceLandmarks,faceBlendshapes}=model.detect(data.bitmap);
-        // Only the bounding box and two blink scores are needed by the app.
-        const points=faceLandmarks?.[0],categories=faceBlendshapes?.[0]?.categories;
-        const xs=points?.map(p=>p.x),ys=points?.map(p=>p.y);
-        const box=points?.length?[[{x:Math.min(...xs),y:Math.min(...ys)},{x:Math.max(...xs),y:Math.max(...ys)}]]:[];
-        const eyes=categories?.filter(c=>c.categoryName==='eyeBlinkLeft'||c.categoryName==='eyeBlinkRight')??[];
-        self.postMessage({type:'result',id:data.id,faceLandmarks:box,faceBlendshapes:[{categories:eyes}]});
+        // Keep correspondence by detection index, without transferring a face mesh.
+        const boxes=(faceLandmarks??[]).map(points=>{
+          const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+          return [{x:Math.min(...xs),y:Math.min(...ys)},{x:Math.max(...xs),y:Math.max(...ys)}];
+        });
+        const signals=(faceBlendshapes??[]).map(({categories})=>({
+          categories:categories.filter(c=>/^(eyeBlink|mouthSmile)(Left|Right)$/.test(c.categoryName))
+        }));
+        self.postMessage({type:'result',id:data.id,faceLandmarks:boxes,faceBlendshapes:signals});
       }else{
         const r=model.detectForVideo(data.bitmap,data.at);
         self.postMessage({type:'result',id:data.id,landmarks:r.landmarks[0]??null,elapsed:performance.now()-start});

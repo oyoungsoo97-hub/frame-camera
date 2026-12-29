@@ -1,13 +1,13 @@
-import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=31';
-import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=31';
-import {cropRect,clamp} from './coach.js?v=31';
-import {zoomRange} from './camera-lenses.js?v=31';
-import {getLanguage,translateText as t} from './i18n.js?v=31';
-import {personVisible} from './live-coach.js?v=31';
-import {faceOnly,faceAnchor} from './framing.js?v=31';
-import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=31';
-import {trackShape} from './subject-regions.js?v=31';
-import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=31';
+import {lockScene,pendingPortrait,paintSight,visiblePlan} from './guide-lock.js?v=32';
+import {incidentalPose,distantSubject,groupSubject,trackScenery,propConflict} from './scene-plan.js?v=32';
+import {cropRect,clamp} from './coach.js?v=32';
+import {zoomRange} from './camera-lenses.js?v=32';
+import {getLanguage,translateText as t} from './i18n.js?v=32';
+import {personVisible} from './live-coach.js?v=32';
+import {faceOnly,faceAnchor} from './framing.js?v=32';
+import {updateTable,tableCue,tablePortrait,tableContext,preferTable} from './arrangement.js?v=32';
+import {trackShape} from './subject-regions.js?v=32';
+import {sceneConflict,matchingPerson,looks,lookNames,lookReasons,features,planScene,objectsInFrame,landscapeCue,trackPoint,selectedSubject,backgroundSide} from './scene-plan.js?v=32';
 const $=s=>document.querySelector(s);
 const number=n=>new Intl.NumberFormat(getLanguage(),{maximumFractionDigits:2}).format(n);
 const zoomLabel=z=>number(z)+'×';
@@ -263,7 +263,7 @@ export function composition({state,finder,video,sample,frameCanvas,openDialog,up
     if(active){detect();return;}
     if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
     try{
-      const owner=worker=new Worker(new URL('./subject-worker.js?v=31',import.meta.url));
+      const owner=worker=new Worker(new URL('./subject-worker.js?v=32',import.meta.url));
       loading=true;timeout=setTimeout(fail,16000);
       worker.onerror=()=>{if(owner===worker)fail();};
       worker.onmessage=({data})=>{

@@ -1,8 +1,9 @@
-import {faceOnly,portraitWindow} from './framing.js?v=31';
+import {faceOnly,portraitWindow} from './framing.js?v=32';
+import {poseWithRoom} from './view-plan.js?v=32';
 // The camera guide consumes visible viewfinder coordinates, after mirror and zoom.
-import {clamp,relaxedPocket} from './coach.js?v=31';
-import {personVisible,recommendPose} from './live-coach.js?v=31';
-import {canAutoShoot} from './photo-analysis.js?v=31';
+import {clamp,relaxedPocket} from './coach.js?v=32';
+import {personVisible,recommendPose} from './live-coach.js?v=32';
+import {canAutoShoot} from './photo-analysis.js?v=32';
 
 const seen=(p,i)=>Number.isFinite(p?.[i]?.x)&&Number.isFinite(p[i].y)&&
   (p[i].visibility??1)>.65&&p[i].x>.015&&p[i].x<.985&&p[i].y>.015&&p[i].y<.985;
@@ -40,7 +41,7 @@ export function automaticPose(p,style,options){
     if(relaxedPocket(p,options.aspect)||(hip-shoulder>.08&&Math.min(p[15].y,p[16].y)>shoulder+.75*(hip-shoulder)))
       return {id:'relax',reason:'A relaxed pose leaves attention on you and the background.'};
   }
-  return recommendPose(p,style,options);
+  return poseWithRoom(recommendPose(p,style,options),p,options.aspect);
 }
 
 // In the default camera, unobservable hands must neither block a well-framed
