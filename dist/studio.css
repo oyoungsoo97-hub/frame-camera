@@ -275,6 +275,10 @@ body[data-frame=full] #compositionChip{top:calc(64px + env(safe-area-inset-top))
 #pickFrame[aria-pressed=true]{background:var(--frame-raised);color:var(--frame-accent-text)}
 #pickFrame[aria-pressed=true]::before{content:'✓  '}
 #pickFrame:focus-visible,#burstFrames button:focus-visible{outline:2px solid var(--frame-focus);outline-offset:2px}
+/* Fit actions to the text size as well as the viewport. */
+#photoDialog .photo-dialog-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9rem,46%)),1fr))}
+#photoDialog:lang(de) .photo-dialog-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11rem,46%)),1fr))}
+#photoDialog .photo-dialog-actions button{min-height:var(--frame-target);white-space:normal;word-break:normal;overflow-wrap:normal}
 @media (prefers-reduced-motion:no-preference){
   #pickFrame,#burstFrames button{transition:background-color .16s,border-color .16s,transform .12s}
   #pickFrame:active,#burstFrames button:active{transform:scale(.975)}
