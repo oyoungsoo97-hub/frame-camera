@@ -49,6 +49,28 @@ async function film(id,amount=100,edit=false){
   await click('#applyFilm');await $('#filmDialog').waitFor({state:'hidden',timeout:60000});
 }
 try{
+  // The WebKit CPU fallback loads a WASM factory on the document. Test
+  // a second instance outside the camera so the loaders cannot race.
+  await page.goto(url+'support.html');
+  await page.evaluate(async()=>{
+    const {EyeCheck}=await import(new URL('./eye-check.js',location.href).href);
+    window.testEyes=new EyeCheck();
+  });
+  await page.evaluate(()=>window.testEyes.init());
+  // One crop repeated in four places tests multi-face inference, not
+  // recognition accuracy across a population.
+  await page.evaluate(async()=>{
+    const image=new Image();image.src='./assets/demo-portrait.jpg';await image.decode();
+    const c=document.createElement('canvas');c.width=c.height=640;
+    const ctx=c.getContext('2d'),size=image.naturalWidth*.298;
+    for(let i=0;i<4;i++)ctx.drawImage(image,image.naturalWidth*.414,image.naturalHeight*.12,size,size,(i%2)*320,Math.floor(i/2)*320,320,320);
+    window.testGroup=c;
+  });
+  const detected=await page.evaluate(()=>window.testEyes.check(window.testGroup,null,false,true));
+  await page.evaluate(()=>window.testEyes.close());
+  assert.equal(detected.faces,4);
+  assert.equal(detected.open+detected.closed+detected.uncertain,4);
+  pass('Bundled face model analyses all four positions of a repeated local portrait');
   await page.goto(url);await click('#gateDemo');await visible('#skeleton line:first-child');
   await page.addScriptTag({path:createRequire(import.meta.url).resolve('axe-core/axe.min.js')});
   assert.equal(await $('#passMode').textContent(),'부탁');await shot('01-camera');
@@ -130,23 +152,6 @@ try{
   pass('Simulated live camera opens with chosen film and keeps three original/film pairs with one best pick');
   assert.ok(burst.find(p=>p.best).why);
   await shot('burst-suggestion');
-  // The face fixture repeats one crop. This tests the real multi-face path,
-  // not recognition accuracy across a population.
-  const detected=await page.evaluate(async()=>{
-    const {EyeCheck}=await import('./eye-check.js');
-    const image=new Image();image.src='./assets/demo-portrait.jpg';await image.decode();
-    const model=new EyeCheck();
-    try{
-      await model.init();
-      const c=document.createElement('canvas');c.width=c.height=640;
-      const ctx=c.getContext('2d'),size=image.naturalWidth*.298;
-      for(let i=0;i<4;i++)ctx.drawImage(image,image.naturalWidth*.414,image.naturalHeight*.12,size,size,(i%2)*320,Math.floor(i/2)*320,320,320);
-      return await model.check(c,null,false,true);
-    }finally{model.close();}
-  });
-  assert.equal(detected.faces,4);
-  assert.equal(detected.open+detected.closed+detected.uncertain,4);
-  pass('Bundled face model analyses all four positions of a repeated local portrait');
   const candidate=burst.find(p=>!p.best).idx;
   const thumb='#burstFrames button:nth-child('+(candidate+1)+')';
   await click(thumb);await click('#pickFrame');await visible('#pickFrame[aria-pressed="true"]');
